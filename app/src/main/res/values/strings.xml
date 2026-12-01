@@ -2929,6 +2929,7 @@
     <string name="zerotier_network_id_hint" translatable="true">Network ID (16 hexadecimal digits)</string>
     <string name="zerotier_join" translatable="true">Join network</string>
     <string name="zerotier_leave" translatable="true">Leave</string>
+    <string name="zerotier_network_enabled" translatable="true">Enabled</string>
     <string name="zerotier_node_online" translatable="true">Node online</string>
     <string name="zerotier_node_offline" translatable="true">Node offline</string>
     <string name="zerotier_host_id">Host ID: %1$s</string>

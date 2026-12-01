@@ -36,6 +36,28 @@ class ZeroTierVpnRoutesTest {
     }
 
     @Test
+    fun `independent networks contribute routes and disabling one preserves the other`() {
+        val first = ZeroTierNetworkState(
+            networkId = "8056c2e21c000001",
+            configurationStatus = "OK",
+            assignedAddresses = listOf("192.168.192.7/24")
+        )
+        val second = ZeroTierNetworkState(
+            networkId = "8056c2e21c000002",
+            configurationStatus = "OK",
+            assignedAddresses = listOf("10.10.0.7/24")
+        )
+        assertEquals(
+            setOf("192.168.192.0/24", "10.10.0.0/24"),
+            zeroTierVpnRoutes(listOf(first, second)).map { it.cidr }.toSet()
+        )
+        assertEquals(
+            listOf("10.10.0.0/24"),
+            zeroTierVpnRoutes(listOf(first.copy(enabled = false), second)).map { it.cidr }
+        )
+    }
+
+    @Test
     fun `duplicate targets choose lowest metric then network id`() {
         val routes = zeroTierVpnRoutes(
             listOf(

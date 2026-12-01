@@ -768,8 +768,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
 
         vpnScope.launch {
             zeroTierManager.state.map { state ->
-                state.networks.flatMap { network -> network.routes.map { network.networkId to it } }
-                    .sortedBy { it.first + it.second }
+                zeroTierVpnRoutes(state.networks)
             }.distinctUntilChanged().collect {
                 if (vpnAdapter != null) restartVpnWithNewAppConfig("ZeroTier routes changed")
             }

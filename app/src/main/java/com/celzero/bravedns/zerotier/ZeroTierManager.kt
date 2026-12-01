@@ -82,7 +82,8 @@ data class ZeroTierNetworkState(
     val type: String = "",
     val mtu: Int = 0,
     val assignedAddresses: List<String> = emptyList(),
-    val routes: List<String> = emptyList()
+    val routes: List<String> = emptyList(),
+    val enabled: Boolean = true
 )
 
 data class ZeroTierState(
@@ -177,6 +178,7 @@ class ZeroTierManager(
     private var node: Node? = null
     private var taskJob: Job? = null
     private val joined = linkedSetOf<Long>()
+    private val disabled = linkedSetOf<Long>()
     private val pendingMulticast = linkedMapOf<Long, Set<ZeroTierMulticastSubscription>>()
     private val activeMulticast = linkedMapOf<Long, Set<ZeroTierMulticastSubscription>>()
 
@@ -185,6 +187,10 @@ class ZeroTierManager(
         if (started.get()) return@withLock
         try {
             joined.clear()
+            disabled.clear()
+            preferences.getStringSet(KEY_DISABLED_NETWORKS, emptySet()).orEmpty().forEach { value ->
+                parseNetworkId(value)?.let(disabled::add)
+            }
             preferences.getStringSet(KEY_NETWORKS, emptySet()).orEmpty().forEach { value ->
                 parseNetworkId(value)?.let(joined::add)
             }
@@ -281,6 +287,7 @@ class ZeroTierManager(
                     return@withLock Result.failure(IllegalStateException("Join failed: $result"))
                 }
                 joined.add(id)
+                disabled.remove(id)
                 persistNetworks()
                 refreshSnapshot(current)
                 Result.success(Unit)
@@ -324,7 +331,7 @@ class ZeroTierManager(
             online = current.online,
             version = CONTROL_VERSION,
             publicIdentity = current.publicIdentity,
-            networks = current.networks.map { network ->
+            networks = current.networks.filter { it.enabled }.map { network ->
                 ZeroTierControlNetwork(
                     networkId = network.networkId,
                     mac = network.mac,
@@ -355,16 +362,24 @@ class ZeroTierManager(
         }
     }
 
-    suspend fun leave(networkId: String): Result<Unit> = mutex.withLock {
+    suspend fun setNetworkEnabled(networkId: String, enabled: Boolean): Result<Unit> =
+        if (enabled) join(networkId) else removeMembership(networkId, remember = true)
+
+    suspend fun leave(networkId: String): Result<Unit> = removeMembership(networkId, remember = false)
+
+    private suspend fun removeMembership(networkId: String, remember: Boolean): Result<Unit> = mutex.withLock {
         val id = parseNetworkId(networkId)
             ?: return@withLock Result.failure(IllegalArgumentException("Invalid network ID"))
         val current = node ?: return@withLock Result.failure(IllegalStateException("ZeroTier is not running"))
         try {
-            val result = current.leave(id)
-            if (result != ResultCode.RESULT_OK && result != ResultCode.RESULT_OK_IGNORED) {
-                return@withLock Result.failure(IllegalStateException("Leave failed: $result"))
+            if (id in joined) {
+                val result = current.leave(id)
+                if (result != ResultCode.RESULT_OK && result != ResultCode.RESULT_OK_IGNORED) {
+                    return@withLock Result.failure(IllegalStateException("Leave failed: $result"))
+                }
             }
             joined.remove(id)
+            if (remember) disabled.add(id) else disabled.remove(id)
             persistNetworks()
             refreshSnapshot(current)
             Result.success(Unit)
@@ -414,7 +429,10 @@ class ZeroTierManager(
     }
 
     private fun persistNetworks() {
-        check(preferences.edit().putStringSet(KEY_NETWORKS, joined.mapTo(linkedSetOf()) { formatNetworkId(it) }).commit()) {
+        check(preferences.edit()
+            .putStringSet(KEY_NETWORKS, joined.mapTo(linkedSetOf()) { formatNetworkId(it) })
+            .putStringSet(KEY_DISABLED_NETWORKS, disabled.mapTo(linkedSetOf()) { formatNetworkId(it) })
+            .commit()) {
             "Unable to persist ZeroTier network membership"
         }
     }
@@ -432,7 +450,8 @@ class ZeroTierManager(
     private fun refreshSnapshot(current: Node) {
         try {
             val status: NodeStatus = current.status()
-            val networks = zeroTierNetworkStates(joined, current.networkConfigs().orEmpty().asIterable())
+            val networks = (zeroTierNetworkStates(joined, current.networkConfigs().orEmpty().asIterable()) +
+                disabled.map { ZeroTierNetworkState(formatNetworkId(it), configurationStatus = "Disabled", enabled = false) }).sortedBy { it.networkId }
             val updated = zeroTierState(
                 status,
                 networks,
@@ -447,6 +466,7 @@ class ZeroTierManager(
 
     companion object {
         private const val KEY_NETWORKS = "joined_network_ids"
+        private const val KEY_DISABLED_NETWORKS = "disabled_network_ids"
         private const val KEY_CONTROL_TOKEN = "cli_control_token"
         private const val CONTROL_VERSION = "1.16.2"
         fun parseNetworkId(value: String): Long? {

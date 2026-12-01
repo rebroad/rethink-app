@@ -120,6 +120,17 @@ class ZeroTierActivity : BaseActivity(R.layout.activity_zerotier) {
                 text = details
                 if (details.isBlank()) visibility = android.view.View.GONE
             }
+            card.findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.zerotier_network_enabled).apply {
+                isChecked = network.enabled
+                setOnCheckedChangeListener { _, checked ->
+                    isEnabled = false
+                    lifecycleScope.launch {
+                        val result = manager.setNetworkEnabled(network.networkId, checked)
+                        render(manager.state.value)
+                        this@ZeroTierActivity.error.text = result.exceptionOrNull()?.localizedMessage.orEmpty()
+                    }
+                }
+            }
             card.findViewById<com.google.android.material.button.MaterialButton>(R.id.zerotier_leave)
                 .setOnClickListener {
                     lifecycleScope.launch {

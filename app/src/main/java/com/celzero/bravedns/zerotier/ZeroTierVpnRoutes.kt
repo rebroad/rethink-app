@@ -18,7 +18,7 @@ internal data class ZeroTierVpnRoute(
 /** Build Android VPN routes only from authorized ZeroTier network configuration. */
 internal fun zeroTierVpnRoutes(networks: Iterable<ZeroTierNetworkState>): List<ZeroTierVpnRoute> {
     val candidates = networks.flatMap { network ->
-        if (!network.configurationStatus.equals("OK", ignoreCase = true)) {
+        if (!network.enabled || !network.configurationStatus.equals("OK", ignoreCase = true)) {
             return@flatMap emptyList()
         }
         (network.routes + network.assignedAddresses).mapNotNull { encoded ->

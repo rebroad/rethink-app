@@ -27,6 +27,13 @@
             android:textAppearance="@style/TextAppearance.Material3.BodySmall"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/zerotier_network_enabled"
+            style="@style/CustomWidget.Material3.CompoundButton.MaterialSwitch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/zerotier_network_enabled" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/zerotier_leave"
             style="@style/Widget.Material3.Button.TextButton"
