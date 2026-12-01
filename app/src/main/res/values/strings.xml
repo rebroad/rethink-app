@@ -2928,7 +2928,8 @@
     <string name="zerotier_title" translatable="true">ZeroTier</string>
     <string name="zerotier_network_id_hint" translatable="true">Network ID (16 hexadecimal digits)</string>
     <string name="zerotier_join" translatable="true">Join network</string>
-    <string name="zerotier_leave" translatable="true">Leave</string>
+    <string name="zerotier_delete_network_title" translatable="true">Delete ZeroTier network?</string>
+    <string name="zerotier_delete_network_message" translatable="true">Delete %1$s from Rethink and leave the network?</string>
     <string name="zerotier_network_toggle" translatable="true">Enable or disable this ZeroTier network</string>
     <string name="zerotier_node_online" translatable="true">Node online</string>
     <string name="zerotier_node_offline" translatable="true">Node offline</string>

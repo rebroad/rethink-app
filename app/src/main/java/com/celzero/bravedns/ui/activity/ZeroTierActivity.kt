@@ -18,6 +18,7 @@ import android.view.ViewGroup
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.celzero.bravedns.R
 import com.celzero.bravedns.service.PersistentState
 import com.celzero.bravedns.ui.BaseActivity
@@ -135,13 +136,20 @@ class ZeroTierActivity : BaseActivity(R.layout.activity_zerotier) {
                     }
                 }
             }
-            card.findViewById<com.google.android.material.button.MaterialButton>(R.id.zerotier_leave)
-                .setOnClickListener {
-                    lifecycleScope.launch {
-                        val result = manager.leave(network.networkId)
-                        this@ZeroTierActivity.error.text = result.exceptionOrNull()?.localizedMessage.orEmpty()
+            card.setOnLongClickListener {
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.zerotier_delete_network_title)
+                    .setMessage(getString(R.string.zerotier_delete_network_message, network.name.ifBlank { network.networkId }))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.lbl_delete) { _, _ ->
+                        lifecycleScope.launch {
+                            val result = manager.leave(network.networkId)
+                            this@ZeroTierActivity.error.text = result.exceptionOrNull()?.localizedMessage.orEmpty()
+                        }
                     }
-                }
+                    .show()
+                true
+            }
             networkList.addView(card, matchWidth())
         }
     }
