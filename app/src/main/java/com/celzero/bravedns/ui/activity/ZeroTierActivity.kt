@@ -114,6 +114,10 @@ class ZeroTierActivity : BaseActivity(R.layout.activity_zerotier) {
                 if (network.assignedAddresses.isNotEmpty()) add(network.assignedAddresses.joinToString())
                 if (network.routes.isNotEmpty()) add("Routes: ${network.routes.joinToString()}")
             }.joinToString("\n")
+            card.findViewById<TextView>(R.id.zerotier_network_name).apply {
+                text = network.name
+                if (network.name.isBlank()) visibility = android.view.View.GONE
+            }
             card.findViewById<TextView>(R.id.zerotier_network_status).text =
                 "${network.networkId} · ${network.configurationStatus}"
             card.findViewById<TextView>(R.id.zerotier_network_details).apply {

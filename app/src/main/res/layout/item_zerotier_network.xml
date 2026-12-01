@@ -13,6 +13,13 @@
         android:padding="12dp">
 
         <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/zerotier_network_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+            android:textColor="?attr/colorOnSurface" />
+
+        <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/zerotier_network_status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

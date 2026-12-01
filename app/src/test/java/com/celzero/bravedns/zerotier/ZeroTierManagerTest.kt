@@ -151,6 +151,14 @@ class ZeroTierManagerTest {
         assertEquals("0.0.0.0/0@0", configuredRoutes)
     }
 
+    @Test fun `network state exposes human readable controller name`() {
+        val id = ZeroTierManager.parseNetworkId(networkId)!!
+        val config = networkConfig(VirtualNetworkStatus.NETWORK_STATUS_OK)
+        val state = zeroTierNetworkStates(listOf(id), listOf(config)).single()
+        assertEquals("test network", state.name)
+        assertEquals(networkId, state.networkId)
+    }
+
     @Test fun `sdk socket target keeps prefix rather than socket port`() {
         assertEquals("10.1.2.0/24", ZeroTierManager.socketCidr(InetSocketAddress("10.1.2.0", 24)))
         assertEquals("0.0.0.0/0", ZeroTierManager.socketCidr(InetSocketAddress("0.0.0.0", 0)))

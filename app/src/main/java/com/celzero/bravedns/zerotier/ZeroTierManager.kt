@@ -379,7 +379,12 @@ class ZeroTierManager(
                 }
             }
             joined.remove(id)
-            if (remember) disabled.add(id) else disabled.remove(id)
+            if (remember) {
+                disabled.add(id)
+            } else {
+                disabled.remove(id)
+                preferences.edit().remove(KEY_NETWORK_NAME_PREFIX + formatNetworkId(id)).apply()
+            }
             persistNetworks()
             refreshSnapshot(current)
             Result.success(Unit)
@@ -450,8 +455,25 @@ class ZeroTierManager(
     private fun refreshSnapshot(current: Node) {
         try {
             val status: NodeStatus = current.status()
-            val networks = (zeroTierNetworkStates(joined, current.networkConfigs().orEmpty().asIterable()) +
-                disabled.map { ZeroTierNetworkState(formatNetworkId(it), configurationStatus = "Disabled", enabled = false) }).sortedBy { it.networkId }
+            val activeNetworks = zeroTierNetworkStates(joined, current.networkConfigs().orEmpty().asIterable()).map { network ->
+                val key = KEY_NETWORK_NAME_PREFIX + network.networkId
+                val savedName = preferences.getString(key, "").orEmpty()
+                if (network.name.isNotBlank()) {
+                    if (network.name != savedName) preferences.edit().putString(key, network.name).apply()
+                    network
+                } else {
+                    network.copy(name = savedName)
+                }
+            }
+            val networks = (activeNetworks + disabled.map {
+                val id = formatNetworkId(it)
+                ZeroTierNetworkState(
+                    id,
+                    configurationStatus = "Disabled",
+                    name = preferences.getString(KEY_NETWORK_NAME_PREFIX + id, "").orEmpty(),
+                    enabled = false
+                )
+            }).sortedBy { it.networkId }
             val updated = zeroTierState(
                 status,
                 networks,
@@ -467,6 +489,7 @@ class ZeroTierManager(
     companion object {
         private const val KEY_NETWORKS = "joined_network_ids"
         private const val KEY_DISABLED_NETWORKS = "disabled_network_ids"
+        private const val KEY_NETWORK_NAME_PREFIX = "network_name_"
         private const val KEY_CONTROL_TOKEN = "cli_control_token"
         private const val CONTROL_VERSION = "1.16.2"
         fun parseNetworkId(value: String): Long? {
