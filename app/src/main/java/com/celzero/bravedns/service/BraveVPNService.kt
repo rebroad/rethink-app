@@ -3723,7 +3723,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
     private suspend fun uiCtx(s: String, f: suspend () -> Unit) =
         withContext(CoroutineName(s) + Dispatchers.Main) { f() }
 
-    override fun onQuery(origin: String, uidGostr: String, fqdn: String, qtype: Long): DNSOpts {
+    override fun onQuery(origin: String, fid: String, uidGostr: String, fqdn: String, qtype: Long): DNSOpts {
         return go2kt(dnsQueryDispatcher) {
             val d = TunDnsManager.DnsParams(origin, uidGostr, fqdn, qtype, isLockdown(), getUnderlyingSsid(), isIfaceCellular(""), isCaptivePortal())
             TunDnsManager.handleOnQuery(d)
@@ -3847,7 +3847,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
         Logger.v(LOG_TAG_VPN, "onDNSStopped")
     }
 
-    override fun onPrequery(p0: String, p1: String, p2: String, p3: Long): DomainOpts? {
+    override fun onPrequery(p0: String, fid: String, p1: String, p2: String, p3: Long): DomainOpts? {
         return null
     }
 
@@ -3857,6 +3857,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
 
     override fun onUpstreamAnswer(
         id: String,
+        fid: String,
         smm: DNSSummary,
         rcvdDnsOpts: DNSOpts,
         ipcsv: String
@@ -3904,13 +3905,14 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
         TunFlowManager.handlePostflow(buildFlowContext(), s)
     }
 
-    override fun preflow(protocol: Int, uid: Int, src: String?, dst: String?): PreMark = go2kt(preflowDispatcher) {
+    override fun preflow(protocol: Int, uid: Int, cid: String?, src: String?, dst: String?): PreMark = go2kt(preflowDispatcher) {
         TunFlowManager.handlePreflow(buildFlowContext(), protocol, uid, src, dst)
     }
 
     override fun flow(
         protocol: Int,
         _uid: Int,
+        cid: String?,
         src: String?,
         dst: String?,
         realIps: String?,
@@ -3925,7 +3927,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
         )
     }
 
-    override fun inflow(protocol: Int, recvdUid: Int, src: String?, dst: String?): Mark =
+    override fun inflow(protocol: Int, recvdUid: Int, cid: String?, src: String?, dst: String?): Mark =
         go2kt(inflowDispatcher) {
             TunFlowManager.handleInflow(buildFlowContext(), protocol, recvdUid, src, dst)
         }
