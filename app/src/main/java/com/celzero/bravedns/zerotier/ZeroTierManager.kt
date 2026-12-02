@@ -52,6 +52,7 @@ interface ZeroTierPacketAdapter {
     fun attachTunnel(tunnel: ZeroTierTunnelApi?) = Unit
     fun setWirePacketReceiver(receiver: ZeroTierWirePacketReceiver) = Unit
     fun sendWirePacket(localSocket: Long, remote: InetSocketAddress, packet: ByteArray): Int
+    fun localPort(): Int = 0
     fun receiveVirtualFrame(networkId: Long, sourceMac: Long, destinationMac: Long,
                             etherType: Long, vlanId: Long, payload: ByteArray): Int
     fun onNetworkConfiguration(networkId: Long, operation: VirtualNetworkConfigOperation,
@@ -69,7 +70,7 @@ interface ZeroTierTunnelApi {
 }
 
 fun interface ZeroTierWirePacketReceiver {
-    fun onWirePacket(localSocket: Long, remote: InetSocketAddress, packet: ByteArray)
+    fun onWirePacket(localSocket: Long, localPort: Int, remote: InetSocketAddress, packet: ByteArray)
 }
 
 internal data class ZeroTierMulticastSubscription(val mac: Long, val adi: Long)
@@ -171,6 +172,11 @@ class ZeroTierManager(
             leave = { networkId -> runBlocking { leave(networkId).getOrThrow() } },
             orbit = { worldId, seed -> runBlocking { orbitMoon(worldId, seed).getOrThrow() } },
             deorbit = { worldId -> runBlocking { deorbitMoon(worldId).getOrThrow() } },
+            stats = {
+                runBlocking {
+                    mutex.withLock { node?.statsJson(packetAdapter.localPort()) }
+                }
+            },
             lookupOverlay = { type, value ->
                 runBlocking {
                     mutex.withLock {
@@ -215,7 +221,13 @@ class ZeroTierManager(
                     override fun onDelete(name: String) = store.delete(name)
                 },
                 PacketSender { local, remote, bytes, _ ->
-                    packetAdapter.sendWirePacket(local, remote, bytes)
+                    val result = packetAdapter.sendWirePacket(local, remote, bytes)
+                    if (result == 0) {
+                        runCatching {
+                            n.recordSentPacket(System.currentTimeMillis(), remote, packetAdapter.localPort(), bytes)
+                        }
+                    }
+                    result
                 },
                 // JNI callbacks can run inside node calls; status reads happen in the worker loop.
                 object : EventListener {
@@ -245,8 +257,8 @@ class ZeroTierManager(
             )
             if (result != ResultCode.RESULT_OK) error("ZeroTier node init failed: $result")
             node = n
-            packetAdapter.setWirePacketReceiver { local, remote, bytes ->
-                scope.launch { processWirePacket(local, remote, bytes) }
+            packetAdapter.setWirePacketReceiver { local, localPort, remote, bytes ->
+                scope.launch { processWirePacket(local, localPort, remote, bytes) }
             }
             packetAdapter.setVirtualFrameReceiver { networkId, frame ->
                 scope.launch { processVirtualEthernetFrame(networkId, frame) }
@@ -445,10 +457,12 @@ class ZeroTierManager(
     }
 
     /** Submit a physical UDP packet received by the packet adapter to the ZeroTier node. */
-    suspend fun processWirePacket(localSocket: Long, remote: InetSocketAddress, packet: ByteArray) =
+    suspend fun processWirePacket(localSocket: Long, localPort: Int, remote: InetSocketAddress, packet: ByteArray) =
         mutex.withLock {
             val current = node ?: return@withLock
-            current.processWirePacket(System.currentTimeMillis(), localSocket, remote, packet, longArrayOf(0L))
+            current.processWirePacketWithLocalPort(
+                System.currentTimeMillis(), localSocket, localPort, remote, packet, longArrayOf(0L)
+            )
             refreshSnapshot(current)
         }
 

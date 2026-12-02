@@ -115,6 +115,10 @@ class ZeroTierControlServerTest {
             lookupOverlay = { type, value ->
                 lookups.add("$type:$value")
                 "{\"results\":[]}"
+            },
+            stats = {
+                "{\"ports\":{\"primary\":12345,\"secondary\":0,\"tertiary\":0,\"actualBoundPorts\":[12345]}," +
+                    "\"peersByZtAddressAndIP\":[],\"peersByZtAddressAndEndpoint\":[]}"
             }
         ) { server ->
             val peers = request(server.localPort, "GET", "/peer")
@@ -135,8 +139,9 @@ class ZeroTierControlServerTest {
             assertTrue(moons.second.contains("\"id\":\"0123456789abcdef\""))
 
             val stats = request(server.localPort, "GET", "/stats")
-            assertEquals(501, stats.first)
-            assertTrue(stats.second.contains("transport statistics"))
+            assertEquals(200, stats.first)
+            assertTrue(stats.second.contains("\"primary\":12345"))
+            assertTrue(stats.second.contains("\"peersByZtAddressAndEndpoint\":[]"))
 
             val lookup = request(server.localPort, "GET", "/overlay/lookup?ip=192.0.2.1")
             assertEquals(200, lookup.first)
@@ -241,10 +246,11 @@ class ZeroTierControlServerTest {
         orbit: (String, String) -> Unit = { _, _ -> },
         deorbit: (String) -> Unit = {},
         lookupOverlay: ((String, String) -> String)? = null,
+        stats: (() -> String?)? = null,
         test: (ZeroTierControlServer) -> Unit
     ) {
         val server = ZeroTierControlServer(
-            token, { state }, join, leave, requestedPort, setNetworkSettings, orbit, deorbit, lookupOverlay
+            token, { state }, join, leave, requestedPort, setNetworkSettings, orbit, deorbit, lookupOverlay, stats
         )
         try {
             server.start()

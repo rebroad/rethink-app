@@ -114,7 +114,8 @@ class ZeroTierControlServer(
     private val setNetworkSettings: ((String, Map<String, Boolean>) -> Unit)? = null,
     private val orbit: (String, String) -> Unit = { _, _ -> },
     private val deorbit: (String) -> Unit = {},
-    private val lookupOverlay: ((String, String) -> String)? = null
+    private val lookupOverlay: ((String, String) -> String)? = null,
+    private val stats: (() -> String?)? = null
 ) : AutoCloseable {
     private val expectedToken = token.toByteArray(StandardCharsets.UTF_8)
     private val requestedPort = port
@@ -277,7 +278,9 @@ class ZeroTierControlServer(
 
         if (path == "/stats") {
             if (method != "GET") return methodNotAllowed(socket, "GET")
-            respond(socket, 501, "Not Implemented", "{\"error\":\"ZeroTier SDK does not expose transport statistics\"}")
+            val json = stats?.invoke()
+            if (json == null) respond(socket, 503, "Service Unavailable", "{\"error\":\"ZeroTier node is not initialized\"}")
+            else respond(socket, 200, "OK", json)
             return
         }
 

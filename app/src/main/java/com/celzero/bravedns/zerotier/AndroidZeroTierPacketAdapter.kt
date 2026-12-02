@@ -52,6 +52,8 @@ class AndroidZeroTierPacketAdapter : ZeroTierPacketAdapter {
     override fun sendWirePacket(localSocket: Long, remote: InetSocketAddress, packet: ByteArray): Int =
         transport.send(remote, packet)
 
+    override fun localPort(): Int = transport.localPort
+
     override fun receiveVirtualFrame(
         networkId: Long,
         sourceMac: Long,
@@ -167,6 +169,9 @@ internal class ZeroTierUdpTransport {
     @Volatile private var receiver: ZeroTierWirePacketReceiver? = null
     @Volatile private var receiveThread: Thread? = null
 
+    val localPort: Int
+        get() = socket?.localPort ?: 0
+
     fun setReceiver(receiver: ZeroTierWirePacketReceiver) {
         this.receiver = receiver
     }
@@ -208,6 +213,7 @@ internal class ZeroTierUdpTransport {
                 bound.receive(packet)
                 receiver?.onWirePacket(
                     -1L,
+                    bound.localPort,
                     InetSocketAddress(packet.address, packet.port),
                     packet.data.copyOfRange(packet.offset, packet.offset + packet.length)
                 )
