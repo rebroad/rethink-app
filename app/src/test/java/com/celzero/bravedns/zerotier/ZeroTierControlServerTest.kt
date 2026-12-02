@@ -122,6 +122,7 @@ class ZeroTierControlServerTest {
             assertTrue(peers.second.contains("\"address\":\"0123456789\""))
             assertTrue(peers.second.contains("\"preferred\":true"))
             assertTrue(peers.second.contains("\"isBonded\":true"))
+            assertTrue(peers.second.contains("\"tunneled\":false"))
             assertTrue(peers.second.contains("\"bondingPolicyCode\":2"))
             assertTrue(peers.second.contains("\"trustedPathId\":42"))
             assertTrue(peers.second.contains("\"ifname\":\"wlan0\""))

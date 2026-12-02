@@ -59,7 +59,7 @@ data class ZeroTierControlPeer(
     val bondingPolicyCode: Int = 0,
     val numAliveLinks: Int = 0,
     val numTotalLinks: Int = 0,
-    val tunneled: Boolean? = null
+    val tunneled: Boolean = false
 )
 
 data class ZeroTierControlMoon(val id: String, val waiting: Boolean = true)
@@ -417,13 +417,12 @@ class ZeroTierControlServer(
                 "\"givenLinkSpeed\":${path.linkSpeed},\"relativeQuality\":${path.relativeQuality}}"
         }
         val version = if (peer.versionMajor < 0) "-1.-1.-1" else "${peer.versionMajor}.${peer.versionMinor}.${peer.versionRev}"
-        val tunneled = peer.tunneled?.let { "\"tunneled\":$it," }.orEmpty()
         return "{\"address\":${quote(peer.address)},\"versionMajor\":${peer.versionMajor}," +
             "\"versionMinor\":${peer.versionMinor},\"versionRev\":${peer.versionRev}," +
             "\"version\":${quote(version)},\"latency\":${peer.latency},\"role\":${quote(peer.role)}," +
             "\"isBonded\":${peer.isBonded},\"bondingPolicyCode\":${peer.bondingPolicyCode}," +
             "\"numAliveLinks\":${peer.numAliveLinks},\"numTotalLinks\":${peer.numTotalLinks}," +
-            tunneled + "\"paths\":$paths}"
+            "\"tunneled\":${peer.tunneled},\"paths\":$paths}"
     }
 
     private fun moonJson(moon: ZeroTierControlMoon): String =
