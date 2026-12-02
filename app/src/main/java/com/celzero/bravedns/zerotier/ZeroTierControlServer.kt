@@ -419,7 +419,7 @@ class ZeroTierControlServer(
         val version = if (peer.versionMajor < 0) "-1.-1.-1" else "${peer.versionMajor}.${peer.versionMinor}.${peer.versionRev}"
         return "{\"address\":${quote(peer.address)},\"versionMajor\":${peer.versionMajor}," +
             "\"versionMinor\":${peer.versionMinor},\"versionRev\":${peer.versionRev}," +
-            "\"version\":${quote(version)},\"latency\":${peer.latency},\"role\":${quote(peer.role)}," +
+            "\"version\":${quote(version)},\"latency\":${peer.latency},\"role\":${quote(peer.role.removePrefix("PEER_ROLE_"))}," +
             "\"isBonded\":${peer.isBonded},\"bondingPolicyCode\":${peer.bondingPolicyCode}," +
             "\"numAliveLinks\":${peer.numAliveLinks},\"numTotalLinks\":${peer.numTotalLinks}," +
             "\"tunneled\":${peer.tunneled},\"paths\":$paths}"

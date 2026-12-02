@@ -83,7 +83,7 @@ class ZeroTierControlServerTest {
             versionMinor = 16,
             versionRev = 2,
             latency = 42,
-            role = "PLANET",
+            role = "PEER_ROLE_PLANET",
             isBonded = true,
             bondingPolicyCode = 2,
             numAliveLinks = 2,
@@ -120,6 +120,8 @@ class ZeroTierControlServerTest {
             val peers = request(server.localPort, "GET", "/peer")
             assertEquals(200, peers.first)
             assertTrue(peers.second.contains("\"address\":\"0123456789\""))
+            assertTrue(peers.second.contains("\"role\":\"PLANET\""))
+            assertTrue(!peers.second.contains("PEER_ROLE_PLANET"))
             assertTrue(peers.second.contains("\"preferred\":true"))
             assertTrue(peers.second.contains("\"isBonded\":true"))
             assertTrue(peers.second.contains("\"tunneled\":false"))
