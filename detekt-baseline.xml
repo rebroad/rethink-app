@@ -1,0 +1,450 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:BraveAutoStartReceiver.kt:BraveAutoStartReceiver$!persistentState.prefAutoStartBootUp &amp;&amp; (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_REBOOT || intent.action == Intent.ACTION_USER_UNLOCKED)</ID>
+    <ID>ComplexCondition:BraveAutoStartReceiver.kt:BraveAutoStartReceiver$Intent.ACTION_REBOOT != intent.action &amp;&amp; Intent.ACTION_BOOT_COMPLETED != intent.action &amp;&amp; Intent.ACTION_USER_UNLOCKED != intent.action &amp;&amp; Intent.ACTION_MY_PACKAGE_REPLACED != intent.action</ID>
+    <ID>ComplexCondition:BraveVPNService.kt:BraveVPNService$ROUTE4IN6 &amp;&amp; isAuto &amp;&amp; (has6 &amp;&amp; !has4)</ID>
+    <ID>ComplexCondition:ConnTrackerBottomSheet.kt:ConnTrackerBottomSheet$info?.message?.isEmpty() == true &amp;&amp; info?.duration == 0 &amp;&amp; info?.downloadBytes == 0L &amp;&amp; info?.uploadBytes == 0L</ID>
+    <ID>ComplexCondition:ConnectionLogAdapter.kt:ConnectionLogAdapter.ConnectionLogViewHolder$log.duration == 0 &amp;&amp; log.downloadBytes == 0L &amp;&amp; log.uploadBytes == 0L &amp;&amp; log.message.isEmpty()</ID>
+    <ID>ComplexCondition:ConnectionTrackerAdapter.kt:ConnectionTrackerAdapter.ConnectionTrackerViewHolder$ct.duration == 0 &amp;&amp; ct.downloadBytes == 0L &amp;&amp; ct.uploadBytes == 0L &amp;&amp; ct.message.isEmpty()</ID>
+    <ID>ComplexCondition:CustomLanIpDialog.kt:CustomLanIpDialog$!validateIpv4WithPrefix(gatewayV4, gatewayV4Prefix) || !validateIpv6WithPrefix(gatewayV6, gatewayV6Prefix) || !validateIpv4WithPrefix(routerV4, routerV4Prefix) || !validateIpv6WithPrefix(routerV6, routerV6Prefix) || !validateIpv4WithPrefix(dnsV4, dnsV4Prefix) || !validateIpv6WithPrefix(dnsV6, dnsV6Prefix)</ID>
+    <ID>ComplexCondition:CustomerSupportActivity.kt:CustomerSupportActivity$diagFile == null &amp;&amp; wirelogBytes == null &amp;&amp; procInfoAttachment == null &amp;&amp; bugZip == null &amp;&amp; consoleLogs == null &amp;&amp; rpnLogs == null</ID>
+    <ID>ComplexCondition:DnsLogTracker.kt:DnsLogTracker$transaction.response.isNotEmpty() &amp;&amp; transaction.response != UNSPECIFIED_IP_IPV4 &amp;&amp; transaction.response != UNSPECIFIED_IP_IPV6 &amp;&amp; transaction.response != EMPTY_RESPONSE</ID>
+    <ID>ComplexCondition:DolphinOceanView.kt:DolphinOceanView$running || !started || !isAttachedToWindow || windowVisibility != VISIBLE</ID>
+    <ID>ComplexCondition:EncryptedFileManager.kt:EncryptedFileManager$msg != null &amp;&amp; (msg.contains("No matching key") || msg.contains("ciphertext in the stream") || msg.contains("decryption failed"))</ID>
+    <ID>ComplexCondition:GenericHopAdapter.kt:GenericHopAdapter.HopViewHolder$!countryConfig.catchAll &amp;&amp; !countryConfig.lockdown &amp;&amp; !countryConfig.mobileOnly &amp;&amp; !countryConfig.ssidBased</ID>
+    <ID>ComplexCondition:HomeScreenFragment.kt:HomeScreenFragment$active == 0 &amp;&amp; idle == 0 &amp;&amp; failing == 0 &amp;&amp; (proxies.isNotEmpty() || rpnProxies.isNotEmpty())</ID>
+    <ID>ComplexCondition:InAppBillingHandler.kt:InAppBillingHandler$years == 0 &amp;&amp; months == 0 &amp;&amp; weeks == 0 &amp;&amp; days == 0</ID>
+    <ID>ComplexCondition:NetworkReachabilityDialog.kt:NetworkReachabilityDialog$!valid41 || !valid42 || !validUrl41 || !validUrl42 || !valid61 || !valid62 || !validUrl61 || !validUrl62</ID>
+    <ID>ComplexCondition:ProxyManager.kt:ProxyManager$pamSet.any { it.uid == uid &amp;&amp; it.packageName == packageName &amp;&amp; it.proxyId == entry.proxyId &amp;&amp; it != entry }</ID>
+    <ID>ComplexCondition:RefreshDatabase.kt:RefreshDatabase$latestRefreshTime &gt; 0 &amp;&amp; current - latestRefreshTime &lt; FULL_REFRESH_INTERVAL &amp;&amp; (action == ACTION_REFRESH_AUTO || action == ACTION_REFRESH_INTERACTIVE)</ID>
+    <ID>ComplexCondition:RethinkBlocklistFragment.kt:RethinkBlocklistFragment$a == null || !isAdded || a.isFinishing || a.isDestroyed</ID>
+    <ID>ComplexCondition:RethinkLogAdapter.kt:RethinkLogAdapter.RethinkLogViewHolder$log.duration == 0 &amp;&amp; log.downloadBytes == 0L &amp;&amp; log.uploadBytes == 0L &amp;&amp; log.message.isEmpty()</ID>
+    <ID>ComplexCondition:RpnConfigDetailActivity.kt:RpnConfigDetailActivity$sw.isChecked &amp;&amp; hasConfiguredSsids &amp;&amp; hasPermissions &amp;&amp; !isLocationEnabled</ID>
+    <ID>ComplexCondition:SubscriptionPurchaseProcessor.kt:SubscriptionPurchaseProcessor$years == 0 &amp;&amp; months == 0 &amp;&amp; weeks == 0 &amp;&amp; days == 0</ID>
+    <ID>ComplexCondition:SubscriptionStateMachineV2.kt:SubscriptionStateMachineV2$!isReconcileOfExistingCancelled &amp;&amp; (prevStatusId != newStatusId || (shouldExpirePrev) || expiryChanged)</ID>
+    <ID>ComplexCondition:SubscriptionStateMachineV2.kt:SubscriptionStateMachineV2$(absentFromPlay || noPlayRecord) &amp;&amp; (sub.billingExpiry !in 1..now || sub.billingExpiry == Long.MAX_VALUE)</ID>
+    <ID>ComplexCondition:SubscriptionStateMachineV2.kt:SubscriptionStateMachineV2$currentToken.isNotBlank() &amp;&amp; currentRow != null &amp;&amp; currentRow.id !in expiredInAppIds &amp;&amp; currentRow.status in listOf( SubscriptionStatus.SubscriptionState.STATE_ACTIVE.id, SubscriptionStatus.SubscriptionState.STATE_CANCELLED.id, SubscriptionStatus.SubscriptionState.STATE_GRACE.id, SubscriptionStatus.SubscriptionState.STATE_ON_HOLD.id, SubscriptionStatus.SubscriptionState.STATE_PAUSED.id ) &amp;&amp; stateMachine.getCurrentState().hasValidSubscription</ID>
+    <ID>ComplexCondition:SubscriptionStateMachineV2.kt:SubscriptionStateMachineV2$currentToken.isNotBlank() &amp;&amp; currentToken != sub.purchaseToken &amp;&amp; currentToken !in expiredTokens &amp;&amp; stateMachine.getCurrentState().hasValidSubscription</ID>
+    <ID>ComplexCondition:SubscriptionStateMachineV2.kt:SubscriptionStateMachineV2$existing != null &amp;&amp; existing.purchaseToken == purchaseDetail.purchaseToken &amp;&amp; (existing.status == SubscriptionStatus.SubscriptionState.STATE_CANCELLED.id || existing.status == SubscriptionStatus.SubscriptionState.STATE_REVOKED.id) &amp;&amp; (System.currentTimeMillis() - existing.lastUpdatedTs) &lt; LOCAL_CANCEL_REVOKE_GUARD_MS</ID>
+    <ID>ComplexCondition:SubscriptionStateMachineV2.kt:SubscriptionStateMachineV2$expiryUnchanged &amp;&amp; payloadUnchanged &amp;&amp; (prevStatus == SubscriptionStatus.SubscriptionState.STATE_ACTIVE.id || prevStatus == SubscriptionStatus.SubscriptionState.STATE_CANCELLED.id) &amp;&amp; existing.purchaseToken == purchaseDetail.purchaseToken &amp;&amp; existing.productId == purchaseDetail.productId</ID>
+    <ID>ComplexCondition:TunDnsManager.kt:TunDnsManager$(uid == INVALID_UID || uid == AndroidUidConfig.ANDROID.uid || uid == AndroidUidConfig.DNS.uid) &amp;&amp; !isOriginInternal</ID>
+    <ID>ComplexCondition:TunFlowManager.kt:TunFlowManager$!appConfig.isCustomSocks5Enabled() &amp;&amp; !appConfig.isCustomHttpProxyEnabled() &amp;&amp; !appConfig.isDnsProxyActive() &amp;&amp; !appConfig.isOrbotProxyEnabled()</ID>
+    <ID>ComplexCondition:UIUtils.kt:UIUtils$seconds &gt; 0 || (days == 0 &amp;&amp; hours == 0 &amp;&amp; minutes == 0)</ID>
+    <ID>ComplexCondition:Utilities.kt:Utilities$countryCode == null || countryCode.length != 2 || countryCode[0] !in 'A'..'Z' || countryCode[1] !in 'A'..'Z'</ID>
+    <ID>ComplexCondition:WgConfigDetailActivity.kt:WgConfigDetailActivity$sw.isChecked &amp;&amp; hasConfiguredSsids &amp;&amp; hasPermissions &amp;&amp; !isLocationEnabled</ID>
+    <ID>ComplexCondition:WgHopAdapter.kt:WgHopAdapter.HopViewHolder$!mapping.isCatchAll &amp;&amp; !mapping.isLockdown &amp;&amp; !mapping.useOnlyOnMetered &amp;&amp; !mapping.ssidEnabled</ID>
+    <ID>ComplexCondition:WireguardManager.kt:WireguardManager$(it.id == WARP_ID &amp;&amp; it.name == WARP_NAME) || (it.id == SEC_WARP_ID &amp;&amp; it.name == SEC_WARP_NAME)</ID>
+    <ID>ComplexCondition:ZeroTierManager.kt:ZeroTierDataStore$name.isBlank() || name.contains('\\') || name.split('/').any { it == ".." || it.isBlank() }</ID>
+    <ID>ComplexCondition:ZeroTierManager.kt:ZeroTierManager.Companion$(host == "0.0.0.0" || host == "::" || host == "0:0:0:0:0:0:0:0") &amp;&amp; address.port == 0</ID>
+    <ID>ConstructorParameterNaming:StripeApiService.kt:PaymentIntentResponse$val client_secret: String</ID>
+    <ID>ConstructorParameterNaming:StripeApiService.kt:Price$val unit_amount: Long</ID>
+    <ID>CyclomaticComplexMethod:AboutFragment.kt:AboutFragment$override fun onClick</ID>
+    <ID>CyclomaticComplexMethod:AboutFragment.kt:AboutFragment$private fun buildTableDump: String</ID>
+    <ID>CyclomaticComplexMethod:AboutFragment.kt:AboutFragment$private fun hasAnyLogsAvailable: Boolean</ID>
+    <ID>CyclomaticComplexMethod:AboutFragment.kt:AboutFragment$private fun showProcDialog</ID>
+    <ID>CyclomaticComplexMethod:AntiCensorshipActivity.kt:AntiCensorshipActivity$private fun setupClickListeners</ID>
+    <ID>CyclomaticComplexMethod:AppConfig.kt:AppConfig$private suspend fun onDnsChange</ID>
+    <ID>CyclomaticComplexMethod:BillingBackendClient.kt:BillingBackendClient$private suspend fun executeAckWithRetry: Pair&lt;Boolean, String&gt;</ID>
+    <ID>CyclomaticComplexMethod:BillingBackendClient.kt:BillingBackendClient$private suspend fun refreshIdentityLocked: RefreshIdentityResult</ID>
+    <ID>CyclomaticComplexMethod:BillingBackendClient.kt:BillingBackendClient$suspend fun consumePurchase: Boolean</ID>
+    <ID>CyclomaticComplexMethod:BillingBackendClient.kt:BillingBackendClient$suspend fun createOrRegisterDid: DidResult</ID>
+    <ID>CyclomaticComplexMethod:BillingBackendClient.kt:BillingBackendClient$suspend fun queryEntitlement: QueryEntitlementResult</ID>
+    <ID>CyclomaticComplexMethod:BlockFreeDnsViewModel.kt:BlockFreeDnsViewModel$fun load</ID>
+    <ID>CyclomaticComplexMethod:BlocklistStatsAggregator.kt:BlocklistStatsAggregator$fun aggregate: List&lt;BlocklistStat&gt;</ID>
+    <ID>CyclomaticComplexMethod:BraveVPNService.kt:BraveVPNService$override fun onSharedPreferenceChanged</ID>
+    <ID>CyclomaticComplexMethod:BraveVPNService.kt:BraveVPNService$private fun builderStats: String</ID>
+    <ID>CyclomaticComplexMethod:BraveVPNService.kt:BraveVPNService$private fun calculatePtMode: AppConfig.ProtoTranslationMode</ID>
+    <ID>CyclomaticComplexMethod:BraveVPNService.kt:BraveVPNService$private fun interestingNetworkChanges: NetworkChanges</ID>
+    <ID>CyclomaticComplexMethod:BraveVPNService.kt:BraveVPNService$private suspend fun establishVpn: ParcelFileDescriptor?</ID>
+    <ID>CyclomaticComplexMethod:BraveVPNService.kt:BraveVPNService$private suspend fun newBuilder: Builder</ID>
+    <ID>CyclomaticComplexMethod:BraveVPNService.kt:BraveVPNService$private suspend fun setNetworkAndDefaultDnsIfNeeded</ID>
+    <ID>CyclomaticComplexMethod:BraveVPNService.kt:BraveVPNService$suspend fun handleWgOrRpnProxiesToPing</ID>
+    <ID>CyclomaticComplexMethod:BubbleHelper.kt:BubbleHelper$@RequiresApi(Build.VERSION_CODES.Q) fun showBubble: Boolean</ID>
+    <ID>CyclomaticComplexMethod:BugReportFilesBottomSheet.kt:BugReportFilesBottomSheet$private fun collectAllBugReportFiles: List&lt;BugReportFile&gt;</ID>
+    <ID>CyclomaticComplexMethod:BugReportZipper.kt:BugReportZipper$@RequiresApi(Build.VERSION_CODES.O) fun rezipAll</ID>
+    <ID>CyclomaticComplexMethod:ConnTrackerBottomSheet.kt:ConnTrackerBottomSheet$private fun showFirewallRulesDialog</ID>
+    <ID>CyclomaticComplexMethod:ConnectionLogAdapter.kt:ConnectionLogAdapter.ConnectionLogViewHolder$private fun displaySummaryDetails</ID>
+    <ID>CyclomaticComplexMethod:ConnectionMonitor.kt:ConnectionMonitor.NetworkRequestHandler$private suspend fun repopulateTrackedNetworks</ID>
+    <ID>CyclomaticComplexMethod:ConnectionTracer.kt:ConnectionTracer$@RequiresApi(Build.VERSION_CODES.Q) suspend fun getUidQ: Int</ID>
+    <ID>CyclomaticComplexMethod:ConnectionTrackerAdapter.kt:ConnectionTrackerAdapter.ConnectionTrackerViewHolder$private fun displaySummaryDetails</ID>
+    <ID>CyclomaticComplexMethod:CustomLanIpDialog.kt:CustomLanIpDialog$private fun saveManualMode</ID>
+    <ID>CyclomaticComplexMethod:CustomerSupportActivity.kt:CustomerSupportActivity$private fun buildSupportZip: File?</ID>
+    <ID>CyclomaticComplexMethod:CustomerSupportActivity.kt:CustomerSupportActivity$private fun collectAndSend</ID>
+    <ID>CyclomaticComplexMethod:DnsLogAdapter.kt:DnsLogAdapter.DnsLogViewHolder$private fun displayUnicodeIfNeeded</ID>
+    <ID>CyclomaticComplexMethod:DnsLogTracker.kt:DnsLogTracker$suspend fun makeDnsLogObj: DnsLog</ID>
+    <ID>CyclomaticComplexMethod:DnsProxyListFragment.kt:DnsProxyListFragment$private fun showAddDnsProxyDialog</ID>
+    <ID>CyclomaticComplexMethod:DownloadWatcher.kt:DownloadWatcher$private fun checkForDownload: Int</ID>
+    <ID>CyclomaticComplexMethod:FirewallRuleset.kt:FirewallRuleset.Companion$fun getFirewallRule: FirewallRuleset?</ID>
+    <ID>CyclomaticComplexMethod:FirewallRuleset.kt:FirewallRuleset.Companion$fun getRulesIcon: Int</ID>
+    <ID>CyclomaticComplexMethod:FirewallRuleset.kt:FirewallRuleset.Companion$fun shouldShowHint: Boolean</ID>
+    <ID>CyclomaticComplexMethod:GenericHopAdapter.kt:GenericHopAdapter.HopViewHolder$private suspend fun handleWgHop</ID>
+    <ID>CyclomaticComplexMethod:GoMemoryProfiler.kt:GoMemoryProfiler$suspend fun captureGoHeapDump: ProfileResult</ID>
+    <ID>CyclomaticComplexMethod:GoVpnAdapter.kt:GoVpnAdapter$suspend fun pauseAndResumeProxies</ID>
+    <ID>CyclomaticComplexMethod:GooglePlaySubsAdapter.kt:GooglePlaySubsAdapter.SubscriptionPlansViewHolder$fun bind</ID>
+    <ID>CyclomaticComplexMethod:HomeScreenActivity.kt:HomeScreenActivity$private fun setupNavigationItemSelectedListener</ID>
+    <ID>CyclomaticComplexMethod:HomeScreenFragment.kt:HomeScreenFragment$private fun syncDnsStatus</ID>
+    <ID>CyclomaticComplexMethod:HomeScreenFragment.kt:HomeScreenFragment$private suspend fun getProxyStatus: Triple&lt;Int, Int, Int&gt;</ID>
+    <ID>CyclomaticComplexMethod:HomeScreenFragment.kt:HomeScreenFragment$private suspend fun updateUiWithProxyStates</ID>
+    <ID>CyclomaticComplexMethod:InAppBillingHandler.kt:InAppBillingHandler$private fun processProductList</ID>
+    <ID>CyclomaticComplexMethod:InAppBillingHandler.kt:InAppBillingHandler$private suspend fun handlePurchaseInternal</ID>
+    <ID>CyclomaticComplexMethod:InAppBillingHandler.kt:InAppBillingHandler$private suspend fun launchFlow</ID>
+    <ID>CyclomaticComplexMethod:InAppBillingHandler.kt:InAppBillingHandler$private suspend fun validateSubsWithServerBeforeExpiry: PreservedPurchaseRows?</ID>
+    <ID>CyclomaticComplexMethod:InAppBillingHandler.kt:InAppBillingHandler$suspend fun purchaseOneTime</ID>
+    <ID>CyclomaticComplexMethod:InAppBillingHandler.kt:InAppBillingHandler$suspend fun purchaseSubs</ID>
+    <ID>CyclomaticComplexMethod:InAppBillingHandler.kt:InAppBillingHandler$suspend fun queryEntitlementFromServer: PurchaseDetail</ID>
+    <ID>CyclomaticComplexMethod:KernelProc.kt:KernelProc$fun parseSchedAllThreads: List&lt;ThreadSchedInfo&gt;</ID>
+    <ID>CyclomaticComplexMethod:LocalBlocklistsBottomSheet.kt:LocalBlocklistsBottomSheet$private fun observeWorkManager</ID>
+    <ID>CyclomaticComplexMethod:Logger.kt:Logger$fun log</ID>
+    <ID>CyclomaticComplexMethod:LogsScreen.kt:@Composable private fun ConnectionsList</ID>
+    <ID>CyclomaticComplexMethod:ManagePurchaseViewModel.kt:ManagePurchaseViewModel$private fun launchOperation</ID>
+    <ID>CyclomaticComplexMethod:MiscSettingsActivity.kt:MiscSettingsActivity$private fun initView</ID>
+    <ID>CyclomaticComplexMethod:NetworkLogsActivity.kt:NetworkLogsActivity$private fun getFragment: Fragment</ID>
+    <ID>CyclomaticComplexMethod:NetworkReachabilityDialog.kt:NetworkReachabilityDialog$private fun saveIps</ID>
+    <ID>CyclomaticComplexMethod:NetworkReachabilityDialog.kt:NetworkReachabilityDialog$private fun updateManualModeUi</ID>
+    <ID>CyclomaticComplexMethod:OneTimePurchaseProcessor.kt:OneTimePurchaseProcessor$private suspend fun processInAppPurchased</ID>
+    <ID>CyclomaticComplexMethod:OrbotBottomSheet.kt:OrbotBottomSheet$private fun setupClickListeners</ID>
+    <ID>CyclomaticComplexMethod:PingTestActivity.kt:PingTestActivity$private fun performTest</ID>
+    <ID>CyclomaticComplexMethod:PipKeyManager.kt:PipKeyManager$private suspend fun publicKeyUsable: Pair&lt;Boolean, String&gt;</ID>
+    <ID>CyclomaticComplexMethod:ProcessInfoCollector.kt:ProcessInfoCollector$private fun threadsSection: String</ID>
+    <ID>CyclomaticComplexMethod:ProxyEditorScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun ProxyEditorScreen</ID>
+    <ID>CyclomaticComplexMethod:ProxySettingsActivity.kt:ProxySettingsActivity$@SuppressLint("ClickableViewAccessibility") private fun showSocks5ProxyDialog</ID>
+    <ID>CyclomaticComplexMethod:RefreshDatabase.kt:RefreshDatabase$suspend fun process</ID>
+    <ID>CyclomaticComplexMethod:Result.kt:Result$override fun toString: String</ID>
+    <ID>CyclomaticComplexMethod:RethinkListFragment.kt:RethinkListFragment$private fun initObservers</ID>
+    <ID>CyclomaticComplexMethod:RethinkLogAdapter.kt:RethinkLogAdapter.RethinkLogViewHolder$private fun displaySummaryDetails</ID>
+    <ID>CyclomaticComplexMethod:RethinkPlusDashboardFragment.kt:RethinkPlusDashboardFragment$private fun populateBanner</ID>
+    <ID>CyclomaticComplexMethod:RethinkPlusManagePurchaseFragment.kt:RethinkPlusManagePurchaseFragment$private fun populateView</ID>
+    <ID>CyclomaticComplexMethod:RpnBypassAppsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun RpnBypassAppsScreen</ID>
+    <ID>CyclomaticComplexMethod:RpnConfigDetailActivity.kt:RpnConfigDetailActivity$private fun setupClickListeners</ID>
+    <ID>CyclomaticComplexMethod:RpnConfigDetailActivity.kt:RpnConfigDetailActivity$private fun setupSsidSectionUI</ID>
+    <ID>CyclomaticComplexMethod:RpnProxyManager.kt:RpnProxyManager$private suspend fun handleStateChange</ID>
+    <ID>CyclomaticComplexMethod:RpnProxyManager.kt:RpnProxyManager$suspend fun fetchAndConstructWinLocations: Pair&lt;Set&lt;CountryConfig&gt;, List&lt;String&gt;&gt;</ID>
+    <ID>CyclomaticComplexMethod:RpnProxyManager.kt:RpnProxyManager$suspend fun getAllPossibleConfigIdsForApp: List&lt;String&gt;</ID>
+    <ID>CyclomaticComplexMethod:RpnProxyManager.kt:RpnProxyManager$suspend fun load: Int</ID>
+    <ID>CyclomaticComplexMethod:RpnProxyManager.kt:RpnProxyManager$suspend fun processRpnPurchase: Boolean</ID>
+    <ID>CyclomaticComplexMethod:RpnProxyManager.kt:RpnProxyManager$suspend fun registerProxy: Boolean</ID>
+    <ID>CyclomaticComplexMethod:RpnProxyManager.kt:RpnProxyManager$suspend fun resetAndRefetchRpn: ResetResult</ID>
+    <ID>CyclomaticComplexMethod:RpnProxyManager.kt:RpnProxyManager$suspend fun updateWinProxy: List&lt;CountryConfig&gt;?</ID>
+    <ID>CyclomaticComplexMethod:RulesImportHelper.kt:RulesImportHelper$suspend fun parseFile: ParsedFile?</ID>
+    <ID>CyclomaticComplexMethod:ServerSelectionFragment.kt:ServerSelectionFragment$private fun initServers</ID>
+    <ID>CyclomaticComplexMethod:ServerSelectionFragment.kt:ServerSelectionFragment$private fun maybeShowResubscribePrompt</ID>
+    <ID>CyclomaticComplexMethod:ServerSelectionFragment.kt:ServerSelectionFragment$private fun observeResetState</ID>
+    <ID>CyclomaticComplexMethod:ServerSelectionFragment.kt:ServerSelectionFragment$private fun onServerSelected</ID>
+    <ID>CyclomaticComplexMethod:ServerSelectionFragment.kt:ServerSelectionFragment$private fun redriveProxyStartStopState</ID>
+    <ID>CyclomaticComplexMethod:ServerSelectionFragment.kt:ServerSelectionFragment$private fun retryLoadingServers</ID>
+    <ID>CyclomaticComplexMethod:ServerSelectionFragment.kt:ServerSelectionFragment$private fun showServerLoadingDialog</ID>
+    <ID>CyclomaticComplexMethod:ServerSelectionFragment.kt:ServerSelectionFragment$private fun updateSubscriptionBanner</ID>
+    <ID>CyclomaticComplexMethod:StateMachineDatabaseSyncService.kt:StateMachineDatabaseSyncService$private fun determineStateFromSubscription: SubscriptionStateMachineV2.SubscriptionState</ID>
+    <ID>CyclomaticComplexMethod:StoreAppUpdater.kt:StoreAppUpdater$override fun checkForAppUpdate</ID>
+    <ID>CyclomaticComplexMethod:SubscriptionCheckWorker.kt:SubscriptionCheckWorker$private suspend fun resolveEntitlementExpiry: Long?</ID>
+    <ID>CyclomaticComplexMethod:SubscriptionPurchaseProcessor.kt:SubscriptionPurchaseProcessor$private suspend fun processSubsPurchased</ID>
+    <ID>CyclomaticComplexMethod:SubscriptionStateMachineV2.kt:SubscriptionStateMachineV2$private suspend fun expireStaleSubsFromDb</ID>
+    <ID>CyclomaticComplexMethod:SubscriptionStateMachineV2.kt:SubscriptionStateMachineV2$private suspend fun handlePaymentSuccessful</ID>
+    <ID>CyclomaticComplexMethod:SubscriptionStateMachineV2.kt:SubscriptionStateMachineV2$private suspend fun handleSubscriptionRestored</ID>
+    <ID>CyclomaticComplexMethod:SubscriptionStateMachineV2.kt:SubscriptionStateMachineV2$private suspend fun handleUserCancelled</ID>
+    <ID>CyclomaticComplexMethod:SubscriptionStateMachineV2.kt:SubscriptionStateMachineV2$suspend fun expireStaleInAppFromDb</ID>
+    <ID>CyclomaticComplexMethod:SubscriptionStateMachineV2.kt:SubscriptionStateMachineV2$suspend fun reconcileWithPlayBilling</ID>
+    <ID>CyclomaticComplexMethod:SummaryStatisticsAdapter.kt:SummaryStatisticsAdapter.AppNetworkActivityViewHolder$private fun setupClickListeners</ID>
+    <ID>CyclomaticComplexMethod:TunDnsManager.kt:TunDnsManager$private suspend fun determineDnsTransportIdForDFMode: Pair&lt;String, String&gt;</ID>
+    <ID>CyclomaticComplexMethod:TunDnsManager.kt:TunDnsManager$private suspend fun getTransportIdForDnsFirewallMode: DNSOpts</ID>
+    <ID>CyclomaticComplexMethod:TunDnsManager.kt:TunDnsManager$private suspend fun proxyIdForOnQuery: String</ID>
+    <ID>CyclomaticComplexMethod:TunDnsManager.kt:TunDnsManager$suspend fun handleOnUpstreamAnswer: DNSOpts</ID>
+    <ID>CyclomaticComplexMethod:TunFirewallManager.kt:TunFirewallManager$internal suspend fun firewall: FirewallRuleset</ID>
+    <ID>CyclomaticComplexMethod:TunFlowManager.kt:TunFlowManager$private fun isVpnDns: Boolean</ID>
+    <ID>CyclomaticComplexMethod:TunFlowManager.kt:TunFlowManager$private fun parseIpAndPort: Pair&lt;String, Int&gt;</ID>
+    <ID>CyclomaticComplexMethod:TunFlowManager.kt:TunFlowManager$suspend fun determineProxyDetails: Mark</ID>
+    <ID>CyclomaticComplexMethod:TunFlowManager.kt:TunFlowManager$suspend fun handleFlow: Mark</ID>
+    <ID>CyclomaticComplexMethod:TunFlowManager.kt:TunFlowManager$suspend fun isSpecialApp: Boolean</ID>
+    <ID>CyclomaticComplexMethod:TunnelImporter.kt:TunnelImporter$suspend fun importTunnel</ID>
+    <ID>CyclomaticComplexMethod:TunnelSettingsActivity.kt:TunnelSettingsActivity$private fun disableConflictingOptions</ID>
+    <ID>CyclomaticComplexMethod:TunnelSettingsActivity.kt:TunnelSettingsActivity$private suspend fun collectLockdownChecks: List&lt;LockdownCheckItem&gt;</ID>
+    <ID>CyclomaticComplexMethod:UIUtils.kt:UIUtils$fun fetchToggleBtnColors: Int</ID>
+    <ID>CyclomaticComplexMethod:WgConfigDetailActivity.kt:WgConfigDetailActivity$private fun buildIpDetailSpan: SpannableStringBuilder</ID>
+    <ID>CyclomaticComplexMethod:WgHopAdapter.kt:WgHopAdapter.HopViewHolder$private suspend fun handleHop</ID>
+    <ID>CyclomaticComplexMethod:WgIncludeAppsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun WgIncludeAppsScreen</ID>
+    <ID>CyclomaticComplexMethod:WgInterface.kt:WgInterface$@Suppress("PARAMETER_NAME_CHANGED_ON_OVERRIDE") override fun equals: Boolean</ID>
+    <ID>CyclomaticComplexMethod:WgInterface.kt:WgInterface.Companion$@Throws(BadConfigException::class) fun parse: WgInterface</ID>
+    <ID>CyclomaticComplexMethod:WireguardManager.kt:WireguardManager$suspend fun getAllPossibleConfigIdsForApp: List&lt;String&gt;</ID>
+    <ID>CyclomaticComplexMethod:WireguardManager.kt:WireguardManager$suspend fun load: Int</ID>
+    <ID>CyclomaticComplexMethod:WireguardManager.kt:WireguardManager$suspend fun performRestore</ID>
+    <ID>CyclomaticComplexMethod:ZeroTierControlServer.kt:ZeroTierControlServer$private fun dispatch</ID>
+    <ID>CyclomaticComplexMethod:ZeroTierControlServer.kt:ZeroTierControlServer$private fun handle</ID>
+    <ID>CyclomaticComplexMethod:ZeroTierManager.kt:ZeroTierManager$suspend fun start</ID>
+    <ID>EmptyElseBlock:RethinkListFragment.kt:RethinkListFragment${ }</ID>
+    <ID>EmptyFunctionBlock:AdvancedSettingActivity.kt:AdvancedSettingActivity.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:AutoExcludeCountriesBottomSheet.kt:AutoExcludeCountriesBottomSheet.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:SponsorBillingManagerImpl.kt:SponsorBillingManagerImpl${}</ID>
+    <ID>EmptyFunctionBlock:WelcomeActivity.kt:WelcomeActivity.WelcomePagerAdapter${}</ID>
+    <ID>EmptyIfBlock:RethinkListFragment.kt:RethinkListFragment${ }</ID>
+    <ID>EmptySecondaryConstructor:BadConfigException.kt:BadConfigException${}</ID>
+    <ID>EmptySecondaryConstructor:ParseException.kt:ParseException${}</ID>
+    <ID>ExplicitItLambdaMultipleParameters:AppDownloadManager.kt:AppDownloadManager${ i, it -&gt; val fileName = it.filename // url: https://dl.rethinkdns.com/update/blocklists?tstamp=1696197375609&amp;vcode=33 Logger.d(LOG_TAG_DOWNLOAD, "v: ($timestamp), f: $fileName, u: ${it.url}") val id = enqueueDownload(it.url, fileName, timestamp.toString()) if (id == INVALID_DOWNLOAD_ID) { enqueueFailed = true return@forEachIndexed } enqueued.add(id) downloadIds[i] = id }</ID>
+    <ID>ExplicitItLambdaParameter:WireguardManager.kt:WireguardManager${ it -&gt; val confId = convertStringIdToId(it) val conf = mappings.find { it.id == confId } lockdown = conf?.isLockdown ?: false if (lockdown) return true }</ID>
+    <ID>FunctionNaming:AntiCensorshipScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun AntiCensorshipScreen</ID>
+    <ID>FunctionNaming:AntiCensorshipScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun StrategyRow</ID>
+    <ID>FunctionNaming:AppDetailScreen.kt:@Composable private fun SectionLabel</ID>
+    <ID>FunctionNaming:AppDetailScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun AppDetailScreen</ID>
+    <ID>FunctionNaming:AppDetailScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun &lt;T&gt; SegmentedButtons</ID>
+    <ID>FunctionNaming:AppDetailScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun ConnectionStatusRow</ID>
+    <ID>FunctionNaming:AppDetailScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun FirewallStatusRow</ID>
+    <ID>FunctionNaming:AppsScreen.kt:@Composable internal fun AppIcon</ID>
+    <ID>FunctionNaming:AppsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun AppsScreen</ID>
+    <ID>FunctionNaming:AppsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable internal fun StatusPill</ID>
+    <ID>FunctionNaming:AppsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun AppCard</ID>
+    <ID>FunctionNaming:ConsoleLogScreen.kt:@Composable private fun LogList</ID>
+    <ID>FunctionNaming:ConsoleLogScreen.kt:@Composable private fun LogRow</ID>
+    <ID>FunctionNaming:ConsoleLogScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun ConsoleLogScreen</ID>
+    <ID>FunctionNaming:ConsoleLogScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun ClearButton</ID>
+    <ID>FunctionNaming:ConsoleLogScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun LevelChip</ID>
+    <ID>FunctionNaming:CustomDomainRulesList.kt:@Composable fun CustomDomainRulesList</ID>
+    <ID>FunctionNaming:CustomDomainRulesList.kt:@Composable internal fun EmptyRulesState</ID>
+    <ID>FunctionNaming:CustomDomainRulesList.kt:@Composable internal fun RuleTag</ID>
+    <ID>FunctionNaming:CustomDomainRulesList.kt:@Composable private fun DomainStatusPill</ID>
+    <ID>FunctionNaming:CustomDomainRulesList.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun DomainRuleCard</ID>
+    <ID>FunctionNaming:CustomIpRulesList.kt:@Composable fun CustomIpRulesList</ID>
+    <ID>FunctionNaming:CustomIpRulesList.kt:@Composable private fun IpStatusPill</ID>
+    <ID>FunctionNaming:CustomIpRulesList.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun IpRuleCard</ID>
+    <ID>FunctionNaming:DnsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun DnsScreen</ID>
+    <ID>FunctionNaming:DnsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun ActivePill</ID>
+    <ID>FunctionNaming:DnsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun AddOdohButton</ID>
+    <ID>FunctionNaming:DnsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun CurrentResolverBanner</ID>
+    <ID>FunctionNaming:DnsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun DnsRow</ID>
+    <ID>FunctionNaming:DnsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun DnsTabs</ID>
+    <ID>FunctionNaming:DnsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun TagPill</ID>
+    <ID>FunctionNaming:DnsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun TypePill</ID>
+    <ID>FunctionNaming:FirewallScreen.kt:@Composable fun FirewallScreen</ID>
+    <ID>FunctionNaming:HomeScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun HomeScreen</ID>
+    <ID>FunctionNaming:HomeScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun CounterCard</ID>
+    <ID>FunctionNaming:HomeScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun CountersRow</ID>
+    <ID>FunctionNaming:HomeScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun StatusBadge</ID>
+    <ID>FunctionNaming:HomeScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun StatusRow</ID>
+    <ID>FunctionNaming:HomeScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun ToggleRow</ID>
+    <ID>FunctionNaming:LogsScreen.kt:@Composable private fun &lt;T : Any&gt; PagedList</ID>
+    <ID>FunctionNaming:LogsScreen.kt:@Composable private fun ConnectionsList</ID>
+    <ID>FunctionNaming:LogsScreen.kt:@Composable private fun DnsList</ID>
+    <ID>FunctionNaming:LogsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun LogsScreen</ID>
+    <ID>FunctionNaming:LogsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun AppFilterPicker</ID>
+    <ID>FunctionNaming:LogsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun BlockChip</ID>
+    <ID>FunctionNaming:LogsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun CenterLabel</ID>
+    <ID>FunctionNaming:LogsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun ConnectionRow</ID>
+    <ID>FunctionNaming:LogsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun DnsRow</ID>
+    <ID>FunctionNaming:LogsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun LogTabs</ID>
+    <ID>FunctionNaming:LogsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun SearchControls</ID>
+    <ID>FunctionNaming:LogsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun SearchField</ID>
+    <ID>FunctionNaming:OdohAddScreen.kt:@Composable private fun FormField</ID>
+    <ID>FunctionNaming:OdohAddScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun OdohAddScreen</ID>
+    <ID>FunctionNaming:OdohAddScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun PrimaryButton</ID>
+    <ID>FunctionNaming:OdohAddScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun SecondaryButton</ID>
+    <ID>FunctionNaming:Onboarding.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun WelcomeBanner</ID>
+    <ID>FunctionNaming:PauseVpnScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun PauseVpnScreen</ID>
+    <ID>FunctionNaming:PauseVpnScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun AdjustButton</ID>
+    <ID>FunctionNaming:PauseVpnScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun PausePicker</ID>
+    <ID>FunctionNaming:PauseVpnScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun PausedCountdown</ID>
+    <ID>FunctionNaming:ProxyEditorScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun ProxyEditorScreen</ID>
+    <ID>FunctionNaming:ProxyScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun ProxyScreen</ID>
+    <ID>FunctionNaming:ProxyScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun ActiveTile</ID>
+    <ID>FunctionNaming:ProxyScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun AddTunnelButton</ID>
+    <ID>FunctionNaming:ProxyScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun ProxyStatusCard</ID>
+    <ID>FunctionNaming:ProxyScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun TagPill</ID>
+    <ID>FunctionNaming:ProxyScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun TunnelCard</ID>
+    <ID>FunctionNaming:RpnBypassAppsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun RpnBypassAppsScreen</ID>
+    <ID>FunctionNaming:RpnBypassAppsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun AppToggleRow</ID>
+    <ID>FunctionNaming:RpnBypassAppsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun BulkChip</ID>
+    <ID>FunctionNaming:RpnBypassAppsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun BypassTile</ID>
+    <ID>FunctionNaming:RpnBypassAppsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun FilterChip</ID>
+    <ID>FunctionNaming:RulesScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun RulesScreen</ID>
+    <ID>FunctionNaming:RulesScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun RulesTabs</ID>
+    <ID>FunctionNaming:RulesScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun ScopeBanner</ID>
+    <ID>FunctionNaming:RulesScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun ScopeTag</ID>
+    <ID>FunctionNaming:SettingToggleRow.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun SettingSectionHeader</ID>
+    <ID>FunctionNaming:SettingToggleRow.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun SettingToggleRow</ID>
+    <ID>FunctionNaming:SettingToggleRow.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun ToggleStateTile</ID>
+    <ID>FunctionNaming:SettingsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun SettingsScreen</ID>
+    <ID>FunctionNaming:SettingsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun ProtectionModeSection</ID>
+    <ID>FunctionNaming:SettingsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun SettingNavRow</ID>
+    <ID>FunctionNaming:StatsDetailScreen.kt:@Composable private fun ConnRow</ID>
+    <ID>FunctionNaming:StatsDetailScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun StatsDetailScreen</ID>
+    <ID>FunctionNaming:StatsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun StatsScreen</ID>
+    <ID>FunctionNaming:StatsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun CenterLabel</ID>
+    <ID>FunctionNaming:StatsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun RankTile</ID>
+    <ID>FunctionNaming:StatsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun StatsList</ID>
+    <ID>FunctionNaming:StatsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun StatsRow</ID>
+    <ID>FunctionNaming:StatsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun TabChipRow</ID>
+    <ID>FunctionNaming:StatsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun WindowChip</ID>
+    <ID>FunctionNaming:StatsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun WindowSelector</ID>
+    <ID>FunctionNaming:Theme.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun RethinkTvTheme</ID>
+    <ID>FunctionNaming:TvNavScaffold.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun TvNavScaffold</ID>
+    <ID>FunctionNaming:TvNavScaffold.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun NavRailContent</ID>
+    <ID>FunctionNaming:TvNavScaffold.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun NavRailItem</ID>
+    <ID>FunctionNaming:TvScreenScaffold.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun PlaceholderScreen</ID>
+    <ID>FunctionNaming:TvScreenScaffold.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun TvScreenScaffold</ID>
+    <ID>FunctionNaming:TvSurface.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun Surface</ID>
+    <ID>FunctionNaming:Utilities.kt:Utilities$fun isAtleastO_MR1: Boolean</ID>
+    <ID>FunctionNaming:WgDetailScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun WgDetailScreen</ID>
+    <ID>FunctionNaming:WgDetailScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun ActiveTile</ID>
+    <ID>FunctionNaming:WgDetailScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun IncludedAppsRow</ID>
+    <ID>FunctionNaming:WgDetailScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun InfoLine</ID>
+    <ID>FunctionNaming:WgDetailScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun InterfaceCard</ID>
+    <ID>FunctionNaming:WgDetailScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun PeerCard</ID>
+    <ID>FunctionNaming:WgImportScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun WgImportScreen</ID>
+    <ID>FunctionNaming:WgImportScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun PrimaryButton</ID>
+    <ID>FunctionNaming:WgImportScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun SecondaryButton</ID>
+    <ID>FunctionNaming:WgIncludeAppsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable fun WgIncludeAppsScreen</ID>
+    <ID>FunctionNaming:WgIncludeAppsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun AppToggleRow</ID>
+    <ID>FunctionNaming:WgIncludeAppsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun BulkChip</ID>
+    <ID>FunctionNaming:WgIncludeAppsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun FilterChip</ID>
+    <ID>FunctionNaming:WgIncludeAppsScreen.kt:@OptIn(ExperimentalTvMaterial3Api::class) @Composable private fun IncludedTile</ID>
+    <ID>FunctionOnlyReturningConstant:BillingBackendClient.kt:BillingBackendClient$suspend fun consumePurchase: Boolean</ID>
+    <ID>FunctionOnlyReturningConstant:BillingBackendClient.kt:BillingBackendClient$suspend fun getAccountId: String</ID>
+    <ID>FunctionOnlyReturningConstant:BillingBackendClient.kt:BillingBackendClient$suspend fun getDeviceIdForCid: String</ID>
+    <ID>FunctionOnlyReturningConstant:BillingBackendClient.kt:BillingBackendClient$suspend fun peekStoredCid: String</ID>
+    <ID>FunctionOnlyReturningConstant:BillingBackendClient.kt:BillingBackendClient$suspend fun peekStoredDid: String</ID>
+    <ID>FunctionOnlyReturningConstant:BillingBackendClient.kt:BillingBackendClient$suspend fun storedIdentityDidForCurrentEnv: String</ID>
+    <ID>FunctionOnlyReturningConstant:InAppBillingHandler.kt:InAppBillingHandler$@Suppress("UNUSED_PARAMETER") suspend fun getObfuscatedDeviceId: String</ID>
+    <ID>FunctionOnlyReturningConstant:InAppBillingHandler.kt:InAppBillingHandler$@Suppress("UNUSED_PARAMETER") suspend fun refreshPurchasesAwait: Boolean</ID>
+    <ID>FunctionOnlyReturningConstant:InAppBillingHandler.kt:InAppBillingHandler$fun getRemainingDaysForInApp: Long?</ID>
+    <ID>FunctionOnlyReturningConstant:InAppBillingHandler.kt:InAppBillingHandler$fun isBillingClientSetup: Boolean</ID>
+    <ID>FunctionOnlyReturningConstant:InAppBillingHandler.kt:InAppBillingHandler$suspend fun getObfuscatedDeviceId: String</ID>
+    <ID>FunctionOnlyReturningConstant:InAppBillingHandler.kt:InAppBillingHandler$suspend fun getRemainingDaysForInAppSuspend: Long?</ID>
+    <ID>FunctionOnlyReturningConstant:InAppBillingHandler.kt:InAppBillingHandler$suspend fun primaryPurchaseCid: String</ID>
+    <ID>FunctionOnlyReturningConstant:InAppBillingHandler.kt:InAppBillingHandler$suspend fun resetIdentityForRebind: Boolean</ID>
+    <ID>FunctionOnlyReturningConstant:LogActivityWindow.kt:LogActivityWindow.Companion$fun defaultPresetIndex: Int</ID>
+    <ID>FunctionOnlyReturningConstant:Themes.kt:Themes.Companion$fun isThemeAvailable: Boolean</ID>
+    <ID>FunctionParameterNaming:BraveVPNService.kt:BraveVPNService$_new: ConnectionMonitor.UnderlyingNetworks? = null</ID>
+    <ID>FunctionParameterNaming:Themes.kt:Themes.Companion$_id: Int</ID>
+    <ID>FunctionParameterNaming:TunFlowManager.kt:TunFlowManager$_uid: Int</ID>
+    <ID>LoopWithTooManyJumpStatements:BillingBackendClient.kt:BillingBackendClient$for</ID>
+    <ID>LoopWithTooManyJumpStatements:DolphinOceanView.kt:DolphinOceanView$for</ID>
+    <ID>LoopWithTooManyJumpStatements:DownloadWatcher.kt:DownloadWatcher$while</ID>
+    <ID>LoopWithTooManyJumpStatements:ErrorMessages.kt:ErrorMessages$while</ID>
+    <ID>LoopWithTooManyJumpStatements:ExceptionParser.kt:ExceptionParser$for</ID>
+    <ID>LoopWithTooManyJumpStatements:InAppBillingHandler.kt:InAppBillingHandler$for</ID>
+    <ID>LoopWithTooManyJumpStatements:IpRulesManager.kt:IpRulesManager$for</ID>
+    <ID>LoopWithTooManyJumpStatements:LogExportWorker.kt:LogExportWorker$while</ID>
+    <ID>LoopWithTooManyJumpStatements:NetLogBatcher.kt:NetLogBatcher$for</ID>
+    <ID>LoopWithTooManyJumpStatements:RetrofitManager.kt:RetrofitManager.Companion$for</ID>
+    <ID>LoopWithTooManyJumpStatements:RpnProxyManager.kt:RpnProxyManager$for</ID>
+    <ID>LoopWithTooManyJumpStatements:RulesImportHelper.kt:RulesImportHelper$while</ID>
+    <ID>LoopWithTooManyJumpStatements:ServerSelectionFragment.kt:ServerSelectionFragment$for</ID>
+    <ID>LoopWithTooManyJumpStatements:TunnelImporter.kt:TunnelImporter$while</ID>
+    <ID>LoopWithTooManyJumpStatements:WgProxyPingController.kt:WgProxyPingController$for</ID>
+    <ID>LoopWithTooManyJumpStatements:WireguardManager.kt:WireguardManager$for</ID>
+    <ID>LoopWithTooManyJumpStatements:ZeroTierControlServer.kt:ZeroTierControlServer$while</ID>
+    <ID>LoopWithTooManyJumpStatements:ZeroTierManager.kt:ZeroTierDataStore$while</ID>
+    <ID>MatchingDeclarationName:AppsScreen.kt:AppRow</ID>
+    <ID>MatchingDeclarationName:NotificationActions.kt:NotificationActionType</ID>
+    <ID>MatchingDeclarationName:NullOnEmptyConverterFactory.kt:SafeResponseConverterFactory : Factory</ID>
+    <ID>MatchingDeclarationName:ProxyEditorScreen.kt:ProxyEditorKind</ID>
+    <ID>MatchingDeclarationName:VPNControlReceiver.kt:VpnControlReceiver : BroadcastReceiverKoinComponent</ID>
+    <ID>MaxLineLength:WorldMapPaths.kt:WorldMapPaths$"CA" to "318,194 292,184 290,176 283,174 282,169 275,165 278,156 268,152 247,135 236,139 228,133 217,132 217,79 242,84 279,77 283,79 288,75 301,81 309,77 310,81 325,79 360,84 367,87 359,89 369,91 389,89 395,92 401,90 395,87 399,85 410,84 436,91 453,90 452,87 457,86 466,88 466,93 470,88 474,89 476,83 464,77 464,71 471,67 484,70 492,77 487,79 497,81 497,86 504,82 511,85 509,90 515,93 525,85 525,78 541,80 548,82 545,88 548,94 537,98 524,97 515,107 496,113 496,117 489,118 476,128 474,139 482,140 487,150 495,148 528,159 543,160 544,171 556,182 563,175 557,163 575,153 571,144 564,140 570,134 566,120 590,120 603,127 613,127 615,139 624,143 641,131 659,150 657,154 681,163 690,171 691,177 666,188 631,188 605,207 619,198 639,193 643,196 638,200 642,210 658,212 664,206 668,212 637,225 633,224 632,220 642,215 627,216 623,213 623,205 615,203 603,217 584,217 573,224 563,224 561,229 542,235 538,233 544,225 541,215 509,198 491,199 476,196 473,192|533,120 545,117 539,121|557,62 551,57 566,57 576,62|480,50 462,50 473,46|462,29 469,31 459,34 452,28|510,53 487,51 484,45 478,43 460,40 463,38 491,40 505,47 549,46 556,50|382,32 390,33 377,37 369,35|384,29 391,30 375,31|691,182 684,190 688,188 692,189 690,191 703,193 701,197 705,196 708,203 705,207 699,207 699,201 692,206 689,206 693,203 687,202 671,202 673,199 671,197 681,185|534,105 555,113 550,114 538,111 525,116 523,113 515,114 520,111 523,101|562,65 568,63 588,70 599,69 618,75 628,82 618,85 656,95 645,106 629,98 622,99 621,102 637,109 641,114 639,118 618,113 632,123 617,120 584,107 564,108 567,104 589,103 589,98 596,93 593,89 573,84 577,83 561,77 548,79 507,75 503,74 509,71 501,71 499,65 509,58 523,57 519,60 523,64 529,59 543,57 552,63 551,66|475,55 497,56 476,67 470,66 467,59|317,44 338,36 354,35 349,41|263,166 268,166 266,172 271,177 261,170 260,166|414,26 440,29 446,34 416,31 421,30|314,197 302,195 289,189 287,185 301,187|325,53 358,58 316,73 300,67 311,57 306,54|401,45 412,45 413,47 377,53 367,52 379,49 346,49 359,42 394,47 386,42 391,40|408,61 414,63 420,72 439,78 438,80 429,81 433,83 431,85 411,82 370,86 348,78 375,76 345,75 342,73 355,71 337,69 345,63 360,59 366,60 363,63 375,61 383,64 389,61 399,69 402,66 398,61|442,63 436,59 459,57 455,61 464,64 463,69 454,71 431,64|408,58 419,59 415,62|453,40 457,43 455,50 431,47 430,43|467,19 487,15 523,26 505,32 484,31 478,29 483,26 472,26 463,21|491,12 525,7 538,9 559,5 656,8 624,14 636,14 605,23 573,26 580,27 577,28 581,30 557,38 567,40 552,43 503,42 502,39 512,38 510,34 528,36 511,31 527,26 517,21 545,20 513,19|582,92 572,94 571,91 578,87 583,89|465,81 469,83 465,85 446,81 454,77|644,205 655,209 651,211 644,209"</ID>
+    <ID>MaxLineLength:WorldMapPaths.kt:WorldMapPaths$"RU" to "1273,209 1259,219 1270,234 1266,238 1253,231 1222,225 1204,215 1212,210 1209,208 1217,205 1212,205 1213,203 1221,201 1223,191 1196,186 1188,176 1177,177 1174,172 1182,170 1171,162 1172,158 1157,155 1152,147 1152,140 1162,133 1156,131 1175,117 1167,114 1169,110 1164,106 1168,101 1161,95 1167,91 1158,87 1159,83 1179,78 1228,92 1228,96 1213,100 1184,96 1193,101 1194,109 1206,112 1203,107 1207,105 1220,108 1225,107 1221,103 1234,97 1244,100 1247,96 1243,92 1245,89 1241,86 1257,88 1260,91 1253,91 1253,94 1257,96 1298,84 1303,84 1297,88 1327,84 1333,87 1339,84 1334,80 1336,79 1381,88 1384,85 1372,81 1374,78 1371,72 1389,61 1403,62 1404,65 1399,70 1404,76 1403,83 1409,87 1396,98 1402,99 1417,90 1414,87 1416,83 1410,83 1409,80 1413,74 1406,70 1416,66 1415,62 1420,65 1418,70 1424,71 1422,67 1431,65 1453,68 1448,63 1447,58 1482,56 1478,53 1484,49 1560,42 1567,37 1580,35 1596,42 1617,41 1634,45 1633,48 1608,55 1628,56 1631,59 1642,57 1684,61 1685,57 1705,58 1714,61 1717,64 1714,67 1729,73 1735,68 1777,70 1773,64 1780,62 1831,66 1850,73 1883,73 1888,75 1887,79 1894,81 1932,80 1942,85 1949,83 1944,80 1947,77 1976,78 2000,84 2000,106 1986,108 1997,117 1996,121 1985,119 1965,124 1946,134 1938,130 1924,135 1909,134 1900,143 1907,147 1906,155 1901,155 1898,160 1901,162 1891,165 1889,171 1881,172 1879,178 1871,183 1864,159 1866,151 1871,145 1880,144 1909,127 1914,119 1907,120 1890,130 1885,123 1871,125 1857,135 1861,138 1840,140 1841,136 1832,135 1790,139 1751,163 1768,168 1777,166 1785,172 1778,198 1749,226 1742,229 1735,226 1727,232 1728,217 1739,216 1750,197 1728,201 1719,192 1709,190 1700,173 1687,170 1668,174 1671,178 1663,188 1655,192 1635,188 1615,194 1603,193 1594,187 1576,188 1568,186 1567,182 1549,178 1543,183 1546,187 1540,190 1512,184 1485,193 1463,183 1455,184 1448,181 1445,184 1425,166 1427,164 1408,170 1408,166 1395,166 1394,160 1384,159 1341,167 1339,169 1343,172 1333,178 1342,182 1341,184 1310,185 1282,179 1271,186 1270,190 1264,186 1258,198 1267,201|1521,17 1533,15 1557,23 1555,28 1543,29 1507,20|1571,26 1585,29 1552,34 1563,26|1771,44 1806,47 1802,51 1772,52 1761,49|1823,48 1837,50 1831,52 1812,49|1777,59 1789,56 1798,60|1249,19 1286,18 1264,22 1258,21 1262,19|1126,165 1109,164 1118,160 1126,162|1297,57 1311,52 1309,50 1340,43 1379,39 1383,41 1325,54 1308,65 1309,69 1320,74 1298,74 1287,70 1286,67 1292,65 1291,62 1302,58|1794,168 1804,195 1795,193 1792,201 1797,210 1793,207 1789,211 1787,171 1792,168 1790,165|28,93 28,97 31,98 30,94 45,95 56,100 41,103 39,110 21,104 9,103 7,99 1,101 3,103 0,106 0,84|7,73 0,73 0,69 13,71|1186,211 1203,214 1188,220 1180,215"</ID>
+    <ID>NestedBlockDepth:AboutFragment.kt:AboutFragment$private fun showProcDialog</ID>
+    <ID>NestedBlockDepth:BackupAgent.kt:BackupAgent$private fun zip: Boolean</ID>
+    <ID>NestedBlockDepth:BraveVPNService.kt:BraveVPNService$private fun addRoute4: Builder</ID>
+    <ID>NestedBlockDepth:BugReportFilesBottomSheet.kt:BugReportFilesBottomSheet$private fun createCombinedZip: android.net.Uri?</ID>
+    <ID>NestedBlockDepth:BugReportZipper.kt:BugReportZipper$@RequiresApi(Build.VERSION_CODES.O) fun rezipAll</ID>
+    <ID>NestedBlockDepth:CustomerSupportActivity.kt:CustomerSupportActivity$private fun trimBugZipIfNeeded: File</ID>
+    <ID>NestedBlockDepth:EnhancedBugReport.kt:EnhancedBugReport$@RequiresApi(Build.VERSION_CODES.O) fun addLogsToZipFile</ID>
+    <ID>NestedBlockDepth:GoVpnAdapter.kt:GoVpnAdapter$suspend fun getRpnAddlInfo: RpnProxyManager.ActiveRpnAddlInfo?</ID>
+    <ID>NestedBlockDepth:InAppBillingHandler.kt:InAppBillingHandler$private fun processProductList</ID>
+    <ID>NestedBlockDepth:InAppBillingHandler.kt:InAppBillingHandler$private suspend fun handlePurchaseInternal</ID>
+    <ID>NestedBlockDepth:InAppBillingHandler.kt:InAppBillingHandler$private suspend fun validateSubsWithServerBeforeExpiry: PreservedPurchaseRows?</ID>
+    <ID>NestedBlockDepth:RpnProxyManager.kt:RpnProxyManager$private suspend fun handleStateChange</ID>
+    <ID>NestedBlockDepth:RpnProxyManager.kt:RpnProxyManager$suspend fun getAllPossibleConfigIdsForApp: List&lt;String&gt;</ID>
+    <ID>NestedBlockDepth:RpnProxyManager.kt:RpnProxyManager$suspend fun load: Int</ID>
+    <ID>NestedBlockDepth:RpnProxyManager.kt:RpnProxyManager$suspend fun processRpnPurchase: Boolean</ID>
+    <ID>NestedBlockDepth:RpnProxyManager.kt:RpnProxyManager$suspend fun registerProxy: Boolean</ID>
+    <ID>NestedBlockDepth:RpnProxyManager.kt:RpnProxyManager$suspend fun updateWinProxy: List&lt;CountryConfig&gt;?</ID>
+    <ID>NestedBlockDepth:StateMachineFramework.kt:StateMachine$suspend fun processEvent</ID>
+    <ID>NestedBlockDepth:SubscriptionCheckWorker.kt:SubscriptionCheckWorker$private suspend fun resolveEntitlementExpiry: Long?</ID>
+    <ID>NestedBlockDepth:SubscriptionStateMachineV2.kt:SubscriptionStateMachineV2$suspend fun reconcileWithPlayBilling</ID>
+    <ID>NewLineAtEndOfFile:ConfigureOtherDnsActivity.kt:com.celzero.bravedns.ui.activity.ConfigureOtherDnsActivity.kt</ID>
+    <ID>NewLineAtEndOfFile:DnsCryptListFragment.kt:com.celzero.bravedns.ui.fragment.DnsCryptListFragment.kt</ID>
+    <ID>NewLineAtEndOfFile:DnsProxyListFragment.kt:com.celzero.bravedns.ui.fragment.DnsProxyListFragment.kt</ID>
+    <ID>NewLineAtEndOfFile:GoMemoryProfiler.kt:com.celzero.bravedns.util.GoMemoryProfiler.kt</ID>
+    <ID>NewLineAtEndOfFile:MemoryProfiler.kt:com.celzero.bravedns.util.MemoryProfiler.kt</ID>
+    <ID>NewLineAtEndOfFile:MemoryUtils.kt:com.celzero.bravedns.util.MemoryUtils.kt</ID>
+    <ID>NewLineAtEndOfFile:RecyclerViewSpacingDecoration.kt:com.celzero.bravedns.util.RecyclerViewSpacingDecoration.kt</ID>
+    <ID>NewLineAtEndOfFile:RethinkListFragment.kt:com.celzero.bravedns.ui.fragment.RethinkListFragment.kt</ID>
+    <ID>NewLineAtEndOfFile:RpnProxyManager.kt:com.celzero.bravedns.rpnproxy.RpnProxyManager.kt</ID>
+    <ID>PrintStackTrace:ZeroTierManager.kt:ZeroTierDataStore$e</ID>
+    <ID>SerialVersionUIDInSerializableClass:AppInfo.kt:AppInfo : Serializable</ID>
+    <ID>SerialVersionUIDInSerializableClass:ConnTrackerMetaData.kt:ConnTrackerMetaData : Serializable</ID>
+    <ID>SerialVersionUIDInSerializableClass:ConnectionSummary.kt:ConnectionSummary : Serializable</ID>
+    <ID>SerialVersionUIDInSerializableClass:CustomDomain.kt:CustomDomain : Serializable</ID>
+    <ID>SerialVersionUIDInSerializableClass:CustomIp.kt:CustomIp : Serializable</ID>
+    <ID>SerialVersionUIDInSerializableClass:FileTag.kt:FileTag : Serializable</ID>
+    <ID>SerialVersionUIDInSerializableClass:PurchaseProcessingBottomSheet.kt:PurchaseProcessingBottomSheet$ProcessingState : Serializable</ID>
+    <ID>SwallowedException:AppActivityAdapter.kt:AppActivityAdapter.EntryVH$e: Exception</ID>
+    <ID>SwallowedException:AppWiseDomainsAdapter.kt:AppWiseDomainsAdapter.ConnectionDetailsViewHolder$e: Exception</ID>
+    <ID>SwallowedException:AppsScreen.kt:t: Throwable</ID>
+    <ID>SwallowedException:BackupHelper.kt:BackupHelper.Companion$e: Exception</ID>
+    <ID>SwallowedException:ConnectionMonitor.kt:ConnectionMonitor$e: Exception</ID>
+    <ID>SwallowedException:Converters.kt:Converters$e: IllegalArgumentException</ID>
+    <ID>SwallowedException:CustomIpAdapter.kt:CustomIpAdapter.CustomIpsViewHolderWithHeader$e: Exception</ID>
+    <ID>SwallowedException:CustomIpAdapter.kt:CustomIpAdapter.CustomIpsViewHolderWithoutHeader$e: Exception</ID>
+    <ID>SwallowedException:DnsBlocklistBottomSheet.kt:DnsBlocklistBottomSheet$e: Exception</ID>
+    <ID>SwallowedException:DnsLogAdapter.kt:DnsLogAdapter.DnsLogViewHolder$e: Exception</ID>
+    <ID>SwallowedException:DomainRulesManager.kt:DomainRulesManager$e: Exception</ID>
+    <ID>SwallowedException:FavIconDownloader.kt:FavIconDownloader$e: Exception</ID>
+    <ID>SwallowedException:GoMemoryProfiler.kt:GoMemoryProfiler$e: TimeoutCancellationException</ID>
+    <ID>SwallowedException:GoVpnAdapter.kt:GoVpnAdapter.Companion$e: Exception</ID>
+    <ID>SwallowedException:HomeScreenActivity.kt:HomeScreenActivity$e: IllegalArgumentException</ID>
+    <ID>SwallowedException:IPTracker.kt:IPTracker$e: Exception</ID>
+    <ID>SwallowedException:InetAddresses.kt:InetAddresses$e: Exception</ID>
+    <ID>SwallowedException:LogActivityIntervalBottomSheet.kt:LogActivityIntervalBottomSheet$e: Exception</ID>
+    <ID>SwallowedException:LogDatabase.kt:LogDatabase.Companion$e: SQLiteException</ID>
+    <ID>SwallowedException:NonStoreAppUpdater.kt:NonStoreAppUpdater.&lt;no name provided&gt;$e: Exception</ID>
+    <ID>SwallowedException:SpotlightOverlayView.kt:SpotlightOverlayView$e: Exception</ID>
+    <ID>SwallowedException:SsidPermissionManager.kt:SsidPermissionManager$e: Exception</ID>
+    <ID>SwallowedException:SummaryStatisticsAdapter.kt:SummaryStatisticsAdapter.AppNetworkActivityViewHolder$e: Exception</ID>
+    <ID>ThrowingExceptionsWithoutMessageOrCause:AppConfig.kt:AppConfig$Exception()</ID>
+    <ID>ThrowingExceptionsWithoutMessageOrCause:NetLogTracker.kt:NetLogTracker$Exception()</ID>
+    <ID>ThrowsCount:Config.kt:Config.Companion$@Throws(IOException::class, BadConfigException::class) fun parse: Config</ID>
+    <ID>ThrowsCount:CustomerSupportActivity.kt:CustomerSupportActivity$private fun collectAndSend</ID>
+    <ID>ThrowsCount:EncryptedFileManager.kt:EncryptedFileManager$private fun writeViaTempFile: Boolean</ID>
+    <ID>ThrowsCount:InetAddresses.kt:InetAddresses$@Throws(ParseException::class) fun parse: InetAddress</ID>
+    <ID>ThrowsCount:InetEndpoint.kt:InetEndpoint.Companion$@Throws(ParseException::class) fun parse: InetEndpoint</ID>
+    <ID>ThrowsCount:SubscriptionStateMachineV2.kt:SubscriptionStateMachineV2$private suspend fun handlePaymentSuccessful</ID>
+    <ID>ThrowsCount:SubscriptionStateMachineV2.kt:SubscriptionStateMachineV2$private suspend fun handleSubscriptionRestored</ID>
+    <ID>ThrowsCount:ZeroTierControlServer.kt:ZeroTierControlServer$private fun handle</ID>
+    <ID>ThrowsCount:ZeroTierControlServer.kt:ZeroTierControlServer$private fun parseNetworkSettings: Map&lt;String, Boolean&gt;</ID>
+    <ID>ThrowsCount:build.gradle.kts:fun firestackDependency: Any</ID>
+    <ID>TooGenericExceptionCaught:AppsScreen.kt:t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:ConnectionTracer.kt:ConnectionTracer$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:ServerSelectionFragment.kt:ServerSelectionFragment$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:TunnelImporter.kt:TunnelImporter$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:VpnServerAdapter.kt:VpnServerAdapter.ServerViewHolder$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:WgAddPeerDialog.kt:WgAddPeerDialog$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:WgConfigEditorActivity.kt:WgConfigEditorActivity$e: Throwable</ID>
+    <ID>TooGenericExceptionThrown:FavIconDownloader.kt:FavIconDownloader$throw Exception("Empty file, likely 404")</ID>
+    <ID>UnusedParameter:AppDetailScreen.kt:navController: NavController? = null</ID>
+    <ID>UnusedParameter:DomainConnectionsActivity.kt:DomainConnectionsActivity$timeCategory: DomainConnectionsViewModel.TimeCategory</ID>
+    <ID>UnusedParameter:DownloadWatcher.kt:DownloadWatcher.Interpreter$reason: Int</ID>
+    <ID>UnusedParameter:FlagWatermarkView.kt:FlagWatermarkView$w: Float</ID>
+    <ID>UnusedParameter:GoMemLogConsumer.kt:GoMemLogConsumer.Companion$fda: Long</ID>
+    <ID>UnusedParameter:GoMemLogConsumer.kt:GoMemLogConsumer.Companion$fdb: Long</ID>
+    <ID>UnusedParameter:InAppBillingHandler.kt:InAppBillingHandler$deviceId: String</ID>
+    <ID>UnusedParameter:InAppBillingHandler.kt:InAppBillingHandler$pt: String? = null</ID>
+    <ID>UnusedParameter:InAppBillingHandler.kt:InAppBillingHandler$purchase: com.android.billingclient.api.Purchase</ID>
+    <ID>UnusedParameter:LogActivityIntervalBottomSheet.kt:LogActivityIntervalBottomSheet$window: LogActivityWindow</ID>
+    <ID>UnusedParameter:PurchaseConflictBottomSheet.kt:PurchaseConflictBottomSheet$operation: ServerApiError.Operation</ID>
+    <ID>UnusedParameter:RethinkLocalFileTagRepository.kt:RethinkLocalFileTagRepository$id: Int</ID>
+    <ID>UnusedParameter:ServerSelectionFragment.kt:ServerSelectionFragment$query: String</ID>
+    <ID>UnusedParameter:SsidPermissionManager.kt:SsidPermissionManager$permissions: Array&lt;out String&gt;</ID>
+    <ID>UnusedParameter:SummaryStatisticsAdapter.kt:SummaryStatisticsAdapter.AppNetworkActivityViewHolder$seq: Long</ID>
+    <ID>UnusedParameter:Themes.kt:Themes.Companion$_id: Int</ID>
+    <ID>UnusedParameter:WgConfigDetailActivity.kt:WgConfigDetailActivity$hasPermissions: Boolean</ID>
+    <ID>UnusedParameter:WgIncludeAppsScreen.kt:navController: NavController? = null</ID>
+    <ID>UtilityClassWithPublicConstructor:BackupHelper.kt:BackupHelper</ID>
+    <ID>UtilityClassWithPublicConstructor:Constants.kt:Constants</ID>
+    <ID>UtilityClassWithPublicConstructor:DownloadConstants.kt:DownloadConstants</ID>
+    <ID>UtilityClassWithPublicConstructor:KnownPorts.kt:KnownPorts</ID>
+    <ID>UtilityClassWithPublicConstructor:RetrofitManager.kt:RetrofitManager</ID>
+    <ID>VariableNaming:ConnectionTrackerRepository.kt:ConnectionTrackerRepository$private val BLOCKED_WINDOW_MS = 5 * 60 * 1000L // 5 minutes</ID>
+    <ID>VariableNaming:StoreAppUpdater.kt:StoreAppUpdater$private val LOG_TAG = "StoreAppUpdater"</ID>
+    <ID>WildcardImport:MoneyBackBadgeView.kt:import android.graphics.*</ID>
+  </CurrentIssues>
+</SmellBaseline>
