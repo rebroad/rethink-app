@@ -5,6 +5,42 @@ import org.junit.Test
 
 class ZeroTierVpnRoutesTest {
     @Test
+    fun `authorized enabled networks expose assigned addresses to Android VPN`() {
+        val first = ZeroTierNetworkState(
+            networkId = "8056c2e21c000001",
+            configurationStatus = "OK",
+            assignedAddresses = listOf("192.168.192.7/24")
+        )
+        val second = ZeroTierNetworkState(
+            networkId = "8056c2e21c000002",
+            configurationStatus = "OK",
+            assignedAddresses = listOf("172.22.229.130/16")
+        )
+
+        assertEquals(
+            listOf("172.22.229.130/16", "192.168.192.7/24"),
+            zeroTierVpnAddresses(listOf(first, second)).map { it.cidr }
+        )
+        assertEquals(
+            listOf("172.22.229.130/16"),
+            zeroTierVpnAddresses(listOf(first.copy(enabled = false), second)).map { it.cidr }
+        )
+    }
+
+    @Test
+    fun `denied malformed and invalid-prefix addresses are not exposed`() {
+        val network = ZeroTierNetworkState(
+            networkId = "8056c2e21c000001",
+            configurationStatus = "OK",
+            assignedAddresses = listOf("192.168.192.7/24", "bad-address", "10.0.0.1/99")
+        )
+        val denied = network.copy(configurationStatus = "ACCESS DENIED")
+
+        assertEquals(listOf("192.168.192.7/24"), zeroTierVpnAddresses(listOf(network)).map { it.cidr })
+        assertEquals(emptyList<ZeroTierVpnAddress>(), zeroTierVpnAddresses(listOf(denied)))
+    }
+
+    @Test
     fun `default route is included only when an authorized network advertises it`() {
         val network = ZeroTierNetworkState(
             networkId = "8056c2e21c000001",

@@ -82,6 +82,7 @@ import com.celzero.bravedns.iab.SubscriptionCheckWorker
 import com.celzero.bravedns.net.go.GoVpnAdapter
 import com.celzero.bravedns.net.manager.ConnectionTracer
 import com.celzero.bravedns.zerotier.ZeroTierManager
+import com.celzero.bravedns.zerotier.zeroTierVpnAddresses
 import com.celzero.bravedns.zerotier.zeroTierVpnRoutes
 import com.celzero.bravedns.receiver.NotificationActionReceiver
 import com.celzero.bravedns.receiver.UserPresentReceiver
@@ -3286,6 +3287,13 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
             }
 
             builder = addZeroTierRoutes(builder)
+            zeroTierVpnAddresses(zeroTierManager.state.value.networks).forEach { address ->
+                try {
+                    builder.addAddress(address.address, address.prefix)
+                } catch (e: Exception) {
+                    Logger.w(LOG_TAG_VPN, "skip ZeroTier VPN address ${address.cidr} (${address.networkId})", e)
+                }
+            }
 
             // nw engine expects the fd to be non-blocking
             // builder.setBlocking(false)

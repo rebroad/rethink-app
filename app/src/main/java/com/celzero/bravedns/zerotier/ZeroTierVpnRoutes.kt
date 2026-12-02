@@ -15,6 +15,38 @@ internal data class ZeroTierVpnRoute(
     val address: InetAddress
 )
 
+internal data class ZeroTierVpnAddress(
+    val cidr: String,
+    val address: InetAddress,
+    val prefix: Int,
+    val networkId: String
+)
+
+/** Build addresses for the Android VPN interface from authorized ZeroTier configuration. */
+internal fun zeroTierVpnAddresses(networks: Iterable<ZeroTierNetworkState>): List<ZeroTierVpnAddress> {
+    val candidates = networks.flatMap { network ->
+        if (!network.enabled || !network.configurationStatus.equals("OK", ignoreCase = true)) {
+            return@flatMap emptyList()
+        }
+        network.assignedAddresses.mapNotNull { encoded ->
+            try {
+                val cidr = encoded.substringBeforeLast('@')
+                val addressText = cidr.substringBefore('/')
+                val prefix = cidr.substringAfter('/', "").toInt()
+                val parsed = IPAddressString(addressText).toAddress() ?: return@mapNotNull null
+                if (prefix !in 0..parsed.bitCount) return@mapNotNull null
+                ZeroTierVpnAddress(cidr, parsed.toInetAddress(), prefix, network.networkId)
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+
+    return candidates.groupBy { it.address.hostAddress }.values.map { group ->
+        group.sortedBy { it.networkId }.first()
+    }.sortedWith(compareBy({ it.address.address.size }, { it.address.hostAddress }, { it.networkId }))
+}
+
 /** Build Android VPN routes only from authorized ZeroTier network configuration. */
 internal fun zeroTierVpnRoutes(networks: Iterable<ZeroTierNetworkState>): List<ZeroTierVpnRoute> {
     val candidates = networks.flatMap { network ->
