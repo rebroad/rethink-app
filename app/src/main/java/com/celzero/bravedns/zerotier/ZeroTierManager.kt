@@ -170,7 +170,14 @@ class ZeroTierManager(
             join = { networkId -> runBlocking { join(networkId).getOrThrow() } },
             leave = { networkId -> runBlocking { leave(networkId).getOrThrow() } },
             orbit = { worldId, seed -> runBlocking { orbitMoon(worldId, seed).getOrThrow() } },
-            deorbit = { worldId -> runBlocking { deorbitMoon(worldId).getOrThrow() } }
+            deorbit = { worldId -> runBlocking { deorbitMoon(worldId).getOrThrow() } },
+            lookupOverlay = { type, value ->
+                runBlocking {
+                    mutex.withLock {
+                        node?.overlayLookupJson(type, value) ?: "{\"results\":[]}"
+                    }
+                }
+            }
         )
     }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

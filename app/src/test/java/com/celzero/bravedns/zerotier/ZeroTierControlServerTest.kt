@@ -76,6 +76,7 @@ class ZeroTierControlServerTest {
 
     @Test
     fun exposesSdkPeersAndMoonsInCliJsonShapes() {
+        val lookups = CopyOnWriteArrayList<String>()
         val peer = ZeroTierControlPeer(
             address = "0123456789",
             versionMajor = 1,
@@ -110,7 +111,11 @@ class ZeroTierControlServerTest {
             ZeroTierControlSnapshot(
                 "abcdef1234", true, "1.16.2",
                 peers = listOf(peer), moons = listOf(ZeroTierControlMoon("0123456789abcdef"))
-            )
+            ),
+            lookupOverlay = { type, value ->
+                lookups.add("$type:$value")
+                "{\"results\":[]}"
+            }
         ) { server ->
             val peers = request(server.localPort, "GET", "/peer")
             assertEquals(200, peers.first)
@@ -131,8 +136,16 @@ class ZeroTierControlServerTest {
             assertTrue(stats.second.contains("transport statistics"))
 
             val lookup = request(server.localPort, "GET", "/overlay/lookup?ip=192.0.2.1")
-            assertEquals(501, lookup.first)
-            assertTrue(lookup.second.contains("overlay observations"))
+            assertEquals(200, lookup.first)
+            assertEquals("{\"results\":[]}", lookup.second)
+            assertEquals(listOf("ip:192.0.2.1"), lookups.toList())
+
+            val ztLookup = request(server.localPort, "GET", "/overlay/lookup?zt=0123456789")
+            assertEquals(200, ztLookup.first)
+            assertEquals(listOf("ip:192.0.2.1", "zt:0123456789"), lookups.toList())
+
+            assertEquals(400, request(server.localPort, "GET", "/overlay/lookup?zt=0000000000").first)
+            assertEquals(400, request(server.localPort, "GET", "/overlay/lookup?ip=not-an-ip").first)
         }
     }
 
@@ -224,10 +237,11 @@ class ZeroTierControlServerTest {
         setNetworkSettings: ((String, Map<String, Boolean>) -> Unit)? = null,
         orbit: (String, String) -> Unit = { _, _ -> },
         deorbit: (String) -> Unit = {},
+        lookupOverlay: ((String, String) -> String)? = null,
         test: (ZeroTierControlServer) -> Unit
     ) {
         val server = ZeroTierControlServer(
-            token, { state }, join, leave, requestedPort, setNetworkSettings, orbit, deorbit
+            token, { state }, join, leave, requestedPort, setNetworkSettings, orbit, deorbit, lookupOverlay
         )
         try {
             server.start()

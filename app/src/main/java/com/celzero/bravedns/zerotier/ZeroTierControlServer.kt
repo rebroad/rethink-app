@@ -11,6 +11,7 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.util.Locale
@@ -112,7 +113,8 @@ class ZeroTierControlServer(
     port: Int = DEFAULT_PORT,
     private val setNetworkSettings: ((String, Map<String, Boolean>) -> Unit)? = null,
     private val orbit: (String, String) -> Unit = { _, _ -> },
-    private val deorbit: (String) -> Unit = {}
+    private val deorbit: (String) -> Unit = {},
+    private val lookupOverlay: ((String, String) -> String)? = null
 ) : AutoCloseable {
     private val expectedToken = token.toByteArray(StandardCharsets.UTF_8)
     private val requestedPort = port
@@ -284,12 +286,37 @@ class ZeroTierControlServer(
             val query = rawPath.substringAfter('?', "")
             val params = query.split('&').mapNotNull { item ->
                 val parts = item.split('=', limit = 2)
-                parts.getOrNull(1)?.let { parts[0] to it }
+                parts.getOrNull(1)?.let {
+                    parts[0] to URLDecoder.decode(it.replace("+", "%2B"), StandardCharsets.UTF_8.name())
+                }
             }.toMap()
             if ((params.containsKey("ip") xor params.containsKey("zt")).not()) {
                 respond(socket, 400, "Bad Request", "{\"error\":\"provide exactly one query parameter: zt or ip\"}")
             } else {
-                respond(socket, 501, "Not Implemented", "{\"error\":\"ZeroTier SDK does not expose overlay observations\"}")
+                val type = if (params.containsKey("zt")) "zt" else "ip"
+                val value = params[type].orEmpty()
+                val validValue = if (type == "zt") {
+                    value.matches(Regex("[0-9a-fA-F]{10}")) && value.any { it != '0' }
+                } else {
+                    val literal = value.matches(Regex("[0-9.]+")) ||
+                        (value.contains(':') && value.matches(Regex("[0-9a-fA-F:.%]+")))
+                    literal && runCatching { InetAddress.getByName(value) }.isSuccess
+                }
+                if (!validValue) {
+                    val error = if (type == "zt") {
+                        "{\"error\":\"zt must be a nonzero 10-character hexadecimal address\"}"
+                    } else {
+                        "{\"error\":\"ip must be a valid IPv4 or IPv6 address\"}"
+                    }
+                    respond(socket, 400, "Bad Request", error)
+                } else {
+                    val response = lookupOverlay?.invoke(type, value)
+                    if (response == null) {
+                        respond(socket, 501, "Not Implemented", "{\"error\":\"overlay lookup is unavailable\"}")
+                    } else {
+                        respond(socket, 200, "OK", response)
+                    }
+                }
             }
             return
         }
