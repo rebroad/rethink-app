@@ -24,6 +24,27 @@ data class ZeroTierControlRoute(
     val metric: Int = 0
 )
 
+data class ZeroTierControlPeerPath(
+    val address: String,
+    val lastSend: Long = 0,
+    val lastReceive: Long = 0,
+    val preferred: Boolean = false
+)
+
+data class ZeroTierControlPeer(
+    val address: String,
+    val versionMajor: Int = -1,
+    val versionMinor: Int = -1,
+    val versionRev: Int = -1,
+    val latency: Int = 0,
+    val role: String = "LEAF",
+    val paths: List<ZeroTierControlPeerPath> = emptyList(),
+    val isBonded: Boolean? = null,
+    val tunneled: Boolean? = null
+)
+
+data class ZeroTierControlMoon(val id: String, val waiting: Boolean = true)
+
 /** Snapshot fields needed by upstream zerotier-cli's status and network endpoints. */
 data class ZeroTierControlNetwork(
     val networkId: String,
@@ -55,7 +76,9 @@ data class ZeroTierControlSnapshot(
     val publicIdentity: String = "",
     val clock: Long = System.currentTimeMillis(),
     val primaryPort: Int = 9993,
-    val networks: List<ZeroTierControlNetwork> = emptyList()
+    val networks: List<ZeroTierControlNetwork> = emptyList(),
+    val peers: List<ZeroTierControlPeer> = emptyList(),
+    val moons: List<ZeroTierControlMoon> = emptyList()
 )
 
 /**
@@ -68,7 +91,10 @@ class ZeroTierControlServer(
     private val snapshot: () -> ZeroTierControlSnapshot,
     private val join: (String) -> Unit,
     private val leave: (String) -> Unit,
-    port: Int = DEFAULT_PORT
+    port: Int = DEFAULT_PORT,
+    private val setNetworkSettings: ((String, Map<String, Boolean>) -> Unit)? = null,
+    private val orbit: (String, String) -> Unit = { _, _ -> },
+    private val deorbit: (String) -> Unit = {}
 ) : AutoCloseable {
     private val expectedToken = token.toByteArray(StandardCharsets.UTF_8)
     private val requestedPort = port
@@ -170,10 +196,14 @@ class ZeroTierControlServer(
             val bodyLength = if (contentLength == null) 0 else contentLength.toIntOrNull()
                 ?: throw IOException("Invalid content length")
             if (bodyLength < 0 || bodyLength > MAX_BODY_BYTES) throw RequestTooLarge()
-            drain(input, bodyLength)
-            dispatch(request[0].uppercase(Locale.ROOT), request[1].substringBefore('?'), socket)
+            val body = readBody(input, bodyLength)
+            dispatch(request[0].uppercase(Locale.ROOT), request[1], body, socket)
         } catch (_: RequestTooLarge) {
             respond(socket, 413, "Payload Too Large", "{\"error\":\"request too large\"}")
+        } catch (error: IllegalArgumentException) {
+            try {
+                respond(socket, 400, "Bad Request", "{\"error\":${quote(error.message ?: "invalid request")}}")
+            } catch (_: Exception) { }
         } catch (_: IOException) {
             try { respond(socket, 400, "Bad Request", "{\"error\":\"bad request\"}") } catch (_: Exception) { }
         } catch (_: Exception) {
@@ -181,7 +211,8 @@ class ZeroTierControlServer(
         }
     }
 
-    private fun dispatch(method: String, path: String, socket: Socket) {
+    private fun dispatch(method: String, rawPath: String, body: String, socket: Socket) {
+        val path = rawPath.substringBefore('?')
         if (path == "/status") {
             if (method != "GET") return methodNotAllowed(socket, "GET")
             val state = snapshot()
@@ -212,6 +243,68 @@ class ZeroTierControlServer(
             return
         }
 
+        if (path == "/peer") {
+            if (method != "GET") return methodNotAllowed(socket, "GET")
+            respond(socket, 200, "OK", snapshot().peers.joinToString(prefix = "[", postfix = "]", transform = ::peerJson))
+            return
+        }
+
+        if (path == "/moon") {
+            if (method != "GET") return methodNotAllowed(socket, "GET")
+            respond(socket, 200, "OK", snapshot().moons.joinToString(prefix = "[", postfix = "]", transform = ::moonJson))
+            return
+        }
+
+        if (path == "/stats") {
+            if (method != "GET") return methodNotAllowed(socket, "GET")
+            respond(socket, 501, "Not Implemented", "{\"error\":\"ZeroTier SDK does not expose transport statistics\"}")
+            return
+        }
+
+        if (path == "/overlay/lookup") {
+            if (method != "GET") return methodNotAllowed(socket, "GET")
+            val query = rawPath.substringAfter('?', "")
+            val params = query.split('&').mapNotNull { item ->
+                val parts = item.split('=', limit = 2)
+                parts.getOrNull(1)?.let { parts[0] to it }
+            }.toMap()
+            if ((params.containsKey("ip") xor params.containsKey("zt")).not()) {
+                respond(socket, 400, "Bad Request", "{\"error\":\"provide exactly one query parameter: zt or ip\"}")
+            } else {
+                respond(socket, 501, "Not Implemented", "{\"error\":\"ZeroTier SDK does not expose overlay observations\"}")
+            }
+            return
+        }
+
+        if (path.startsWith("/moon/")) {
+            val moonId = path.substringAfterLast('/').lowercase(Locale.ROOT)
+            if (!MOON_ID.matches(moonId)) return respond(socket, 404, "Not Found", "{}")
+            when (method) {
+                "GET" -> {
+                    val moon = snapshot().moons.firstOrNull { it.id.equals(moonId, ignoreCase = true) }
+                    if (moon == null) respond(socket, 200, "OK", "{}")
+                    else respond(socket, 200, "OK", moonJson(moon))
+                }
+                "POST", "PUT" -> {
+                    val seed = parseMoonSeed(body)
+                        ?: return respond(socket, 400, "Bad Request", "{\"error\":\"moon seed is required\"}")
+                    orbit(moonId, seed)
+                    respond(socket, 200, "OK", moonJson(ZeroTierControlMoon(moonId)))
+                }
+                "DELETE" -> {
+                    deorbit(moonId)
+                    respond(socket, 200, "OK", "{\"result\":true}")
+                }
+                else -> methodNotAllowed(socket, "GET, POST, PUT, DELETE")
+            }
+            return
+        }
+
+        if (path.startsWith("/bond/")) {
+            respond(socket, 501, "Not Implemented", "{\"error\":\"bond control is not exposed by the Android ZeroTier SDK\"}")
+            return
+        }
+
         val match = NETWORK_PATH.matchEntire(path)
         if (match == null) {
             respond(socket, 404, "Not Found", "{}")
@@ -225,7 +318,14 @@ class ZeroTierControlServer(
                 else respond(socket, 200, "OK", networkJson(network, networkId))
             }
             "POST" -> {
-                join(networkId)
+                val settings = parseNetworkSettings(body)
+                if (settings.isEmpty()) {
+                    join(networkId)
+                } else {
+                    val updateSettings = setNetworkSettings
+                        ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"network settings are not supported by the ZeroTier SDK\"}")
+                    updateSettings(networkId, settings)
+                }
                 val network = snapshot().networks.firstOrNull { canonicalId(it.networkId) == networkId }
                 respond(socket, 200, "OK", network?.let { networkJson(it, networkId) } ?: "{}")
             }
@@ -236,6 +336,7 @@ class ZeroTierControlServer(
             }
             else -> methodNotAllowed(socket, "GET, POST, DELETE")
         }
+
     }
 
     private fun networkJson(network: ZeroTierControlNetwork, id: String): String {
@@ -256,6 +357,46 @@ class ZeroTierControlServer(
             "\"allowDefault\":${network.allowDefault},\"allowDNS\":${network.allowDNS}," +
             "\"assignedAddresses\":$addresses,\"routes\":$routes," +
             "\"multicastSubscriptions\":[],\"dns\":{\"domain\":${quote(network.dnsDomain)},\"servers\":$dnsServers}}"
+    }
+
+    private fun peerJson(peer: ZeroTierControlPeer): String {
+        val paths = peer.paths.joinToString(prefix = "[", postfix = "]") { path ->
+            "{\"address\":${quote(path.address)},\"lastSend\":${path.lastSend.coerceAtLeast(0)}," +
+                "\"lastReceive\":${path.lastReceive.coerceAtLeast(0)},\"preferred\":${path.preferred}}"
+        }
+        val version = if (peer.versionMajor < 0) "-1.-1.-1" else "${peer.versionMajor}.${peer.versionMinor}.${peer.versionRev}"
+        val bonded = peer.isBonded?.let { "\"isBonded\":$it," }.orEmpty()
+        val tunneled = peer.tunneled?.let { "\"tunneled\":$it," }.orEmpty()
+        return "{\"address\":${quote(peer.address)},\"versionMajor\":${peer.versionMajor}," +
+            "\"versionMinor\":${peer.versionMinor},\"versionRev\":${peer.versionRev}," +
+            "\"version\":${quote(version)},\"latency\":${peer.latency},\"role\":${quote(peer.role)}," +
+            bonded + tunneled + "\"paths\":$paths}"
+    }
+
+    private fun moonJson(moon: ZeroTierControlMoon): String =
+        "{\"id\":${quote(moon.id.lowercase(Locale.ROOT).padStart(16, '0'))},\"timestamp\":0,\"signature\":\"\"," +
+            "\"updatesMustBeSignedBy\":\"\",\"roots\":[],\"waiting\":${moon.waiting}}"
+
+    private fun parseNetworkSettings(body: String): Map<String, Boolean> {
+        val allowed = setOf("allowManaged", "allowGlobal", "allowDefault", "allowDNS")
+        if (body.isBlank() || body.trim() == "{}") return emptyMap()
+        val keys = Regex("\\\"([^\\\"]+)\\\"\\s*:").findAll(body).toList()
+        if (keys.isEmpty()) throw IllegalArgumentException("invalid network settings JSON")
+        val unknown = keys.firstOrNull { it.groupValues[1] !in allowed }
+        if (unknown != null) throw IllegalArgumentException("unsupported network setting ${unknown.groupValues[1]}")
+        return keys.associate { match ->
+            val key = match.groupValues[1]
+            val value = Regex("\\\"${Regex.escape(key)}\\\"\\s*:\\s*(true|false)")
+                .find(body)?.groupValues?.get(1)
+                ?: throw IllegalArgumentException("$key must be a boolean")
+            key to value.toBoolean()
+        }.filterKeys { it in allowed }
+    }
+
+    private fun parseMoonSeed(body: String): String? {
+        val seed = Regex("\\\"seed\\\"\\s*:\\s*\\\"?([0-9a-fA-F]{1,16})\\\"?")
+            .find(body)?.groupValues?.get(1) ?: return null
+        return seed.lowercase(Locale.ROOT)
     }
 
     private fun methodNotAllowed(socket: Socket, allowed: String) =
@@ -289,14 +430,17 @@ class ZeroTierControlServer(
         throw RequestTooLarge()
     }
 
-    private fun drain(input: BufferedInputStream, length: Int) {
+    private fun readBody(input: BufferedInputStream, length: Int): String {
         var remaining = length
         val buffer = ByteArray(1024)
+        val out = ByteArrayOutputStream(length)
         while (remaining > 0) {
             val count = input.read(buffer, 0, minOf(buffer.size, remaining))
             if (count < 0) throw IOException("Incomplete request body")
+            out.write(buffer, 0, count)
             remaining -= count
         }
+        return String(out.toByteArray(), StandardCharsets.UTF_8)
     }
 
     private fun canonicalId(value: String): String? =
@@ -330,6 +474,7 @@ class ZeroTierControlServer(
         private const val MAX_BODY_BYTES = 16384
         private val NETWORK_ID = Regex("[0-9a-fA-F]{16}")
         private val NETWORK_PATH = Regex("/network/([0-9a-fA-F]{16})")
+        private val MOON_ID = Regex("[0-9a-fA-F]{10}")
         private val STATUS = Regex("[A-Z_]{1,48}")
         private val TYPE = Regex("[A-Z_]{1,24}")
     }

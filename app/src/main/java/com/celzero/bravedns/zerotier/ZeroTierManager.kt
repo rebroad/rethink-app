@@ -92,6 +92,7 @@ data class ZeroTierState(
     val hostId: String = "",
     val publicIdentity: String = "",
     val networks: List<ZeroTierNetworkState> = emptyList(),
+    val controlPeers: List<ZeroTierControlPeer> = emptyList(),
     val error: String? = null,
     val transportError: String? = null,
     val controlError: String? = null
@@ -127,6 +128,7 @@ internal fun zeroTierNetworkStates(
 internal fun zeroTierState(
     status: NodeStatus,
     networks: List<ZeroTierNetworkState>,
+    controlPeers: List<ZeroTierControlPeer> = emptyList(),
     transportError: String? = null,
     controlError: String? = null
 ): ZeroTierState = ZeroTierState(
@@ -135,6 +137,7 @@ internal fun zeroTierState(
     hostId = ZeroTierManager.formatHostId(status.address),
     publicIdentity = status.publicIdentity,
     networks = networks,
+    controlPeers = controlPeers,
     transportError = transportError,
     controlError = controlError
 )
@@ -165,7 +168,9 @@ class ZeroTierManager(
             token = controlToken,
             snapshot = ::controlSnapshot,
             join = { networkId -> runBlocking { join(networkId).getOrThrow() } },
-            leave = { networkId -> runBlocking { leave(networkId).getOrThrow() } }
+            leave = { networkId -> runBlocking { leave(networkId).getOrThrow() } },
+            orbit = { worldId, seed -> runBlocking { orbitMoon(worldId, seed).getOrThrow() } },
+            deorbit = { worldId -> runBlocking { deorbitMoon(worldId).getOrThrow() } }
         )
     }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -331,6 +336,7 @@ class ZeroTierManager(
             online = current.online,
             version = CONTROL_VERSION,
             publicIdentity = current.publicIdentity,
+            peers = current.controlPeers,
             networks = current.networks.filter { it.enabled }.map { network ->
                 ZeroTierControlNetwork(
                     networkId = network.networkId,
@@ -366,6 +372,46 @@ class ZeroTierManager(
         if (enabled) join(networkId) else removeMembership(networkId, remember = true)
 
     suspend fun leave(networkId: String): Result<Unit> = removeMembership(networkId, remember = false)
+
+    suspend fun orbitMoon(worldId: String, seed: String): Result<Unit> {
+        val world = parseHexValue(worldId)
+            ?: return Result.failure(IllegalArgumentException("Invalid moon ID"))
+        val member = parseHexValue(seed)
+            ?: return Result.failure(IllegalArgumentException("Invalid moon seed"))
+        start()
+        return mutex.withLock {
+            val current = node ?: return@withLock Result.failure(
+                IllegalStateException(mutableState.value.error ?: "ZeroTier is unavailable")
+            )
+            try {
+                val result = current.orbit(world, member)
+                if (result != ResultCode.RESULT_OK && result != ResultCode.RESULT_OK_IGNORED) {
+                    return@withLock Result.failure(IllegalStateException("Orbit failed: $result"))
+                }
+                refreshSnapshot(current)
+                Result.success(Unit)
+            } catch (e: Exception) { Result.failure(e) }
+        }
+    }
+
+    suspend fun deorbitMoon(worldId: String): Result<Unit> {
+        val world = parseHexValue(worldId)
+            ?: return Result.failure(IllegalArgumentException("Invalid moon ID"))
+        start()
+        return mutex.withLock {
+            val current = node ?: return@withLock Result.failure(
+                IllegalStateException(mutableState.value.error ?: "ZeroTier is unavailable")
+            )
+            try {
+                val result = current.deorbit(world)
+                if (result != ResultCode.RESULT_OK && result != ResultCode.RESULT_OK_IGNORED) {
+                    return@withLock Result.failure(IllegalStateException("Deorbit failed: $result"))
+                }
+                refreshSnapshot(current)
+                Result.success(Unit)
+            } catch (e: Exception) { Result.failure(e) }
+        }
+    }
 
     private suspend fun removeMembership(networkId: String, remember: Boolean): Result<Unit> = mutex.withLock {
         val id = parseNetworkId(networkId)
@@ -465,6 +511,27 @@ class ZeroTierManager(
                     network.copy(name = savedName)
                 }
             }
+            val peers = current.peers().orEmpty().map { peer ->
+                ZeroTierControlPeer(
+                    address = formatHostId(peer.address),
+                    versionMajor = peer.versionMajor,
+                    versionMinor = peer.versionMinor,
+                    versionRev = peer.versionRev,
+                    latency = peer.latency,
+                    role = peer.role.toString(),
+                    paths = peer.paths.orEmpty().map { path ->
+                        val address = path.address
+                        val host = address.hostString
+                        val endpoint = if (host.contains(':')) "[$host]:${address.port}" else "$host:${address.port}"
+                        ZeroTierControlPeerPath(
+                            endpoint,
+                            path.lastSend,
+                            path.lastReceive,
+                            path.isPreferred
+                        )
+                    }
+                )
+            }
             val networks = (activeNetworks + disabled.map {
                 val id = formatNetworkId(it)
                 ZeroTierNetworkState(
@@ -477,6 +544,7 @@ class ZeroTierManager(
             val updated = zeroTierState(
                 status,
                 networks,
+                controlPeers = peers,
                 transportError = mutableState.value.transportError,
                 controlError = mutableState.value.controlError
             )
@@ -495,6 +563,11 @@ class ZeroTierManager(
         fun parseNetworkId(value: String): Long? {
             val clean = value.trim().removePrefix("0x").removePrefix("0X")
             if (!clean.matches(Regex("[0-9a-fA-F]{16}"))) return null
+            return clean.toULongOrNull(16)?.toLong()
+        }
+        private fun parseHexValue(value: String): Long? {
+            val clean = value.trim().removePrefix("0x").removePrefix("0X")
+            if (!clean.matches(Regex("[0-9a-fA-F]{1,16}"))) return null
             return clean.toULongOrNull(16)?.toLong()
         }
         fun formatNetworkId(value: Long): String = value.toULong().toString(16).padStart(16, '0')

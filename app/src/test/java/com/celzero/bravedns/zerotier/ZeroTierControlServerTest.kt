@@ -75,6 +75,106 @@ class ZeroTierControlServerTest {
     }
 
     @Test
+    fun exposesSdkPeersAndMoonsInCliJsonShapes() {
+        val peer = ZeroTierControlPeer(
+            address = "0123456789",
+            versionMajor = 1,
+            versionMinor = 16,
+            versionRev = 2,
+            latency = 42,
+            role = "PLANET",
+            paths = listOf(ZeroTierControlPeerPath("192.0.2.1:9993", 100, 200, true))
+        )
+        withServer(
+            ZeroTierControlSnapshot(
+                "abcdef1234", true, "1.16.2",
+                peers = listOf(peer), moons = listOf(ZeroTierControlMoon("0123456789abcdef"))
+            )
+        ) { server ->
+            val peers = request(server.localPort, "GET", "/peer")
+            assertEquals(200, peers.first)
+            assertTrue(peers.second.contains("\"address\":\"0123456789\""))
+            assertTrue(peers.second.contains("\"preferred\":true"))
+
+            val moons = request(server.localPort, "GET", "/moon")
+            assertEquals(200, moons.first)
+            assertTrue(moons.second.contains("\"id\":\"0123456789abcdef\""))
+
+            val stats = request(server.localPort, "GET", "/stats")
+            assertEquals(501, stats.first)
+            assertTrue(stats.second.contains("transport statistics"))
+
+            val lookup = request(server.localPort, "GET", "/overlay/lookup?ip=192.0.2.1")
+            assertEquals(501, lookup.first)
+            assertTrue(lookup.second.contains("overlay observations"))
+        }
+    }
+
+    @Test
+    fun networkSettingsAndMoonActionsReachInjectedOperations() {
+        val calls = CopyOnWriteArrayList<String>()
+        withServer(
+            ZeroTierControlSnapshot("abcdef1234", true, "1.16.1"),
+            setNetworkSettings = { id, settings -> calls.add("settings:$id:${settings["allowDNS"]}") },
+            orbit = { id, seed -> calls.add("orbit:$id:$seed") },
+            deorbit = { id -> calls.add("deorbit:$id") }
+        ) { server ->
+            val settings = request(server.localPort, "POST", "/network/$networkId", body = "{\"allowDNS\":false}")
+            assertEquals(200, settings.first)
+            val orbit = request(
+                server.localPort, "POST", "/moon/0123456789",
+                body = "{\"seed\":\"1234567890\"}"
+            )
+            assertEquals(200, orbit.first)
+            assertTrue(orbit.second.contains("\"id\":\"0000000123456789\""))
+            assertTrue(orbit.second.contains("\"waiting\":true"))
+            val deorbit = request(server.localPort, "DELETE", "/moon/0123456789")
+            assertEquals(200, deorbit.first)
+            assertTrue(deorbit.second.contains("\"result\":true"))
+            assertEquals(
+                listOf(
+                    "settings:$networkId:false",
+                    "orbit:0123456789:1234567890",
+                    "deorbit:0123456789"
+                ),
+                calls.toList()
+            )
+        }
+    }
+
+    @Test
+    fun unsupportedNetworkSettingsDoNotReportSuccess() {
+        withServer(ZeroTierControlSnapshot("abcdef1234", true, "1.16.1")) { server ->
+            val response = request(
+                server.localPort,
+                "POST",
+                "/network/$networkId",
+                body = "{\"allowDNS\":false}"
+            )
+            assertEquals(501, response.first)
+            assertTrue(response.second.contains("network settings are not supported"))
+        }
+    }
+
+    @Test
+    fun unknownNetworkPostDoesNotBecomeJoin() {
+        val joined = CopyOnWriteArrayList<String>()
+        withServer(
+            ZeroTierControlSnapshot("abcdef1234", true, "1.16.1"),
+            join = { joined.add(it) }
+        ) { server ->
+            val response = request(
+                server.localPort,
+                "POST",
+                "/network/$networkId",
+                body = "{\"unexpected\":true}"
+            )
+            assertEquals(400, response.first)
+            assertTrue(joined.isEmpty())
+        }
+    }
+
+    @Test
     fun missingNetworkAndMalformedPathsReturnNotFound() {
         withServer(ZeroTierControlSnapshot("abcdef1234", false, "1.16.1")) { server ->
             assertEquals(404, request(server.localPort, "GET", "/network/$networkId").first)
@@ -95,9 +195,14 @@ class ZeroTierControlServerTest {
         requestedPort: Int = 0,
         join: (String) -> Unit = {},
         leave: (String) -> Unit = {},
+        setNetworkSettings: ((String, Map<String, Boolean>) -> Unit)? = null,
+        orbit: (String, String) -> Unit = { _, _ -> },
+        deorbit: (String) -> Unit = {},
         test: (ZeroTierControlServer) -> Unit
     ) {
-        val server = ZeroTierControlServer(token, { state }, join, leave, requestedPort)
+        val server = ZeroTierControlServer(
+            token, { state }, join, leave, requestedPort, setNetworkSettings, orbit, deorbit
+        )
         try {
             server.start()
             test(server)
@@ -106,12 +211,23 @@ class ZeroTierControlServerTest {
         }
     }
 
-    private fun request(port: Int, method: String, path: String, auth: String? = token): Pair<Int, String> {
+    private fun request(
+        port: Int,
+        method: String,
+        path: String,
+        auth: String? = token,
+        body: String? = null
+    ): Pair<Int, String> {
         val connection = URL("http://127.0.0.1:$port$path").openConnection() as HttpURLConnection
         connection.requestMethod = method
         connection.connectTimeout = 2000
         connection.readTimeout = 2000
         if (auth != null) connection.setRequestProperty(ZeroTierControlServer.AUTH_HEADER, auth)
+        if (body != null) {
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.outputStream.use { it.write(body.toByteArray()) }
+        }
         return try {
             val code = connection.responseCode
             val stream = if (code >= 400) connection.errorStream else connection.inputStream
