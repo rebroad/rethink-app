@@ -110,7 +110,13 @@ class ZeroTierControlServerTest {
         withServer(
             ZeroTierControlSnapshot(
                 "abcdef1234", true, "1.16.2",
-                peers = listOf(peer), moons = listOf(ZeroTierControlMoon("0123456789abcdef"))
+                peers = listOf(peer), moons = listOf(
+                    ZeroTierControlMoon(
+                        "0123456789abcdef",
+                        waiting = false,
+                        json = "{\"id\":\"0123456789abcdef\",\"timestamp\":123,\"roots\":[{\"identity\":\"root\"}],\"waiting\":false}"
+                    )
+                )
             ),
             lookupOverlay = { type, value ->
                 lookups.add("$type:$value")
@@ -137,6 +143,8 @@ class ZeroTierControlServerTest {
             val moons = request(server.localPort, "GET", "/moon")
             assertEquals(200, moons.first)
             assertTrue(moons.second.contains("\"id\":\"0123456789abcdef\""))
+            assertTrue(moons.second.contains("\"timestamp\":123"))
+            assertTrue(moons.second.contains("\"identity\":\"root\""))
 
             val stats = request(server.localPort, "GET", "/stats")
             assertEquals(200, stats.first)

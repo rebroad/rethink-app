@@ -62,7 +62,7 @@ data class ZeroTierControlPeer(
     val tunneled: Boolean = false
 )
 
-data class ZeroTierControlMoon(val id: String, val waiting: Boolean = true)
+data class ZeroTierControlMoon(val id: String, val waiting: Boolean = true, val json: String = "")
 
 /** Snapshot fields needed by upstream zerotier-cli's status and network endpoints. */
 data class ZeroTierControlNetwork(
@@ -429,7 +429,7 @@ class ZeroTierControlServer(
     }
 
     private fun moonJson(moon: ZeroTierControlMoon): String =
-        "{\"id\":${quote(moon.id.lowercase(Locale.ROOT).padStart(16, '0'))},\"timestamp\":0,\"signature\":\"\"," +
+        moon.json.takeIf(String::isNotBlank) ?: "{\"id\":${quote(moon.id.lowercase(Locale.ROOT).padStart(16, '0'))},\"timestamp\":0,\"signature\":\"\"," +
             "\"updatesMustBeSignedBy\":\"\",\"roots\":[],\"waiting\":${moon.waiting}}"
 
     private fun parseNetworkSettings(body: String): Map<String, Boolean> {

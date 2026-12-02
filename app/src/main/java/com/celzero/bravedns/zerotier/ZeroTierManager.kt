@@ -6,6 +6,7 @@ package com.celzero.bravedns.zerotier
 
 import android.content.Context
 import android.net.Network
+import org.json.JSONArray
 import android.util.Base64
 import com.zerotier.sdk.DataStoreGetListener
 import com.zerotier.sdk.DataStorePutListener
@@ -94,6 +95,7 @@ data class ZeroTierState(
     val publicIdentity: String = "",
     val networks: List<ZeroTierNetworkState> = emptyList(),
     val controlPeers: List<ZeroTierControlPeer> = emptyList(),
+    val controlMoons: List<ZeroTierControlMoon> = emptyList(),
     val error: String? = null,
     val transportError: String? = null,
     val controlError: String? = null
@@ -130,6 +132,7 @@ internal fun zeroTierState(
     status: NodeStatus,
     networks: List<ZeroTierNetworkState>,
     controlPeers: List<ZeroTierControlPeer> = emptyList(),
+    controlMoons: List<ZeroTierControlMoon> = emptyList(),
     transportError: String? = null,
     controlError: String? = null
 ): ZeroTierState = ZeroTierState(
@@ -139,6 +142,7 @@ internal fun zeroTierState(
     publicIdentity = status.publicIdentity,
     networks = networks,
     controlPeers = controlPeers,
+    controlMoons = controlMoons,
     transportError = transportError,
     controlError = controlError
 )
@@ -356,6 +360,7 @@ class ZeroTierManager(
             version = CONTROL_VERSION,
             publicIdentity = current.publicIdentity,
             peers = current.controlPeers,
+            moons = current.controlMoons,
             networks = current.networks.filter { it.enabled }.map { network ->
                 ZeroTierControlNetwork(
                     networkId = network.networkId,
@@ -572,6 +577,12 @@ class ZeroTierManager(
                     }
                 )
             }
+            val moonsArray = JSONArray(current.moonsJson())
+            val moons = (0 until moonsArray.length()).mapNotNull { index ->
+                val moon = moonsArray.optJSONObject(index) ?: return@mapNotNull null
+                val id = moon.optString("id").takeIf(String::isNotBlank) ?: return@mapNotNull null
+                ZeroTierControlMoon(id, moon.optBoolean("waiting", false), moon.toString())
+            }
             val networks = (activeNetworks + disabled.map {
                 val id = formatNetworkId(it)
                 ZeroTierNetworkState(
@@ -585,6 +596,7 @@ class ZeroTierManager(
                 status,
                 networks,
                 controlPeers = peers,
+                controlMoons = moons,
                 transportError = mutableState.value.transportError,
                 controlError = mutableState.value.controlError
             )
