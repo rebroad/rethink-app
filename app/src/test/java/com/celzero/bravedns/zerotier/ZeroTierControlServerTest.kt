@@ -83,7 +83,28 @@ class ZeroTierControlServerTest {
             versionRev = 2,
             latency = 42,
             role = "PLANET",
-            paths = listOf(ZeroTierControlPeerPath("192.0.2.1:9993", 100, 200, true))
+            isBonded = true,
+            bondingPolicyCode = 2,
+            numAliveLinks = 2,
+            numTotalLinks = 3,
+            paths = listOf(
+                ZeroTierControlPeerPath(
+                    "192.0.2.1:9993", 100, 200, true,
+                    trustedPathId = 42,
+                    active = true,
+                    localSocket = 1234,
+                    localPort = 9993,
+                    interfaceName = "wlan0",
+                    latencyMean = 12.5f,
+                    latencyVariance = 1.5f,
+                    packetLossRatio = 0.01f,
+                    assignedFlowCount = 4,
+                    bonded = true,
+                    eligible = true,
+                    linkSpeed = 1000,
+                    relativeQuality = 0.9f
+                )
+            )
         )
         withServer(
             ZeroTierControlSnapshot(
@@ -95,6 +116,11 @@ class ZeroTierControlServerTest {
             assertEquals(200, peers.first)
             assertTrue(peers.second.contains("\"address\":\"0123456789\""))
             assertTrue(peers.second.contains("\"preferred\":true"))
+            assertTrue(peers.second.contains("\"isBonded\":true"))
+            assertTrue(peers.second.contains("\"bondingPolicyCode\":2"))
+            assertTrue(peers.second.contains("\"trustedPathId\":42"))
+            assertTrue(peers.second.contains("\"ifname\":\"wlan0\""))
+            assertTrue(peers.second.contains("\"givenLinkSpeed\":1000"))
 
             val moons = request(server.localPort, "GET", "/moon")
             assertEquals(200, moons.first)

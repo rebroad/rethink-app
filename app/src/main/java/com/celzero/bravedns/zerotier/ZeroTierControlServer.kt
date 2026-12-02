@@ -28,7 +28,22 @@ data class ZeroTierControlPeerPath(
     val address: String,
     val lastSend: Long = 0,
     val lastReceive: Long = 0,
-    val preferred: Boolean = false
+    val preferred: Boolean = false,
+    val trustedPathId: Long = 0,
+    val active: Boolean = true,
+    val expired: Boolean = false,
+    val localSocket: Long = 0,
+    val localPort: Int = 0,
+    val interfaceName: String = "",
+    val latencyMean: Float = 0f,
+    val latencyVariance: Float = 0f,
+    val packetLossRatio: Float = 0f,
+    val packetErrorRatio: Float = 0f,
+    val assignedFlowCount: Int = 0,
+    val bonded: Boolean = false,
+    val eligible: Boolean = false,
+    val linkSpeed: Int = 0,
+    val relativeQuality: Float = 0f
 )
 
 data class ZeroTierControlPeer(
@@ -39,7 +54,10 @@ data class ZeroTierControlPeer(
     val latency: Int = 0,
     val role: String = "LEAF",
     val paths: List<ZeroTierControlPeerPath> = emptyList(),
-    val isBonded: Boolean? = null,
+    val isBonded: Boolean = false,
+    val bondingPolicyCode: Int = 0,
+    val numAliveLinks: Int = 0,
+    val numTotalLinks: Int = 0,
     val tunneled: Boolean? = null
 )
 
@@ -362,15 +380,23 @@ class ZeroTierControlServer(
     private fun peerJson(peer: ZeroTierControlPeer): String {
         val paths = peer.paths.joinToString(prefix = "[", postfix = "]") { path ->
             "{\"address\":${quote(path.address)},\"lastSend\":${path.lastSend.coerceAtLeast(0)}," +
-                "\"lastReceive\":${path.lastReceive.coerceAtLeast(0)},\"preferred\":${path.preferred}}"
+                "\"lastReceive\":${path.lastReceive.coerceAtLeast(0)},\"trustedPathId\":${path.trustedPathId}," +
+                "\"active\":${path.active},\"expired\":${path.expired},\"preferred\":${path.preferred}," +
+                "\"localSocket\":${path.localSocket},\"localPort\":${path.localPort}," +
+                "\"ifname\":${quote(path.interfaceName)},\"latencyMean\":${path.latencyMean}," +
+                "\"latencyVariance\":${path.latencyVariance},\"packetLossRatio\":${path.packetLossRatio}," +
+                "\"packetErrorRatio\":${path.packetErrorRatio},\"assignedFlowCount\":${path.assignedFlowCount}," +
+                "\"bonded\":${path.bonded},\"eligible\":${path.eligible}," +
+                "\"givenLinkSpeed\":${path.linkSpeed},\"relativeQuality\":${path.relativeQuality}}"
         }
         val version = if (peer.versionMajor < 0) "-1.-1.-1" else "${peer.versionMajor}.${peer.versionMinor}.${peer.versionRev}"
-        val bonded = peer.isBonded?.let { "\"isBonded\":$it," }.orEmpty()
         val tunneled = peer.tunneled?.let { "\"tunneled\":$it," }.orEmpty()
         return "{\"address\":${quote(peer.address)},\"versionMajor\":${peer.versionMajor}," +
             "\"versionMinor\":${peer.versionMinor},\"versionRev\":${peer.versionRev}," +
             "\"version\":${quote(version)},\"latency\":${peer.latency},\"role\":${quote(peer.role)}," +
-            bonded + tunneled + "\"paths\":$paths}"
+            "\"isBonded\":${peer.isBonded},\"bondingPolicyCode\":${peer.bondingPolicyCode}," +
+            "\"numAliveLinks\":${peer.numAliveLinks},\"numTotalLinks\":${peer.numTotalLinks}," +
+            tunneled + "\"paths\":$paths}"
     }
 
     private fun moonJson(moon: ZeroTierControlMoon): String =

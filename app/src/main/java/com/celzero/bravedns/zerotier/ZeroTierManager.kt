@@ -519,6 +519,10 @@ class ZeroTierManager(
                     versionRev = peer.versionRev,
                     latency = peer.latency,
                     role = peer.role.toString(),
+                    isBonded = peer.isBonded,
+                    bondingPolicyCode = peer.bondingPolicy,
+                    numAliveLinks = peer.numAliveLinks,
+                    numTotalLinks = peer.numTotalLinks,
                     paths = peer.paths.orEmpty().map { path ->
                         val address = path.address
                         val host = address.hostString
@@ -527,7 +531,22 @@ class ZeroTierManager(
                             endpoint,
                             path.lastSend,
                             path.lastReceive,
-                            path.isPreferred
+                            path.isPreferred,
+                            path.trustedPathId,
+                            active = !path.isExpired,
+                            expired = path.isExpired,
+                            localSocket = path.localSocket,
+                            localPort = path.localPort,
+                            interfaceName = path.interfaceName,
+                            latencyMean = path.latencyMean.takeIf(Float::isFinite) ?: 0f,
+                            latencyVariance = path.latencyVariance.takeIf(Float::isFinite) ?: 0f,
+                            packetLossRatio = path.packetLossRatio.takeIf(Float::isFinite) ?: 0f,
+                            packetErrorRatio = path.packetErrorRatio.takeIf(Float::isFinite) ?: 0f,
+                            assignedFlowCount = path.assignedFlowCount,
+                            bonded = path.isBonded,
+                            eligible = path.isEligible,
+                            linkSpeed = path.linkSpeed,
+                            relativeQuality = path.relativeQuality.takeIf(Float::isFinite) ?: 0f
                         )
                     }
                 )

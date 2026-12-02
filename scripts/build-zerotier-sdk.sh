@@ -13,6 +13,14 @@ NDK=${ANDROID_NDK_HOME:-$ANDROID_HOME/ndk/$NDK_VERSION}
 ANDROID_API=${ANDROID_API:-23}
 OUTPUT_AAR=${ZEROTIER_SDK_AAR:-$ROOT/app/build/generated/zerotier-sdk/zerotier-sdk.aar}
 ABIS=(arm64-v8a armeabi-v7a x86 x86_64)
+CMAKE_LAUNCHER_ARGS=()
+
+if command -v sccache >/dev/null 2>&1; then
+    SCCACHE_BIN=$(command -v sccache)
+    export SCCACHE_IN_PROCESS=${SCCACHE_IN_PROCESS:-1}
+    CMAKE_LAUNCHER_ARGS+=("-DCMAKE_C_COMPILER_LAUNCHER=$SCCACHE_BIN")
+    CMAKE_LAUNCHER_ARGS+=("-DCMAKE_CXX_COMPILER_LAUNCHER=$SCCACHE_BIN")
+fi
 
 if [[ ! -f "$NDK/build/cmake/android.toolchain.cmake" ]]; then
     echo "Android NDK $NDK_VERSION not found under $ANDROID_HOME; set ANDROID_NDK_HOME." >&2
@@ -51,6 +59,7 @@ for abi in "${ABIS[@]}"; do
         -DANDROID_PLATFORM="android-$ANDROID_API" \
         -DANDROID_STL=c++_shared \
         -DZT_SOURCE_DIR="$SDK_SOURCE_DIR" \
+        "${CMAKE_LAUNCHER_ARGS[@]}" \
         -DCMAKE_BUILD_TYPE=Release
     cmake --build "$abi_build" --parallel "${ANDROID_BUILD_JOBS:-4}"
     mkdir -p "$STAGE/jni/$abi"
