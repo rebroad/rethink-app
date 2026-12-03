@@ -13,7 +13,16 @@ if [[ "$ROOT" == /mnt/kingston/@home/* ]] && command -v cpto >/dev/null 2>&1; th
   cd "$BUILD_ROOT"
   exec "$BUILD_ROOT/scripts/build-android.sh" "$@"
 fi
-JAVA_HOME=${JAVA_HOME:-/opt/jdks/temurin-17}
+JAVA_CANDIDATES=("${JAVA_HOME:-}" /opt/jdks/temurin-17 /opt/jdks/* /usr/lib/jvm/* "$HOME"/.jdks/* "$HOME"/.local/opt/*)
+JAVA_HOME=
+for candidate in "${JAVA_CANDIDATES[@]}"; do
+  [[ -x "$candidate/bin/java" && -x "$candidate/bin/javac" ]] || continue
+  java_major=$("$candidate/bin/java" -version 2>&1 | sed -n '1s/.*version "\([0-9]*\).*/\1/p')
+  if [[ "$java_major" == 17 ]]; then
+    JAVA_HOME=$(realpath "$candidate")
+    break
+  fi
+done
 ANDROID_HOME=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-"$HOME/Android/Sdk"}}
 TMPDIR=${TMPDIR:-/var/tmp/rethink-app-build-tmp}
 mkdir -p "$TMPDIR"
@@ -37,8 +46,8 @@ for arg in "$@"; do
   esac
 done
 
-if [[ ! -x "$JAVA_HOME/bin/java" ]]; then
-  echo "JDK 17 not found at $JAVA_HOME; run scripts/install-jdk17.sh first or set JAVA_HOME." >&2
+if [[ -z "$JAVA_HOME" ]]; then
+  echo "JDK 17 not found; run scripts/install-jdk17.sh or set JAVA_HOME to a JDK 17 installation." >&2
   exit 2
 fi
 if [[ ! -f "$ANDROID_HOME/platform-tools/adb" && ! -d "$ANDROID_HOME/platforms" ]]; then
