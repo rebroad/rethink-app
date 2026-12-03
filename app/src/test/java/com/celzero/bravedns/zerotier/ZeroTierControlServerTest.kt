@@ -12,6 +12,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ZeroTierControlServerTest {
+    private companion object {
+        const val TEST_VERSION = "9.8.7"
+    }
+
     private val token = "unit-test-secret"
     private val networkId = "8056c2e21c000001"
 
@@ -36,12 +40,15 @@ class ZeroTierControlServerTest {
             authenticationExpiryTime = 1760000000000L,
             multicastSubscriptions = listOf(ZeroTierControlMulticastSubscription("ff:ff:ff:ff:ff:ff", 42))
         )
-        withServer(ZeroTierControlSnapshot("abcdef1234", true, "1.16.1", networks = listOf(network))) { server ->
+        withServer(ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION, networks = listOf(network))) { server ->
             val status = request(server.localPort, "GET", "/status")
             assertEquals(200, status.first)
             assertTrue(status.second.contains("\"address\":\"abcdef1234\""))
             assertTrue(status.second.contains("\"online\":true"))
-            assertTrue(status.second.contains("\"version\":\"1.16.1\""))
+            assertTrue(status.second.contains("\"version\":\"$TEST_VERSION\""))
+            assertTrue(status.second.contains("\"versionMajor\":9"))
+            assertTrue(status.second.contains("\"versionMinor\":8"))
+            assertTrue(status.second.contains("\"versionRev\":7"))
 
             val list = request(server.localPort, "GET", "/network")
             assertEquals(200, list.first)
@@ -69,7 +76,7 @@ class ZeroTierControlServerTest {
 
     @Test
     fun requiresTokenForEveryEndpoint() {
-        withServer(ZeroTierControlSnapshot("abcdef1234", false, "1.16.1")) { server ->
+        withServer(ZeroTierControlSnapshot("abcdef1234", false, TEST_VERSION)) { server ->
             assertEquals(401, request(server.localPort, "GET", "/status", auth = null).first)
             assertEquals(401, request(server.localPort, "GET", "/network", auth = "wrong").first)
             assertEquals(200, request(server.localPort, "GET", "/status").first)
@@ -77,10 +84,51 @@ class ZeroTierControlServerTest {
     }
 
     @Test
+    fun globalConfigReadsAndPersistsTransportPolicyUpdates() {
+        var current = ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION)
+        val server = ZeroTierControlServer(
+            token = token,
+            snapshot = { current },
+            join = {},
+            leave = {},
+            port = 0,
+            setTransportSettings = { updates ->
+                current = current.copy(
+                    allowMobileData = updates["allowMobileData"] ?: current.allowMobileData,
+                    allowMeteredWifi = updates["allowMeteredWifi"] ?: current.allowMeteredWifi,
+                    allowSecondaryPort = updates["allowSecondaryPort"] ?: current.allowSecondaryPort
+                )
+            }
+        )
+        try {
+            server.start()
+            val initial = request(server.localPort, "GET", "/config")
+            assertEquals(200, initial.first)
+            assertTrue(initial.second.contains("\"allowMobileData\":true"))
+            assertTrue(initial.second.contains("\"allowMeteredWifi\":true"))
+            assertTrue(initial.second.contains("\"allowSecondaryPort\":true"))
+
+            val changed = request(
+                server.localPort,
+                "POST",
+                "/config",
+                body = "{\"allowMobileData\":false,\"allowMeteredWifi\":false,\"allowSecondaryPort\":false}"
+            )
+            assertEquals(200, changed.first)
+            assertTrue(changed.second.contains("\"allowMobileData\":false"))
+            assertTrue(changed.second.contains("\"allowMeteredWifi\":false"))
+            assertTrue(changed.second.contains("\"allowSecondaryPort\":false"))
+            assertEquals(400, request(server.localPort, "POST", "/config", body = "{\"unknown\":true}").first)
+        } finally {
+            server.stop()
+        }
+    }
+
+    @Test
     fun postAndDeleteInvokeInjectedOperationsWithCanonicalIds() {
         val calls = CopyOnWriteArrayList<String>()
         withServer(
-            ZeroTierControlSnapshot("abcdef1234", true, "1.16.1"),
+            ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION),
             join = { calls.add("join:$it") },
             leave = { calls.add("leave:$it") }
         ) { server ->
@@ -99,9 +147,9 @@ class ZeroTierControlServerTest {
         val lookups = CopyOnWriteArrayList<String>()
         val peer = ZeroTierControlPeer(
             address = "0123456789",
-            versionMajor = 1,
-            versionMinor = 16,
-            versionRev = 2,
+            versionMajor = 9,
+            versionMinor = 8,
+            versionRev = 7,
             latency = 42,
             role = "PEER_ROLE_PLANET",
             isBonded = true,
@@ -129,7 +177,7 @@ class ZeroTierControlServerTest {
         )
         withServer(
             ZeroTierControlSnapshot(
-                "abcdef1234", true, "1.16.2",
+                "abcdef1234", true, TEST_VERSION,
                 peers = listOf(peer), moons = listOf(
                     ZeroTierControlMoon(
                         "0123456789abcdef",
@@ -189,7 +237,7 @@ class ZeroTierControlServerTest {
     fun networkSettingsAndMoonActionsReachInjectedOperations() {
         val calls = CopyOnWriteArrayList<String>()
         withServer(
-            ZeroTierControlSnapshot("abcdef1234", true, "1.16.1"),
+            ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION),
             setNetworkSettings = { id, settings -> calls.add("settings:$id:${settings["allowDNS"]}") },
             orbit = { id, seed -> calls.add("orbit:$id:$seed") },
             deorbit = { id -> calls.add("deorbit:$id") }
@@ -221,7 +269,7 @@ class ZeroTierControlServerTest {
     fun bondCommandsReachSdkOperationsAndReturnCliStatuses() {
         val calls = CopyOnWriteArrayList<String>()
         withServer(
-            ZeroTierControlSnapshot("abcdef1234", true, "1.16.1"),
+            ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION),
             bondPeerJson = { peer -> calls.add("show:$peer"); "{\"address\":\"$peer\",\"isBonded\":true}" },
             rotateBond = { peer -> calls.add("rotate:$peer"); true },
             setBondMtu = { mtu, iface, address -> calls.add("mtu:$mtu:$iface:$address"); true }
@@ -244,7 +292,7 @@ class ZeroTierControlServerTest {
 
     @Test
     fun bondCommandsReportUnavailableOrInvalidOperations() {
-        withServer(ZeroTierControlSnapshot("abcdef1234", true, "1.16.1")) { server ->
+        withServer(ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION)) { server ->
             assertEquals(501, request(server.localPort, "GET", "/bond/show/0123456789").first)
             assertEquals(501, request(server.localPort, "POST", "/bond/rotate/0123456789", body = "{}").first)
             assertEquals(400, request(server.localPort, "POST", "/bond/setmtu/67/wlan0/192.0.2.1", body = "{}").first)
@@ -254,7 +302,7 @@ class ZeroTierControlServerTest {
 
     @Test
     fun unsupportedNetworkSettingsDoNotReportSuccess() {
-        withServer(ZeroTierControlSnapshot("abcdef1234", true, "1.16.1")) { server ->
+        withServer(ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION)) { server ->
             val response = request(
                 server.localPort,
                 "POST",
@@ -270,7 +318,7 @@ class ZeroTierControlServerTest {
     fun unknownNetworkPostDoesNotBecomeJoin() {
         val joined = CopyOnWriteArrayList<String>()
         withServer(
-            ZeroTierControlSnapshot("abcdef1234", true, "1.16.1"),
+            ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION),
             join = { joined.add(it) }
         ) { server ->
             val response = request(
@@ -286,7 +334,7 @@ class ZeroTierControlServerTest {
 
     @Test
     fun missingNetworkAndMalformedPathsReturnNotFound() {
-        withServer(ZeroTierControlSnapshot("abcdef1234", false, "1.16.1")) { server ->
+        withServer(ZeroTierControlSnapshot("abcdef1234", false, TEST_VERSION)) { server ->
             assertEquals(404, request(server.localPort, "GET", "/network/$networkId").first)
             assertEquals(404, request(server.localPort, "GET", "/network/not-a-network").first)
         }
@@ -294,7 +342,7 @@ class ZeroTierControlServerTest {
 
     @Test
     fun bindsOnlyIpv4LoopbackAndSupportsTestPort() {
-        withServer(ZeroTierControlSnapshot("abcdef1234", false, "1.16.1"), requestedPort = 0) { server ->
+        withServer(ZeroTierControlSnapshot("abcdef1234", false, TEST_VERSION), requestedPort = 0) { server ->
             assertTrue(server.localPort > 0)
             assertEquals(200, request(server.localPort, "GET", "/status").first)
         }

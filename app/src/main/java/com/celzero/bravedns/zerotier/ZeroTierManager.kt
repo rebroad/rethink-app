@@ -54,6 +54,9 @@ interface ZeroTierPacketAdapter {
     fun setWirePacketReceiver(receiver: ZeroTierWirePacketReceiver) = Unit
     fun sendWirePacket(localSocket: Long, remote: InetSocketAddress, packet: ByteArray): Int
     fun localPort(): Int = 0
+    fun boundPorts(): IntArray = intArrayOf(localPort()).filter { it > 0 }.toIntArray()
+    fun portsForSocket(localSocket: Long): IntArray = boundPorts()
+    fun setSecondaryPortEnabled(enabled: Boolean) = Unit
     fun setNetworkRouteFilter(networkId: Long, allowed: ((String) -> Boolean)?) = Unit
     fun receiveVirtualFrame(networkId: Long, sourceMac: Long, destinationMac: Long,
                             etherType: Long, vlanId: Long, payload: ByteArray): Int
@@ -120,7 +123,10 @@ data class ZeroTierState(
     val controlMoons: List<ZeroTierControlMoon> = emptyList(),
     val error: String? = null,
     val transportError: String? = null,
-    val controlError: String? = null
+    val controlError: String? = null,
+    val allowMobileData: Boolean = true,
+    val allowMeteredWifi: Boolean = true,
+    val allowSecondaryPort: Boolean = true
 )
 
 internal fun zeroTierNetworkStates(
@@ -167,7 +173,10 @@ internal fun zeroTierState(
     controlPeers: List<ZeroTierControlPeer> = emptyList(),
     controlMoons: List<ZeroTierControlMoon> = emptyList(),
     transportError: String? = null,
-    controlError: String? = null
+    controlError: String? = null,
+    allowMobileData: Boolean = true,
+    allowMeteredWifi: Boolean = true,
+    allowSecondaryPort: Boolean = true
 ): ZeroTierState = ZeroTierState(
     initialized = true,
     online = status.isOnline,
@@ -177,7 +186,10 @@ internal fun zeroTierState(
     controlPeers = controlPeers,
     controlMoons = controlMoons,
     transportError = transportError,
-    controlError = controlError
+    controlError = controlError,
+    allowMobileData = allowMobileData,
+    allowMeteredWifi = allowMeteredWifi,
+    allowSecondaryPort = allowSecondaryPort
 )
 
 /** A process-lifetime ZeroTier node whose identity and SDK data live in app-private files. */
@@ -212,9 +224,13 @@ class ZeroTierManager(
             setNetworkSettings = { networkId, settings ->
                 runBlocking { updateNetworkSettings(networkId, settings).getOrThrow() }
             },
+            setTransportSettings = ::setTransportSettings,
             stats = {
                 runBlocking {
-                    mutex.withLock { node?.statsJson(packetAdapter.localPort()) }
+                    mutex.withLock {
+                        val ports = packetAdapter.boundPorts()
+                        node?.statsJson(ports.getOrElse(0) { 0 }, ports.getOrElse(1) { 0 }, 0, ports)
+                    }
                 }
             },
             lookupOverlay = { type, value ->
@@ -238,7 +254,11 @@ class ZeroTierManager(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
     private val started = AtomicBoolean(false)
-    private val mutableState = MutableStateFlow(ZeroTierState())
+    private val mutableState = MutableStateFlow(ZeroTierState(
+        allowMobileData = preferences.getBoolean(KEY_ALLOW_MOBILE_DATA, true),
+        allowMeteredWifi = preferences.getBoolean(KEY_ALLOW_METERED_WIFI, true),
+        allowSecondaryPort = preferences.getBoolean(KEY_ALLOW_SECONDARY_PORT, true)
+    ))
     val state: StateFlow<ZeroTierState> = mutableState.asStateFlow()
     fun snapshot(): ZeroTierState = mutableState.value
 
@@ -250,6 +270,7 @@ class ZeroTierManager(
     private val activeMulticast = linkedMapOf<Long, Set<ZeroTierMulticastSubscription>>()
 
     suspend fun start() = mutex.withLock {
+        packetAdapter.setSecondaryPortEnabled(mutableState.value.allowSecondaryPort)
         ensureControlServer()
         if (started.get()) return@withLock
         try {
@@ -272,10 +293,10 @@ class ZeroTierManager(
                 PacketSender { local, remote, bytes, _ ->
                     val result = packetAdapter.sendWirePacket(local, remote, bytes)
                     if (result == 0) {
-                        runCatching {
-                            n.recordSentPacket(System.currentTimeMillis(), remote, packetAdapter.localPort(), bytes)
+                        packetAdapter.portsForSocket(local).forEach { localPort -> runCatching {
+                            n.recordSentPacket(System.currentTimeMillis(), remote, localPort, bytes)
+                        } }
                         }
-                    }
                     result
                 },
                 // JNI callbacks can run inside node calls; status reads happen in the worker loop.
@@ -383,6 +404,24 @@ class ZeroTierManager(
         mutableState.value = mutableState.value.copy(transportError = null)
     }
 
+    fun setTransportSettings(settings: Map<String, Boolean>) {
+        val current = mutableState.value
+        val allowMobileData = settings[SETTING_ALLOW_MOBILE_DATA] ?: current.allowMobileData
+        val allowMeteredWifi = settings[SETTING_ALLOW_METERED_WIFI] ?: current.allowMeteredWifi
+        val allowSecondaryPort = settings[SETTING_ALLOW_SECONDARY_PORT] ?: current.allowSecondaryPort
+        preferences.edit()
+            .putBoolean(KEY_ALLOW_MOBILE_DATA, allowMobileData)
+            .putBoolean(KEY_ALLOW_METERED_WIFI, allowMeteredWifi)
+            .putBoolean(KEY_ALLOW_SECONDARY_PORT, allowSecondaryPort)
+            .apply()
+        packetAdapter.setSecondaryPortEnabled(allowSecondaryPort)
+        mutableState.value = current.copy(
+            allowMobileData = allowMobileData,
+            allowMeteredWifi = allowMeteredWifi,
+            allowSecondaryPort = allowSecondaryPort
+        )
+    }
+
     fun attachTunnel(tunnel: ZeroTierTunnelApi?) = packetAdapter.attachTunnel(tunnel)
 
     /** Token for clients running locally on this device against the loopback-only control endpoint. */
@@ -406,7 +445,14 @@ class ZeroTierManager(
         return ZeroTierControlSnapshot(
             address = current.hostId,
             online = current.online,
-            version = CONTROL_VERSION,
+            version = node?.getVersion()?.let {
+                "${it.major}.${it.minor}.${it.revision}"
+            } ?: "unknown",
+            primaryPort = packetAdapter.boundPorts().getOrElse(0) { 0 },
+            secondaryPort = packetAdapter.boundPorts().getOrElse(1) { 0 },
+            allowMobileData = current.allowMobileData,
+            allowMeteredWifi = current.allowMeteredWifi,
+            allowSecondaryPort = current.allowSecondaryPort,
             publicIdentity = current.publicIdentity,
             peers = current.controlPeers,
             moons = current.controlMoons,
@@ -758,7 +804,10 @@ class ZeroTierManager(
                 controlPeers = peers,
                 controlMoons = moons,
                 transportError = mutableState.value.transportError,
-                controlError = mutableState.value.controlError
+                controlError = mutableState.value.controlError,
+                allowMobileData = mutableState.value.allowMobileData,
+                allowMeteredWifi = mutableState.value.allowMeteredWifi,
+                allowSecondaryPort = mutableState.value.allowSecondaryPort
             )
             if (updated != mutableState.value) mutableState.value = updated
         } catch (e: Exception) {
@@ -772,7 +821,12 @@ class ZeroTierManager(
         private const val KEY_NETWORK_NAME_PREFIX = "network_name_"
         private const val KEY_NETWORK_SETTING_PREFIX = "network_setting_"
         private const val KEY_CONTROL_TOKEN = "cli_control_token"
-        private const val CONTROL_VERSION = "1.16.2"
+        private const val KEY_ALLOW_MOBILE_DATA = "allow_mobile_data"
+        private const val KEY_ALLOW_METERED_WIFI = "allow_metered_wifi"
+        private const val KEY_ALLOW_SECONDARY_PORT = "allow_secondary_port"
+        const val SETTING_ALLOW_MOBILE_DATA = "allowMobileData"
+        const val SETTING_ALLOW_METERED_WIFI = "allowMeteredWifi"
+        const val SETTING_ALLOW_SECONDARY_PORT = "allowSecondaryPort"
         fun parseNetworkId(value: String): Long? {
             val clean = value.trim().removePrefix("0x").removePrefix("0X")
             if (!clean.matches(Regex("[0-9a-fA-F]{16}"))) return null

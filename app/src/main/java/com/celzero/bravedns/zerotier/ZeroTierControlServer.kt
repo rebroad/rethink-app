@@ -101,6 +101,10 @@ data class ZeroTierControlSnapshot(
     val publicIdentity: String = "",
     val clock: Long = System.currentTimeMillis(),
     val primaryPort: Int = 9993,
+    val secondaryPort: Int = 0,
+    val allowMobileData: Boolean = true,
+    val allowMeteredWifi: Boolean = true,
+    val allowSecondaryPort: Boolean = true,
     val networks: List<ZeroTierControlNetwork> = emptyList(),
     val peers: List<ZeroTierControlPeer> = emptyList(),
     val moons: List<ZeroTierControlMoon> = emptyList()
@@ -124,7 +128,8 @@ class ZeroTierControlServer(
     private val stats: (() -> String?)? = null,
     private val bondPeerJson: ((String) -> String?)? = null,
     private val rotateBond: ((String) -> Boolean)? = null,
-    private val setBondMtu: ((Int, String, String) -> Boolean)? = null
+    private val setBondMtu: ((Int, String, String) -> Boolean)? = null,
+    private val setTransportSettings: ((Map<String, Boolean>) -> Unit)? = null
 ) : AutoCloseable {
     private val expectedToken = token.toByteArray(StandardCharsets.UTF_8)
     private val requestedPort = port
@@ -243,12 +248,27 @@ class ZeroTierControlServer(
 
     private fun dispatch(method: String, rawPath: String, body: String, socket: Socket) {
         val path = rawPath.substringBefore('?')
+        if (path == "/config") {
+            when (method) {
+                "GET" -> respond(socket, 200, "OK", transportSettingsJson(snapshot()))
+                "POST", "PUT" -> {
+                    val settings = parseBooleanSettings(body, TRANSPORT_SETTINGS)
+                    if (settings.isEmpty()) return respond(socket, 400, "Bad Request", "{\"error\":\"no settings provided\"}")
+                    val update = setTransportSettings
+                        ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"transport settings are unavailable\"}")
+                    update(settings)
+                    respond(socket, 200, "OK", transportSettingsJson(snapshot()))
+                }
+                else -> methodNotAllowed(socket, "GET, POST, PUT")
+            }
+            return
+        }
         if (path == "/status") {
             if (method != "GET") return methodNotAllowed(socket, "GET")
             val state = snapshot()
             val versionParts = state.version.split('.').map { it.toIntOrNull() ?: 0 }
             val address = state.address.lowercase(Locale.ROOT).filter { it in '0'..'9' || it in 'a'..'f' }.takeLast(10).padStart(10, '0')
-            val settings = "{\"allowTcpFallbackRelay\":true,\"forceTcpRelay\":false,\"primaryPort\":${state.primaryPort.coerceIn(0, 65535)},\"secondaryPort\":0,\"tertiaryPort\":0}"
+            val settings = "{\"allowTcpFallbackRelay\":true,\"forceTcpRelay\":false,\"primaryPort\":${state.primaryPort.coerceIn(0, 65535)},\"allowSecondaryPort\":${state.allowSecondaryPort},\"secondaryPort\":${state.secondaryPort.coerceIn(0, 65535)},\"tertiaryPort\":0,\"allowMobileData\":${state.allowMobileData},\"allowMeteredWifi\":${state.allowMeteredWifi}}"
             val json = "{" +
                 "\"address\":${quote(address)}," +
                 "\"publicIdentity\":${quote(state.publicIdentity)}," +
@@ -500,6 +520,24 @@ class ZeroTierControlServer(
         }.filterKeys { it in allowed }
     }
 
+    private fun transportSettingsJson(state: ZeroTierControlSnapshot): String =
+        "{\"allowMobileData\":${state.allowMobileData},\"allowMeteredWifi\":${state.allowMeteredWifi},\"allowSecondaryPort\":${state.allowSecondaryPort}}"
+
+    private fun parseBooleanSettings(body: String, allowed: Set<String>): Map<String, Boolean> {
+        if (body.isBlank()) throw IllegalArgumentException("settings JSON is required")
+        val keys = Regex("\\\"([^\\\"]+)\\\"\\s*:").findAll(body).toList()
+        if (keys.isEmpty()) throw IllegalArgumentException("invalid settings JSON")
+        val unknown = keys.firstOrNull { it.groupValues[1] !in allowed }
+        if (unknown != null) throw IllegalArgumentException("unsupported setting ${unknown.groupValues[1]}")
+        return keys.associate { match ->
+            val key = match.groupValues[1]
+            val value = Regex("\\\"${Regex.escape(key)}\\\"\\s*:\\s*(true|false)")
+                .find(body)?.groupValues?.get(1)
+                ?: throw IllegalArgumentException("$key must be a boolean")
+            key to value.toBoolean()
+        }
+    }
+
     private fun parseMoonSeed(body: String): String? {
         val seed = Regex("\\\"seed\\\"\\s*:\\s*\\\"?([0-9a-fA-F]{1,16})\\\"?")
             .find(body)?.groupValues?.get(1) ?: return null
@@ -585,6 +623,7 @@ class ZeroTierControlServer(
         private val BOND_SHOW_PATH = Regex("/bond/show/([0-9a-fA-F]{10})")
         private val BOND_ROTATE_PATH = Regex("/bond/rotate/([0-9a-fA-F]{10})")
         private val BOND_MTU_PATH = Regex("/bond/setmtu/([0-9]{1,6})/([a-zA-Z0-9_]{1,16})/([0-9a-fA-F.:]{1,39})")
+        private val TRANSPORT_SETTINGS = setOf("allowMobileData", "allowMeteredWifi", "allowSecondaryPort")
         private val STATUS = Regex("[A-Z_]{1,48}")
         private val TYPE = Regex("[A-Z_]{1,24}")
     }

@@ -2933,6 +2933,9 @@
     <string name="zerotier_network_toggle" translatable="true">Enable or disable this ZeroTier network</string>
     <string name="zerotier_node_online" translatable="true">Node online</string>
     <string name="zerotier_node_offline" translatable="true">Node offline</string>
+    <string name="zerotier_allow_mobile_data" translatable="true">Allow ZeroTier on mobile data</string>
+    <string name="zerotier_allow_metered_wifi" translatable="true">Allow ZeroTier on metered Wi-Fi</string>
+    <string name="zerotier_allow_secondary_port" translatable="true">Use a randomized secondary UDP port</string>
     <string name="zerotier_host_id">Host ID: %1$s</string>
     <string name="zerotier_networks_heading">Networks</string>
     <string name="zerotier_scan_qr">Scan QR code</string>

@@ -73,6 +73,24 @@
             android:textAppearance="@style/TextAppearance.Material3.BodySmall"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/zerotier_allow_mobile_data"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/zerotier_allow_mobile_data" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/zerotier_allow_metered_wifi"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/zerotier_allow_metered_wifi" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/zerotier_allow_secondary_port"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/zerotier_allow_secondary_port" />
+
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

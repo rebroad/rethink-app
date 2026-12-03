@@ -15,8 +15,11 @@ import java.net.SocketException
 import java.util.concurrent.ConcurrentHashMap
 
 /** Joins the ZeroTier SDK's packet callbacks to Android UDP and Firestack's per-network TUN NICs. */
-class AndroidZeroTierPacketAdapter : ZeroTierPacketAdapter {
-    private val transport = ZeroTierUdpTransport()
+class AndroidZeroTierPacketAdapter(
+    allowSecondaryPort: Boolean = true,
+    secondaryPort: Int = 0
+) : ZeroTierPacketAdapter {
+    private val transport = ZeroTierUdpTransport(allowSecondaryPort, secondaryPort)
     private val configs = ConcurrentHashMap<Long, VirtualNetworkConfig>()
     private val routeFilters = ConcurrentHashMap<Long, (String) -> Boolean>()
     private val downNetworks = ConcurrentHashMap.newKeySet<Long>()
@@ -51,9 +54,17 @@ class AndroidZeroTierPacketAdapter : ZeroTierPacketAdapter {
     }
 
     override fun sendWirePacket(localSocket: Long, remote: InetSocketAddress, packet: ByteArray): Int =
-        transport.send(remote, packet)
+        transport.send(localSocket, remote, packet)
 
     override fun localPort(): Int = transport.localPort
+
+    override fun boundPorts(): IntArray = transport.boundPorts
+
+    override fun portsForSocket(localSocket: Long): IntArray = transport.portsForSocket(localSocket)
+
+    override fun setSecondaryPortEnabled(enabled: Boolean) {
+        transport.allowSecondaryPort = enabled
+    }
 
     override fun setNetworkRouteFilter(networkId: Long, allowed: ((String) -> Boolean)?) {
         if (allowed == null) routeFilters.remove(networkId) else routeFilters[networkId] = allowed
@@ -170,15 +181,25 @@ class AndroidZeroTierPacketAdapter : ZeroTierPacketAdapter {
     }
 }
 
-/** One protected physical datagram socket; closing it interrupts the receive loop on underlay loss. */
-internal class ZeroTierUdpTransport {
+/** Protected physical datagram sockets matching OneService's primary and randomized secondary ports. */
+internal class ZeroTierUdpTransport(
+    @Volatile var allowSecondaryPort: Boolean = true,
+    private val configuredSecondaryPort: Int = 0
+) {
     private val lock = Any()
-    @Volatile private var socket: DatagramSocket? = null
+    @Volatile private var sockets: Map<Int, DatagramSocket> = emptyMap()
     @Volatile private var receiver: ZeroTierWirePacketReceiver? = null
-    @Volatile private var receiveThread: Thread? = null
 
     val localPort: Int
-        get() = socket?.localPort ?: 0
+        get() = boundPorts.firstOrNull() ?: 0
+
+    val boundPorts: IntArray
+        get() = sockets.keys.sorted().toIntArray()
+
+    fun portsForSocket(localSocket: Long): IntArray {
+        val bound = sockets
+        return if (bound.containsKey(localSocket.toInt())) intArrayOf(localSocket.toInt()) else bound.keys.sorted().toIntArray()
+    }
 
     fun setReceiver(receiver: ZeroTierWirePacketReceiver) {
         this.receiver = receiver
@@ -186,41 +207,90 @@ internal class ZeroTierUdpTransport {
 
     fun attach(protect: (DatagramSocket) -> Boolean, network: Network?): String? = synchronized(lock) {
         closeLocked()
-        val candidate = DatagramSocket(null)
+        val opened = linkedMapOf<Int, DatagramSocket>()
         try {
-            // Protect before binding so this socket cannot route back into the Rethink TUN.
-            if (!protect(candidate)) throw SocketException("VpnService refused to protect ZeroTier socket")
-            network?.bindSocket(candidate)
-            candidate.bind(InetSocketAddress(0))
-            socket = candidate
-            val thread = Thread({ receiveLoop(candidate) }, "ZeroTier-UDP-recv").apply { isDaemon = true }
-            receiveThread = thread
-            thread.start()
+            val primary = bindSocket(9993, protect, network)
+            opened[primary.localPort] = primary
+            if (allowSecondaryPort) {
+                runCatching { bindSecondary(protect, network, opened.keys) }
+                    .getOrNull()?.let { opened[it.localPort] = it }
+            }
+            sockets = opened.toSortedMap()
+            opened.forEach { (port, bound) ->
+                Thread({ receiveLoop(bound, port.toLong()) }, "ZeroTier-UDP-recv-$port")
+                    .apply { isDaemon = true; start() }
+            }
             null
         } catch (e: Exception) {
-            candidate.close()
+            opened.values.forEach(DatagramSocket::close)
             e.message ?: "Unable to start ZeroTier UDP underlay"
         }
     }
 
     fun detach() = synchronized(lock) { closeLocked() }
 
-    fun send(remote: InetSocketAddress, payload: ByteArray): Int {
-        val current = socket ?: return -1
-        return try {
-            current.send(DatagramPacket(payload, payload.size, remote))
-            0
-        } catch (_: Exception) { -1 }
+    fun send(localSocket: Long, remote: InetSocketAddress, payload: ByteArray): Int {
+        val bound = sockets
+        if (bound.isEmpty()) return -1
+        val selected = bound[localSocket.toInt()]?.let(::listOf) ?: bound.values.toList()
+        var sent = false
+        selected.forEach { current ->
+            try {
+                current.send(DatagramPacket(payload, payload.size, remote))
+                sent = true
+            } catch (_: Exception) { }
+        }
+        return if (sent) 0 else -1
     }
 
-    private fun receiveLoop(bound: DatagramSocket) {
+    private fun bindSocket(port: Int, protect: (DatagramSocket) -> Boolean, network: Network?): DatagramSocket {
+        val candidate = DatagramSocket(null)
+        try {
+            if (!protect(candidate)) throw SocketException("VpnService refused to protect ZeroTier socket")
+            network?.bindSocket(candidate)
+            candidate.bind(InetSocketAddress(port))
+            return candidate
+        } catch (e: Exception) {
+            candidate.close()
+            throw e
+        }
+    }
+
+    private fun bindRandomSecondary(
+        protect: (DatagramSocket) -> Boolean,
+        network: Network?,
+        excludedPorts: Set<Int>
+    ): DatagramSocket {
+        val start = 20000 + java.security.SecureRandom().nextInt(45500)
+        for (attempt in 0..1000) {
+            val port = 20000 + ((start - 20000 + attempt) % 45500)
+            if (port in excludedPorts) continue
+            try {
+                return bindSocket(port, protect, network)
+            } catch (_: java.net.BindException) { }
+        }
+        throw SocketException("Unable to bind ZeroTier secondary UDP port")
+    }
+
+    private fun bindSecondary(
+        protect: (DatagramSocket) -> Boolean,
+        network: Network?,
+        excludedPorts: Set<Int>
+    ): DatagramSocket {
+        if (configuredSecondaryPort == 0) return bindRandomSecondary(protect, network, excludedPorts)
+        require(configuredSecondaryPort in 1..65535) { "Invalid ZeroTier secondary UDP port" }
+        require(configuredSecondaryPort !in excludedPorts) { "ZeroTier UDP ports must be distinct" }
+        return bindSocket(configuredSecondaryPort, protect, network)
+    }
+
+    private fun receiveLoop(bound: DatagramSocket, socketId: Long) {
         val buffer = ByteArray(65535)
         while (!bound.isClosed) {
             try {
                 val packet = DatagramPacket(buffer, buffer.size)
                 bound.receive(packet)
                 receiver?.onWirePacket(
-                    -1L,
+                    socketId,
                     bound.localPort,
                     InetSocketAddress(packet.address, packet.port),
                     packet.data.copyOfRange(packet.offset, packet.offset + packet.length)
@@ -235,8 +305,7 @@ internal class ZeroTierUdpTransport {
     }
 
     private fun closeLocked() {
-        socket?.close()
-        socket = null
-        receiveThread = null
+        sockets.values.forEach(DatagramSocket::close)
+        sockets = emptyMap()
     }
 }

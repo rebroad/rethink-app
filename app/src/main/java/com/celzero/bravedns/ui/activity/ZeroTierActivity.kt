@@ -65,6 +65,18 @@ class ZeroTierActivity : BaseActivity(R.layout.activity_zerotier) {
         networkId = findViewById(R.id.zerotier_network_id)
         error = findViewById(R.id.zerotier_error)
         networkList = findViewById(R.id.zerotier_network_list)
+        findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.zerotier_allow_mobile_data)
+            .setOnCheckedChangeListener { _, allowed ->
+                manager.setTransportSettings(mapOf(ZeroTierManager.SETTING_ALLOW_MOBILE_DATA to allowed))
+            }
+        findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.zerotier_allow_metered_wifi)
+            .setOnCheckedChangeListener { _, allowed ->
+                manager.setTransportSettings(mapOf(ZeroTierManager.SETTING_ALLOW_METERED_WIFI to allowed))
+            }
+        findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.zerotier_allow_secondary_port)
+            .setOnCheckedChangeListener { _, allowed ->
+                manager.setTransportSettings(mapOf(ZeroTierManager.SETTING_ALLOW_SECONDARY_PORT to allowed))
+            }
 
         findViewById<com.google.android.material.button.MaterialButton>(R.id.zerotier_copy_cli_token)
             .setOnClickListener {
@@ -101,6 +113,33 @@ class ZeroTierActivity : BaseActivity(R.layout.activity_zerotier) {
     }
 
     private fun render(state: ZeroTierState) {
+        findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.zerotier_allow_mobile_data).apply {
+            if (isChecked != state.allowMobileData) {
+                setOnCheckedChangeListener(null)
+                isChecked = state.allowMobileData
+                setOnCheckedChangeListener { _, allowed ->
+                    manager.setTransportSettings(mapOf(ZeroTierManager.SETTING_ALLOW_MOBILE_DATA to allowed))
+                }
+            }
+        }
+        findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.zerotier_allow_metered_wifi).apply {
+            if (isChecked != state.allowMeteredWifi) {
+                setOnCheckedChangeListener(null)
+                isChecked = state.allowMeteredWifi
+                setOnCheckedChangeListener { _, allowed ->
+                    manager.setTransportSettings(mapOf(ZeroTierManager.SETTING_ALLOW_METERED_WIFI to allowed))
+                }
+            }
+        }
+        findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.zerotier_allow_secondary_port).apply {
+            if (isChecked != state.allowSecondaryPort) {
+                setOnCheckedChangeListener(null)
+                isChecked = state.allowSecondaryPort
+                setOnCheckedChangeListener { _, allowed ->
+                    manager.setTransportSettings(mapOf(ZeroTierManager.SETTING_ALLOW_SECONDARY_PORT to allowed))
+                }
+            }
+        }
         status.text = getString(if (state.online) R.string.zerotier_node_online else R.string.zerotier_node_offline)
         hostId.text = getString(R.string.zerotier_host_id, state.hostId.ifBlank { "—" })
         statusDetails.text = listOfNotNull(
