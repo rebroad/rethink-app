@@ -64,6 +64,8 @@ data class ZeroTierControlPeer(
 
 data class ZeroTierControlMoon(val id: String, val waiting: Boolean = true, val json: String = "")
 
+data class ZeroTierControlMulticastSubscription(val mac: String, val adi: Long)
+
 /** Snapshot fields needed by upstream zerotier-cli's status and network endpoints. */
 data class ZeroTierControlNetwork(
     val networkId: String,
@@ -88,7 +90,8 @@ data class ZeroTierControlNetwork(
     val dnsServers: List<String> = emptyList(),
     val ssoEnabled: Boolean = false,
     val authenticationURL: String = "",
-    val authenticationExpiryTime: Long = 0
+    val authenticationExpiryTime: Long = 0,
+    val multicastSubscriptions: List<ZeroTierControlMulticastSubscription> = emptyList()
 )
 
 data class ZeroTierControlSnapshot(
@@ -434,6 +437,9 @@ class ZeroTierControlServer(
             "{\"target\":${quote(it.target)},\"via\":${it.via?.let(::quote) ?: "null"},\"flags\":${it.flags},\"metric\":${it.metric}}"
         }
         val dnsServers = network.dnsServers.joinToString(prefix = "[", postfix = "]", transform = ::quote)
+        val multicastSubscriptions = network.multicastSubscriptions.joinToString(prefix = "[", postfix = "]") {
+            "{\"mac\":${quote(it.mac)},\"adi\":${it.adi}}"
+        }
         val sso = if (network.ssoEnabled) {
             ",\"authenticationURL\":${quote(network.authenticationURL)}," +
                 "\"authenticationExpiryTime\":${network.authenticationExpiryTime},\"ssoEnabled\":true"
@@ -449,7 +455,7 @@ class ZeroTierControlServer(
             "\"allowManaged\":${network.allowManaged},\"allowGlobal\":${network.allowGlobal}," +
             "\"allowDefault\":${network.allowDefault},\"allowDNS\":${network.allowDNS}," +
             "\"assignedAddresses\":$addresses,\"routes\":$routes," +
-            "\"multicastSubscriptions\":[],\"dns\":{\"domain\":${quote(network.dnsDomain)},\"servers\":$dnsServers}" +
+            "\"multicastSubscriptions\":$multicastSubscriptions,\"dns\":{\"domain\":${quote(network.dnsDomain)},\"servers\":$dnsServers}" +
             "$sso}"
     }
 

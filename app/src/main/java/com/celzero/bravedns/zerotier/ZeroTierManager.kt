@@ -399,6 +399,7 @@ class ZeroTierManager(
             peers = current.controlPeers,
             moons = current.controlMoons,
             networks = current.networks.filter { it.enabled }.map { network ->
+                val networkId = parseNetworkId(network.networkId)
                 ZeroTierControlNetwork(
                     networkId = network.networkId,
                     mac = network.mac,
@@ -416,7 +417,16 @@ class ZeroTierManager(
                     dnsServers = network.dnsServers,
                     ssoEnabled = network.ssoEnabled,
                     authenticationURL = network.authenticationURL,
-                    authenticationExpiryTime = network.authenticationExpiryTime
+                    authenticationExpiryTime = network.authenticationExpiryTime,
+                    multicastSubscriptions = networkId?.let { id ->
+                        synchronized(activeMulticast) {
+                            activeMulticast[id].orEmpty().map { subscription ->
+                                ZeroTierControlMulticastSubscription(
+                                    AndroidZeroTierPacketAdapter.macAddress(subscription.mac), subscription.adi
+                                )
+                            }
+                        }
+                    }.orEmpty()
                 )
             }
         )
@@ -626,10 +636,10 @@ class ZeroTierManager(
     private fun applyMulticastChanges(current: Node) {
         val changes = synchronized(pendingMulticast) { pendingMulticast.toMap() }
         changes.forEach { (networkId, desired) ->
-            val active = activeMulticast[networkId].orEmpty()
+            val active = synchronized(activeMulticast) { activeMulticast[networkId].orEmpty() }
             (active - desired).forEach { current.multicastUnsubscribe(networkId, it.mac, it.adi) }
             (desired - active).forEach { current.multicastSubscribe(networkId, it.mac, it.adi) }
-            activeMulticast[networkId] = desired
+            synchronized(activeMulticast) { activeMulticast[networkId] = desired }
         }
     }
 

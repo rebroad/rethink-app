@@ -27,7 +27,8 @@ class ZeroTierControlServerTest {
             dnsServers = listOf("10.0.0.1"),
             ssoEnabled = true,
             authenticationURL = "https://login.example.test/auth",
-            authenticationExpiryTime = 1760000000000L
+            authenticationExpiryTime = 1760000000000L,
+            multicastSubscriptions = listOf(ZeroTierControlMulticastSubscription("ff:ff:ff:ff:ff:ff", 42))
         )
         withServer(ZeroTierControlSnapshot("abcdef1234", true, "1.16.1", networks = listOf(network))) { server ->
             val status = request(server.localPort, "GET", "/status")
@@ -50,6 +51,7 @@ class ZeroTierControlServerTest {
             assertTrue(detail.second.contains("\"ssoEnabled\":true"))
             assertTrue(detail.second.contains("\"authenticationURL\":\"https://login.example.test/auth\""))
             assertTrue(detail.second.contains("\"authenticationExpiryTime\":1760000000000"))
+            assertTrue(detail.second.contains("\"multicastSubscriptions\":[{\"mac\":\"ff:ff:ff:ff:ff:ff\",\"adi\":42}]"))
         }
     }
 
