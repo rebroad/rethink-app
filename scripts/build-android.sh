@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+TMPDIR=$(realpath -m "${TMPDIR:-/var/tmp/rethink-app-build-tmp}")
+mkdir -p "$TMPDIR"
+export TMPDIR
+
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 if [[ "$ROOT" == /mnt/kingston/@home/* ]] && command -v cpto >/dev/null 2>&1; then
   SOURCE_REL=${ROOT#/mnt/kingston/@home/}
   BUILD_ROOT=${BUILD_ROOT:-/mnt/kingston/builds/${SOURCE_REL}.build}
-  cpto --lngit "$ROOT" "$BUILD_ROOT"
+  cpto "$ROOT" "$BUILD_ROOT"
   cd "$BUILD_ROOT"
   exec "$BUILD_ROOT/scripts/build-android.sh" "$@"
 fi
