@@ -113,6 +113,23 @@ class ZeroTierManagerTest {
         assertEquals(1760000000000L, network.authenticationExpiryTime)
     }
 
+    @Test fun `network CLI state preserves SDK device and controller fields`() {
+        val id = ZeroTierManager.parseNetworkId(networkId)!!
+        val config = VirtualNetworkConfig(
+            id, 0xaabbccddeeffL, "test network", VirtualNetworkStatus.NETWORK_STATUS_OK,
+            VirtualNetworkType.NETWORK_TYPE_PRIVATE, 2800, true, true, false, -10, 42L,
+            emptyArray(), emptyArray(), null
+        )
+
+        val network = zeroTierNetworkStates(listOf(id), listOf(config)).single()
+
+        assertTrue(network.dhcp)
+        assertTrue(network.bridge)
+        assertEquals(false, network.broadcastEnabled)
+        assertEquals(-10, network.portError)
+        assertEquals(42L, network.netconfRevision)
+    }
+
     @Test fun `packet adapter clears unauthorized configuration and installs approved routes`() {
         val id = ZeroTierManager.parseNetworkId(networkId)!!
         var configuredRoutes = ""

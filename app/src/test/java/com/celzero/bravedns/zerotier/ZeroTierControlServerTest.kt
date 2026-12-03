@@ -22,6 +22,12 @@ class ZeroTierControlServerTest {
             mac = "aa:bb:cc:dd:ee:ff",
             name = "office \"lan\"",
             status = "OK",
+            dhcp = true,
+            bridge = true,
+            broadcastEnabled = false,
+            portError = -10,
+            netconfRevision = 42,
+            portDeviceName = "zt0",
             assignedAddresses = listOf("10.0.0.5/24"),
             routes = listOf(ZeroTierControlRoute("10.0.0.0/24", "10.0.0.1")),
             dnsServers = listOf("10.0.0.1"),
@@ -48,6 +54,12 @@ class ZeroTierControlServerTest {
             val detail = request(server.localPort, "GET", "/network/$networkId")
             assertEquals(200, detail.first)
             assertTrue(detail.second.contains("\"mac\":\"aa:bb:cc:dd:ee:ff\""))
+            assertTrue(detail.second.contains("\"dhcp\":true"))
+            assertTrue(detail.second.contains("\"bridge\":true"))
+            assertTrue(detail.second.contains("\"broadcastEnabled\":false"))
+            assertTrue(detail.second.contains("\"portError\":-10"))
+            assertTrue(detail.second.contains("\"netconfRevision\":42"))
+            assertTrue(detail.second.contains("\"portDeviceName\":\"zt0\""))
             assertTrue(detail.second.contains("\"ssoEnabled\":true"))
             assertTrue(detail.second.contains("\"authenticationURL\":\"https://login.example.test/auth\""))
             assertTrue(detail.second.contains("\"authenticationExpiryTime\":1760000000000"))
