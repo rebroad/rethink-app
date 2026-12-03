@@ -75,18 +75,21 @@
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/zerotier_allow_mobile_data"
+            style="@style/CustomWidget.Material3.CompoundButton.MaterialSwitch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/zerotier_allow_mobile_data" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/zerotier_allow_metered_wifi"
+            style="@style/CustomWidget.Material3.CompoundButton.MaterialSwitch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/zerotier_allow_metered_wifi" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/zerotier_allow_secondary_port"
+            style="@style/CustomWidget.Material3.CompoundButton.MaterialSwitch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/zerotier_allow_secondary_port" />
