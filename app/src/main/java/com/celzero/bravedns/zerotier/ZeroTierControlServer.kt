@@ -299,6 +299,15 @@ class ZeroTierControlServer(
             return
         }
 
+        val peerMatch = PEER_PATH.matchEntire(path)
+        if (peerMatch != null) {
+            if (method != "GET") return methodNotAllowed(socket, "GET")
+            val peerId = peerMatch.groupValues[1]
+            val peer = snapshot().peers.firstOrNull { it.address.equals(peerId, ignoreCase = true) }
+            respond(socket, 200, "OK", peer?.let(::peerJson) ?: "{}")
+            return
+        }
+
         if (path == "/moon") {
             if (method != "GET") return methodNotAllowed(socket, "GET")
             respond(socket, 200, "OK", snapshot().moons.joinToString(prefix = "[", postfix = "]", transform = ::moonJson))
@@ -619,6 +628,7 @@ class ZeroTierControlServer(
         private const val MAX_BODY_BYTES = 16384
         private val NETWORK_ID = Regex("[0-9a-fA-F]{16}")
         private val NETWORK_PATH = Regex("/network/([0-9a-fA-F]{16})")
+        private val PEER_PATH = Regex("/peer/([0-9a-fA-F]{10})")
         private val MOON_ID = Regex("[0-9a-fA-F]{10}")
         private val BOND_SHOW_PATH = Regex("/bond/show/([0-9a-fA-F]{10})")
         private val BOND_ROTATE_PATH = Regex("/bond/rotate/([0-9a-fA-F]{10})")

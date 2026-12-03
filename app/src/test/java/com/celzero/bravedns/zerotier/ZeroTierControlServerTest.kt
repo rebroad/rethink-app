@@ -208,6 +208,13 @@ class ZeroTierControlServerTest {
             assertTrue(peers.second.contains("\"ifname\":\"wlan0\""))
             assertTrue(peers.second.contains("\"givenLinkSpeed\":1000"))
 
+            val peerDetail = request(server.localPort, "GET", "/peer/0123456789")
+            assertEquals(200, peerDetail.first)
+            assertTrue(peerDetail.second.contains("\"address\":\"0123456789\""))
+            assertTrue(peerDetail.second.contains("\"role\":\"PLANET\""))
+            assertEquals("{}", request(server.localPort, "GET", "/peer/0000000000").second)
+            assertEquals(404, request(server.localPort, "GET", "/peer/invalid").first)
+
             val moons = request(server.localPort, "GET", "/moon")
             assertEquals(200, moons.first)
             assertTrue(moons.second.contains("\"id\":\"0123456789abcdef\""))
