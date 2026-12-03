@@ -98,6 +98,21 @@ class ZeroTierManagerTest {
         assertEquals(emptyList<String>(), state.routes)
     }
 
+    @Test fun `network SSO metadata is preserved for CLI responses`() {
+        val id = ZeroTierManager.parseNetworkId(networkId)!!
+        val config = VirtualNetworkConfig(
+            id, 0xaabbccddeeffL, "test network", VirtualNetworkStatus.NETWORK_STATUS_OK,
+            VirtualNetworkType.NETWORK_TYPE_PRIVATE, 2800, false, false, true, 0, 1L,
+            emptyArray(), emptyArray(), null, true, "https://login.example.test/auth", 1760000000000L
+        )
+
+        val network = zeroTierNetworkStates(listOf(id), listOf(config)).single()
+
+        assertTrue(network.ssoEnabled)
+        assertEquals("https://login.example.test/auth", network.authenticationURL)
+        assertEquals(1760000000000L, network.authenticationExpiryTime)
+    }
+
     @Test fun `packet adapter clears unauthorized configuration and installs approved routes`() {
         val id = ZeroTierManager.parseNetworkId(networkId)!!
         var configuredRoutes = ""

@@ -91,7 +91,10 @@ data class ZeroTierNetworkState(
     val managedAddresses: List<String>? = null,
     val routedDestinations: List<String>? = null,
     val dnsDomain: String = "",
-    val dnsServers: List<String> = emptyList()
+    val dnsServers: List<String> = emptyList(),
+    val ssoEnabled: Boolean = false,
+    val authenticationURL: String = "",
+    val authenticationExpiryTime: Long = 0
 )
 
 data class ZeroTierNetworkSettings(
@@ -138,7 +141,10 @@ internal fun zeroTierNetworkStates(
                 "$via@${route.metric}"
             },
             dnsDomain = usableConfig?.dns?.domain.orEmpty(),
-            dnsServers = usableConfig?.dns?.servers.orEmpty().mapNotNull { it.address?.hostAddress }
+            dnsServers = usableConfig?.dns?.servers.orEmpty().mapNotNull { it.address?.hostAddress },
+            ssoEnabled = config?.isSsoEnabled ?: false,
+            authenticationURL = config?.authenticationURL.orEmpty(),
+            authenticationExpiryTime = config?.authenticationExpiryTime ?: 0
         )
     }
 }
@@ -407,7 +413,10 @@ class ZeroTierManager(
                     assignedAddresses = network.assignedAddresses,
                     routes = network.routes.map { parseControlRoute(it) },
                     dnsDomain = network.dnsDomain,
-                    dnsServers = network.dnsServers
+                    dnsServers = network.dnsServers,
+                    ssoEnabled = network.ssoEnabled,
+                    authenticationURL = network.authenticationURL,
+                    authenticationExpiryTime = network.authenticationExpiryTime
                 )
             }
         )

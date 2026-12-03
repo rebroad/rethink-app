@@ -24,7 +24,10 @@ class ZeroTierControlServerTest {
             status = "OK",
             assignedAddresses = listOf("10.0.0.5/24"),
             routes = listOf(ZeroTierControlRoute("10.0.0.0/24", "10.0.0.1")),
-            dnsServers = listOf("10.0.0.1")
+            dnsServers = listOf("10.0.0.1"),
+            ssoEnabled = true,
+            authenticationURL = "https://login.example.test/auth",
+            authenticationExpiryTime = 1760000000000L
         )
         withServer(ZeroTierControlSnapshot("abcdef1234", true, "1.16.1", networks = listOf(network))) { server ->
             val status = request(server.localPort, "GET", "/status")
@@ -44,6 +47,9 @@ class ZeroTierControlServerTest {
             val detail = request(server.localPort, "GET", "/network/$networkId")
             assertEquals(200, detail.first)
             assertTrue(detail.second.contains("\"mac\":\"aa:bb:cc:dd:ee:ff\""))
+            assertTrue(detail.second.contains("\"ssoEnabled\":true"))
+            assertTrue(detail.second.contains("\"authenticationURL\":\"https://login.example.test/auth\""))
+            assertTrue(detail.second.contains("\"authenticationExpiryTime\":1760000000000"))
         }
     }
 

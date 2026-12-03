@@ -85,7 +85,10 @@ data class ZeroTierControlNetwork(
     val assignedAddresses: List<String> = emptyList(),
     val routes: List<ZeroTierControlRoute> = emptyList(),
     val dnsDomain: String = "",
-    val dnsServers: List<String> = emptyList()
+    val dnsServers: List<String> = emptyList(),
+    val ssoEnabled: Boolean = false,
+    val authenticationURL: String = "",
+    val authenticationExpiryTime: Long = 0
 )
 
 data class ZeroTierControlSnapshot(
@@ -431,6 +434,12 @@ class ZeroTierControlServer(
             "{\"target\":${quote(it.target)},\"via\":${it.via?.let(::quote) ?: "null"},\"flags\":${it.flags},\"metric\":${it.metric}}"
         }
         val dnsServers = network.dnsServers.joinToString(prefix = "[", postfix = "]", transform = ::quote)
+        val sso = if (network.ssoEnabled) {
+            ",\"authenticationURL\":${quote(network.authenticationURL)}," +
+                "\"authenticationExpiryTime\":${network.authenticationExpiryTime},\"ssoEnabled\":true"
+        } else {
+            ""
+        }
         return "{" +
             "\"id\":${quote(id)},\"nwid\":${quote(id)},\"mac\":${quote(network.mac)}," +
             "\"name\":${quote(network.name)},\"status\":${quote(status)},\"type\":${quote(type)}," +
@@ -440,7 +449,8 @@ class ZeroTierControlServer(
             "\"allowManaged\":${network.allowManaged},\"allowGlobal\":${network.allowGlobal}," +
             "\"allowDefault\":${network.allowDefault},\"allowDNS\":${network.allowDNS}," +
             "\"assignedAddresses\":$addresses,\"routes\":$routes," +
-            "\"multicastSubscriptions\":[],\"dns\":{\"domain\":${quote(network.dnsDomain)},\"servers\":$dnsServers}}"
+            "\"multicastSubscriptions\":[],\"dns\":{\"domain\":${quote(network.dnsDomain)},\"servers\":$dnsServers}" +
+            "$sso}"
     }
 
     private fun peerJson(peer: ZeroTierControlPeer): String {
