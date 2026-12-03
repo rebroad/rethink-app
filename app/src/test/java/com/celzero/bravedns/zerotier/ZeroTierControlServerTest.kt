@@ -198,6 +198,41 @@ class ZeroTierControlServerTest {
     }
 
     @Test
+    fun bondCommandsReachSdkOperationsAndReturnCliStatuses() {
+        val calls = CopyOnWriteArrayList<String>()
+        withServer(
+            ZeroTierControlSnapshot("abcdef1234", true, "1.16.1"),
+            bondPeerJson = { peer -> calls.add("show:$peer"); "{\"address\":\"$peer\",\"isBonded\":true}" },
+            rotateBond = { peer -> calls.add("rotate:$peer"); true },
+            setBondMtu = { mtu, iface, address -> calls.add("mtu:$mtu:$iface:$address"); true }
+        ) { server ->
+            val show = request(server.localPort, "GET", "/bond/show/ABCDEF1234")
+            assertEquals(200, show.first)
+            assertTrue(show.second.contains("\"isBonded\":true"))
+
+            val rotate = request(server.localPort, "POST", "/bond/rotate/ABCDEF1234", body = "{}")
+            assertEquals(200, rotate.first)
+
+            val mtu = request(server.localPort, "POST", "/bond/setmtu/1400/wlan0/192.0.2.1", body = "{}")
+            assertEquals(200, mtu.first)
+            assertEquals(
+                listOf("show:abcdef1234", "rotate:abcdef1234", "mtu:1400:wlan0:192.0.2.1"),
+                calls.toList()
+            )
+        }
+    }
+
+    @Test
+    fun bondCommandsReportUnavailableOrInvalidOperations() {
+        withServer(ZeroTierControlSnapshot("abcdef1234", true, "1.16.1")) { server ->
+            assertEquals(501, request(server.localPort, "GET", "/bond/show/0123456789").first)
+            assertEquals(501, request(server.localPort, "POST", "/bond/rotate/0123456789", body = "{}").first)
+            assertEquals(400, request(server.localPort, "POST", "/bond/setmtu/67/wlan0/192.0.2.1", body = "{}").first)
+            assertEquals(404, request(server.localPort, "GET", "/bond/show/not-a-peer").first)
+        }
+    }
+
+    @Test
     fun unsupportedNetworkSettingsDoNotReportSuccess() {
         withServer(ZeroTierControlSnapshot("abcdef1234", true, "1.16.1")) { server ->
             val response = request(
@@ -255,10 +290,14 @@ class ZeroTierControlServerTest {
         deorbit: (String) -> Unit = {},
         lookupOverlay: ((String, String) -> String)? = null,
         stats: (() -> String?)? = null,
+        bondPeerJson: ((String) -> String?)? = null,
+        rotateBond: ((String) -> Boolean)? = null,
+        setBondMtu: ((Int, String, String) -> Boolean)? = null,
         test: (ZeroTierControlServer) -> Unit
     ) {
         val server = ZeroTierControlServer(
-            token, { state }, join, leave, requestedPort, setNetworkSettings, orbit, deorbit, lookupOverlay, stats
+            token, { state }, join, leave, requestedPort, setNetworkSettings, orbit, deorbit, lookupOverlay, stats,
+            bondPeerJson, rotateBond, setBondMtu
         )
         try {
             server.start()

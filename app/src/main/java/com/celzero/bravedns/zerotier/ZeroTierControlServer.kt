@@ -115,7 +115,10 @@ class ZeroTierControlServer(
     private val orbit: (String, String) -> Unit = { _, _ -> },
     private val deorbit: (String) -> Unit = {},
     private val lookupOverlay: ((String, String) -> String)? = null,
-    private val stats: (() -> String?)? = null
+    private val stats: (() -> String?)? = null,
+    private val bondPeerJson: ((String) -> String?)? = null,
+    private val rotateBond: ((String) -> Boolean)? = null,
+    private val setBondMtu: ((Int, String, String) -> Boolean)? = null
 ) : AutoCloseable {
     private val expectedToken = token.toByteArray(StandardCharsets.UTF_8)
     private val requestedPort = port
@@ -348,8 +351,41 @@ class ZeroTierControlServer(
             return
         }
 
-        if (path.startsWith("/bond/")) {
-            respond(socket, 501, "Not Implemented", "{\"error\":\"bond control is not exposed by the Android ZeroTier SDK\"}")
+        val bondShow = BOND_SHOW_PATH.matchEntire(path)
+        if (bondShow != null) {
+            if (method != "GET") return methodNotAllowed(socket, "GET")
+            val readBond = bondPeerJson
+                ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"bond inspection is unavailable\"}")
+            val peer = readBond(bondShow.groupValues[1].lowercase(Locale.ROOT))
+            if (peer == null) respond(socket, 400, "Bad Request", "{}")
+            else respond(socket, 200, "OK", peer)
+            return
+        }
+
+        val bondRotate = BOND_ROTATE_PATH.matchEntire(path)
+        if (bondRotate != null) {
+            if (method !in setOf("POST", "PUT")) return methodNotAllowed(socket, "POST, PUT")
+            val rotate = rotateBond
+                ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"bond rotation is unavailable\"}")
+            val success = rotate(bondRotate.groupValues[1].lowercase(Locale.ROOT))
+            respond(socket, if (success) 200 else 400, if (success) "OK" else "Bad Request", "{}")
+            return
+        }
+
+        val bondMtu = BOND_MTU_PATH.matchEntire(path)
+        if (bondMtu != null) {
+            if (method !in setOf("POST", "PUT")) return methodNotAllowed(socket, "POST, PUT")
+            val mtu = bondMtu.groupValues[1].toInt()
+            if (mtu !in 68..65535) return respond(socket, 400, "Bad Request", "Specified MTU is not reasonable")
+            val updateMtu = setBondMtu
+                ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"bond MTU control is unavailable\"}")
+            val success = updateMtu(mtu, bondMtu.groupValues[2], bondMtu.groupValues[3])
+            respond(
+                socket,
+                if (success) 200 else 400,
+                if (success) "OK" else "Bad Request",
+                if (success) "{}" else "Unable to find specified link"
+            )
             return
         }
 
@@ -530,6 +566,9 @@ class ZeroTierControlServer(
         private val NETWORK_ID = Regex("[0-9a-fA-F]{16}")
         private val NETWORK_PATH = Regex("/network/([0-9a-fA-F]{16})")
         private val MOON_ID = Regex("[0-9a-fA-F]{10}")
+        private val BOND_SHOW_PATH = Regex("/bond/show/([0-9a-fA-F]{10})")
+        private val BOND_ROTATE_PATH = Regex("/bond/rotate/([0-9a-fA-F]{10})")
+        private val BOND_MTU_PATH = Regex("/bond/setmtu/([0-9]{1,6})/([a-zA-Z0-9_]{1,16})/([0-9a-fA-F.:]{1,39})")
         private val STATUS = Regex("[A-Z_]{1,48}")
         private val TYPE = Regex("[A-Z_]{1,24}")
     }

@@ -205,6 +205,15 @@ class ZeroTierManager(
                         node?.overlayLookupJson(type, value) ?: "{\"results\":[]}"
                     }
                 }
+            },
+            bondPeerJson = { peerAddress ->
+                runBlocking { mutex.withLock { node?.bondPeerJson(peerAddress) } }
+            },
+            rotateBond = { peerAddress ->
+                runBlocking { mutex.withLock { node?.rotateBond(peerAddress) == true } }
+            },
+            setBondMtu = { mtu, interfaceName, address ->
+                runBlocking { mutex.withLock { node?.setBondMtu(mtu, interfaceName, address) == true } }
             }
         )
     }
