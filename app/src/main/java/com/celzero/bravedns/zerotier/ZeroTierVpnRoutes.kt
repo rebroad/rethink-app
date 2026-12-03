@@ -28,7 +28,7 @@ internal fun zeroTierVpnAddresses(networks: Iterable<ZeroTierNetworkState>): Lis
         if (!network.enabled || !network.configurationStatus.equals("OK", ignoreCase = true)) {
             return@flatMap emptyList()
         }
-        network.assignedAddresses.mapNotNull { encoded ->
+        (network.managedAddresses ?: network.assignedAddresses).mapNotNull { encoded ->
             try {
                 val cidr = encoded.substringBeforeLast('@')
                 val addressText = cidr.substringBefore('/')
@@ -53,7 +53,7 @@ internal fun zeroTierVpnRoutes(networks: Iterable<ZeroTierNetworkState>): List<Z
         if (!network.enabled || !network.configurationStatus.equals("OK", ignoreCase = true)) {
             return@flatMap emptyList()
         }
-        (network.routes + network.assignedAddresses).mapNotNull { encoded ->
+        (network.routedDestinations ?: (network.routes + network.assignedAddresses)).mapNotNull { encoded ->
             try {
                 val metric = encoded.substringAfterLast('@', "0").toIntOrNull() ?: 0
                 val route = encoded.substringBeforeLast('@')

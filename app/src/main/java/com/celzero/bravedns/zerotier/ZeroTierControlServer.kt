@@ -81,7 +81,7 @@ data class ZeroTierControlNetwork(
     val allowManaged: Boolean = true,
     val allowGlobal: Boolean = false,
     val allowDefault: Boolean = false,
-    val allowDNS: Boolean = true,
+    val allowDNS: Boolean = false,
     val assignedAddresses: List<String> = emptyList(),
     val routes: List<ZeroTierControlRoute> = emptyList(),
     val dnsDomain: String = "",

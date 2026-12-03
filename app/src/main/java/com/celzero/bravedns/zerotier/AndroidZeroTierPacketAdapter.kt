@@ -18,6 +18,7 @@ import java.util.concurrent.ConcurrentHashMap
 class AndroidZeroTierPacketAdapter : ZeroTierPacketAdapter {
     private val transport = ZeroTierUdpTransport()
     private val configs = ConcurrentHashMap<Long, VirtualNetworkConfig>()
+    private val routeFilters = ConcurrentHashMap<Long, (String) -> Boolean>()
     private val downNetworks = ConcurrentHashMap.newKeySet<Long>()
     @Volatile private var tunnel: ZeroTierTunnelApi? = null
     @Volatile private var frameReceiver: ((String, ByteArray) -> Unit)? = null
@@ -54,6 +55,11 @@ class AndroidZeroTierPacketAdapter : ZeroTierPacketAdapter {
 
     override fun localPort(): Int = transport.localPort
 
+    override fun setNetworkRouteFilter(networkId: Long, allowed: ((String) -> Boolean)?) {
+        if (allowed == null) routeFilters.remove(networkId) else routeFilters[networkId] = allowed
+        configure(networkId, configs[networkId])
+    }
+
     override fun receiveVirtualFrame(
         networkId: Long,
         sourceMac: Long,
@@ -79,6 +85,7 @@ class AndroidZeroTierPacketAdapter : ZeroTierPacketAdapter {
             when (operation) {
                 VirtualNetworkConfigOperation.VIRTUAL_NETWORK_CONFIG_OPERATION_DESTROY -> {
                     configs.remove(networkId)
+                    routeFilters.remove(networkId)
                     downNetworks.remove(networkId)
                     tunnel?.clearZeroTier(id)
                     0
@@ -112,11 +119,12 @@ class AndroidZeroTierPacketAdapter : ZeroTierPacketAdapter {
             currentTunnel.clearZeroTier(id)
             return
         }
-        val addresses = currentConfig.assignedAddresses.orEmpty().joinToString(",") {
-            ZeroTierManager.socketCidr(it)
-        }
+        val addresses = currentConfig.assignedAddresses.orEmpty().map(ZeroTierManager::socketCidr)
+            .filter { routeFilters[networkId]?.invoke(it) != false }
+            .joinToString(",")
         val routes = currentConfig.routes.orEmpty().mapNotNull { route ->
             val target = route.target?.let { ZeroTierManager.socketCidr(it) } ?: return@mapNotNull null
+            if (routeFilters[networkId]?.invoke(target) == false) return@mapNotNull null
             val gateway = route.via?.address?.hostAddress
             val spec = if (gateway.isNullOrBlank()) target else "$target=$gateway"
             "$spec@${route.metric}"

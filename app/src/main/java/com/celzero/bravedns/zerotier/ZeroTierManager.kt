@@ -6,8 +6,8 @@ package com.celzero.bravedns.zerotier
 
 import android.content.Context
 import android.net.Network
-import org.json.JSONArray
 import android.util.Base64
+import org.json.JSONArray
 import com.zerotier.sdk.DataStoreGetListener
 import com.zerotier.sdk.DataStorePutListener
 import com.zerotier.sdk.EventListener
@@ -54,6 +54,7 @@ interface ZeroTierPacketAdapter {
     fun setWirePacketReceiver(receiver: ZeroTierWirePacketReceiver) = Unit
     fun sendWirePacket(localSocket: Long, remote: InetSocketAddress, packet: ByteArray): Int
     fun localPort(): Int = 0
+    fun setNetworkRouteFilter(networkId: Long, allowed: ((String) -> Boolean)?) = Unit
     fun receiveVirtualFrame(networkId: Long, sourceMac: Long, destinationMac: Long,
                             etherType: Long, vlanId: Long, payload: ByteArray): Int
     fun onNetworkConfiguration(networkId: Long, operation: VirtualNetworkConfigOperation,
@@ -85,7 +86,19 @@ data class ZeroTierNetworkState(
     val mtu: Int = 0,
     val assignedAddresses: List<String> = emptyList(),
     val routes: List<String> = emptyList(),
-    val enabled: Boolean = true
+    val enabled: Boolean = true,
+    val settings: ZeroTierNetworkSettings = ZeroTierNetworkSettings(),
+    val managedAddresses: List<String>? = null,
+    val routedDestinations: List<String>? = null,
+    val dnsDomain: String = "",
+    val dnsServers: List<String> = emptyList()
+)
+
+data class ZeroTierNetworkSettings(
+    val allowManaged: Boolean = true,
+    val allowGlobal: Boolean = false,
+    val allowDefault: Boolean = false,
+    val allowDNS: Boolean = false
 )
 
 data class ZeroTierState(
@@ -123,7 +136,9 @@ internal fun zeroTierNetworkStates(
                 val gateway = route.via?.address?.hostAddress
                 val via = if (gateway.isNullOrBlank()) target else "$target=$gateway"
                 "$via@${route.metric}"
-            }
+            },
+            dnsDomain = usableConfig?.dns?.domain.orEmpty(),
+            dnsServers = usableConfig?.dns?.servers.orEmpty().mapNotNull { it.address?.hostAddress }
         )
     }
 }
@@ -176,6 +191,9 @@ class ZeroTierManager(
             leave = { networkId -> runBlocking { leave(networkId).getOrThrow() } },
             orbit = { worldId, seed -> runBlocking { orbitMoon(worldId, seed).getOrThrow() } },
             deorbit = { worldId -> runBlocking { deorbitMoon(worldId).getOrThrow() } },
+            setNetworkSettings = { networkId, settings ->
+                runBlocking { updateNetworkSettings(networkId, settings).getOrThrow() }
+            },
             stats = {
                 runBlocking {
                     mutex.withLock { node?.statsJson(packetAdapter.localPort()) }
@@ -242,6 +260,7 @@ class ZeroTierManager(
                     packetAdapter.receiveVirtualFrame(nwid, src, dest, etherType, vlan, data)
                 },
                 VirtualNetworkConfigListener { nwid, op, config ->
+                    applyNetworkRouteFilter(n, nwid, networkSettings(formatNetworkId(nwid)))
                     val callbackResult = packetAdapter.onNetworkConfiguration(nwid, op, config)
                     synchronized(pendingMulticast) {
                         pendingMulticast[nwid] = if (
@@ -267,7 +286,10 @@ class ZeroTierManager(
             packetAdapter.setVirtualFrameReceiver { networkId, frame ->
                 scope.launch { processVirtualEthernetFrame(networkId, frame) }
             }
-            joined.forEach { n.join(it) }
+            joined.forEach {
+                applyNetworkRouteFilter(n, it, networkSettings(formatNetworkId(it)))
+                n.join(it)
+            }
             val restoredMulticast = multicastSubscriptions(n.networkConfigs().orEmpty().asIterable())
             synchronized(pendingMulticast) {
                 restoredMulticast.forEach { (networkId, groups) ->
@@ -369,8 +391,14 @@ class ZeroTierManager(
                     status = network.configurationStatus.uppercase().replace(' ', '_'),
                     type = network.type.uppercase(),
                     mtu = network.mtu,
+                    allowManaged = network.settings.allowManaged,
+                    allowGlobal = network.settings.allowGlobal,
+                    allowDefault = network.settings.allowDefault,
+                    allowDNS = network.settings.allowDNS,
                     assignedAddresses = network.assignedAddresses,
-                    routes = network.routes.map { parseControlRoute(it) }
+                    routes = network.routes.map { parseControlRoute(it) },
+                    dnsDomain = network.dnsDomain,
+                    dnsServers = network.dnsServers
                 )
             }
         )
@@ -396,6 +424,69 @@ class ZeroTierManager(
         if (enabled) join(networkId) else removeMembership(networkId, remember = true)
 
     suspend fun leave(networkId: String): Result<Unit> = removeMembership(networkId, remember = false)
+
+    private suspend fun updateNetworkSettings(
+        networkId: String,
+        updates: Map<String, Boolean>
+    ): Result<Unit> {
+        val id = parseNetworkId(networkId)
+            ?: return Result.failure(IllegalArgumentException("Invalid network ID"))
+        start()
+        return mutex.withLock {
+            val current = node ?: return@withLock Result.failure(
+                IllegalStateException(mutableState.value.error ?: "ZeroTier is unavailable")
+            )
+            if (id !in joined) return@withLock Result.failure(
+                IllegalArgumentException("Network is not joined")
+            )
+            val canonicalId = formatNetworkId(id)
+            val oldSettings = networkSettings(canonicalId)
+            val newSettings = oldSettings.copy(
+                allowManaged = updates["allowManaged"] ?: oldSettings.allowManaged,
+                allowGlobal = updates["allowGlobal"] ?: oldSettings.allowGlobal,
+                allowDefault = updates["allowDefault"] ?: oldSettings.allowDefault,
+                allowDNS = updates["allowDNS"] ?: oldSettings.allowDNS
+            )
+            val editor = preferences.edit()
+            for ((setting, value) in newSettings.asMap()) {
+                editor.putBoolean(networkSettingKey(canonicalId, setting), value)
+            }
+            if (!editor.commit()) return@withLock Result.failure(
+                IllegalStateException("Unable to persist ZeroTier network settings")
+            )
+            applyNetworkRouteFilter(current, id, newSettings)
+            refreshSnapshot(current)
+            Result.success(Unit)
+        }
+    }
+
+    private fun networkSettings(networkId: String): ZeroTierNetworkSettings = ZeroTierNetworkSettings(
+        allowManaged = preferences.getBoolean(networkSettingKey(networkId, "allowManaged"), true),
+        allowGlobal = preferences.getBoolean(networkSettingKey(networkId, "allowGlobal"), false),
+        allowDefault = preferences.getBoolean(networkSettingKey(networkId, "allowDefault"), false),
+        allowDNS = preferences.getBoolean(networkSettingKey(networkId, "allowDNS"), false)
+    )
+
+    private fun applyNetworkRouteFilter(current: Node, networkId: Long, settings: ZeroTierNetworkSettings) {
+        packetAdapter.setNetworkRouteFilter(networkId) { target ->
+            current.isManagedAddressAllowed(
+                target,
+                settings.allowManaged,
+                settings.allowGlobal,
+                settings.allowDefault
+            )
+        }
+    }
+
+    private fun ZeroTierNetworkSettings.asMap(): Map<String, Boolean> = mapOf(
+        "allowManaged" to allowManaged,
+        "allowGlobal" to allowGlobal,
+        "allowDefault" to allowDefault,
+        "allowDNS" to allowDNS
+    )
+
+    private fun networkSettingKey(networkId: String, setting: String) =
+        KEY_NETWORK_SETTING_PREFIX + networkId + "_" + setting
 
     suspend fun orbitMoon(worldId: String, seed: String): Result<Unit> {
         val world = parseHexValue(worldId)
@@ -528,13 +619,36 @@ class ZeroTierManager(
         try {
             val status: NodeStatus = current.status()
             val activeNetworks = zeroTierNetworkStates(joined, current.networkConfigs().orEmpty().asIterable()).map { network ->
+                val settings = networkSettings(network.networkId)
+                val managedAddresses = network.assignedAddresses.filter { address ->
+                    current.isManagedAddressAllowed(
+                        address.substringBeforeLast('@'),
+                        settings.allowManaged,
+                        settings.allowGlobal,
+                        settings.allowDefault
+                    )
+                }
+                val routedDestinations = (network.routes + network.assignedAddresses).filter { encoded ->
+                    val target = encoded.substringBeforeLast('@').substringBefore('=')
+                    current.isManagedAddressAllowed(
+                        target,
+                        settings.allowManaged,
+                        settings.allowGlobal,
+                        settings.allowDefault
+                    )
+                }
                 val key = KEY_NETWORK_NAME_PREFIX + network.networkId
                 val savedName = preferences.getString(key, "").orEmpty()
+                val configured = network.copy(
+                    settings = settings,
+                    managedAddresses = managedAddresses,
+                    routedDestinations = routedDestinations
+                )
                 if (network.name.isNotBlank()) {
                     if (network.name != savedName) preferences.edit().putString(key, network.name).apply()
-                    network
+                    configured
                 } else {
-                    network.copy(name = savedName)
+                    configured.copy(name = savedName)
                 }
             }
             val peers = current.peers().orEmpty().map { peer ->
@@ -610,6 +724,7 @@ class ZeroTierManager(
         private const val KEY_NETWORKS = "joined_network_ids"
         private const val KEY_DISABLED_NETWORKS = "disabled_network_ids"
         private const val KEY_NETWORK_NAME_PREFIX = "network_name_"
+        private const val KEY_NETWORK_SETTING_PREFIX = "network_setting_"
         private const val KEY_CONTROL_TOKEN = "cli_control_token"
         private const val CONTROL_VERSION = "1.16.2"
         fun parseNetworkId(value: String): Long? {

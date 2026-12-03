@@ -72,6 +72,24 @@ class ZeroTierVpnRoutesTest {
     }
 
     @Test
+    fun `managed route policy can suppress routes without removing assigned interface address`() {
+        val network = ZeroTierNetworkState(
+            networkId = "8056c2e21c000001",
+            configurationStatus = "OK",
+            assignedAddresses = listOf("192.168.192.7/24"),
+            routes = listOf("10.0.0.0/8@100"),
+            routedDestinations = emptyList()
+        )
+
+        assertEquals(listOf("192.168.192.7/24"), zeroTierVpnAddresses(listOf(network)).map { it.cidr })
+        assertEquals(emptyList<ZeroTierVpnRoute>(), zeroTierVpnRoutes(listOf(network)))
+        assertEquals(
+            emptyList<ZeroTierVpnAddress>(),
+            zeroTierVpnAddresses(listOf(network.copy(managedAddresses = emptyList())))
+        )
+    }
+
+    @Test
     fun `independent networks contribute routes and disabling one preserves the other`() {
         val first = ZeroTierNetworkState(
             networkId = "8056c2e21c000001",
