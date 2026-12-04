@@ -2017,6 +2017,8 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
                 isWifi = wifi,
                 isCellular = cellular,
                 isMetered = metered,
+                hasInternet = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET),
+                isValidated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
                 allowMobileData = policy.allowMobileData,
                 allowMeteredWifi = policy.allowMeteredWifi
             )
