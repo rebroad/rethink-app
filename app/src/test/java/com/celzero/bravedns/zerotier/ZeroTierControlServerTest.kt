@@ -96,7 +96,8 @@ class ZeroTierControlServerTest {
                 current = current.copy(
                     allowMobileData = updates["allowMobileData"] ?: current.allowMobileData,
                     allowMeteredWifi = updates["allowMeteredWifi"] ?: current.allowMeteredWifi,
-                    allowSecondaryPort = updates["allowSecondaryPort"] ?: current.allowSecondaryPort
+                    allowSecondaryPort = updates["allowSecondaryPort"] ?: current.allowSecondaryPort,
+                    mobileHotStandby = updates["mobileHotStandby"] ?: current.mobileHotStandby
                 )
             }
         )
@@ -107,17 +108,19 @@ class ZeroTierControlServerTest {
             assertTrue(initial.second.contains("\"allowMobileData\":true"))
             assertTrue(initial.second.contains("\"allowMeteredWifi\":true"))
             assertTrue(initial.second.contains("\"allowSecondaryPort\":true"))
+            assertTrue(initial.second.contains("\"mobileHotStandby\":false"))
 
             val changed = request(
                 server.localPort,
                 "POST",
                 "/config",
-                body = "{\"allowMobileData\":false,\"allowMeteredWifi\":false,\"allowSecondaryPort\":false}"
+                body = "{\"allowMobileData\":false,\"allowMeteredWifi\":false,\"allowSecondaryPort\":false,\"mobileHotStandby\":true}"
             )
             assertEquals(200, changed.first)
             assertTrue(changed.second.contains("\"allowMobileData\":false"))
             assertTrue(changed.second.contains("\"allowMeteredWifi\":false"))
             assertTrue(changed.second.contains("\"allowSecondaryPort\":false"))
+            assertTrue(changed.second.contains("\"mobileHotStandby\":true"))
             assertEquals(400, request(server.localPort, "POST", "/config", body = "{\"unknown\":true}").first)
         } finally {
             server.stop()

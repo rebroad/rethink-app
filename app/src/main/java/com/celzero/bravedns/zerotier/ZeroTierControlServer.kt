@@ -102,9 +102,11 @@ data class ZeroTierControlSnapshot(
     val clock: Long = System.currentTimeMillis(),
     val primaryPort: Int = 9993,
     val secondaryPort: Int = 0,
+    val tertiaryPort: Int = 0,
     val allowMobileData: Boolean = true,
     val allowMeteredWifi: Boolean = true,
     val allowSecondaryPort: Boolean = true,
+    val mobileHotStandby: Boolean = false,
     val networks: List<ZeroTierControlNetwork> = emptyList(),
     val peers: List<ZeroTierControlPeer> = emptyList(),
     val moons: List<ZeroTierControlMoon> = emptyList()
@@ -268,7 +270,7 @@ class ZeroTierControlServer(
             val state = snapshot()
             val versionParts = state.version.split('.').map { it.toIntOrNull() ?: 0 }
             val address = state.address.lowercase(Locale.ROOT).filter { it in '0'..'9' || it in 'a'..'f' }.takeLast(10).padStart(10, '0')
-            val settings = "{\"allowTcpFallbackRelay\":true,\"forceTcpRelay\":false,\"primaryPort\":${state.primaryPort.coerceIn(0, 65535)},\"allowSecondaryPort\":${state.allowSecondaryPort},\"secondaryPort\":${state.secondaryPort.coerceIn(0, 65535)},\"tertiaryPort\":0,\"allowMobileData\":${state.allowMobileData},\"allowMeteredWifi\":${state.allowMeteredWifi}}"
+            val settings = "{\"allowTcpFallbackRelay\":true,\"forceTcpRelay\":false,\"primaryPort\":${state.primaryPort.coerceIn(0, 65535)},\"allowSecondaryPort\":${state.allowSecondaryPort},\"secondaryPort\":${state.secondaryPort.coerceIn(0, 65535)},\"tertiaryPort\":${state.tertiaryPort.coerceIn(0, 65535)},\"allowMobileData\":${state.allowMobileData},\"allowMeteredWifi\":${state.allowMeteredWifi},\"mobileHotStandby\":${state.mobileHotStandby}}"
             val json = "{" +
                 "\"address\":${quote(address)}," +
                 "\"publicIdentity\":${quote(state.publicIdentity)}," +
@@ -530,7 +532,7 @@ class ZeroTierControlServer(
     }
 
     private fun transportSettingsJson(state: ZeroTierControlSnapshot): String =
-        "{\"allowMobileData\":${state.allowMobileData},\"allowMeteredWifi\":${state.allowMeteredWifi},\"allowSecondaryPort\":${state.allowSecondaryPort}}"
+        "{\"allowMobileData\":${state.allowMobileData},\"allowMeteredWifi\":${state.allowMeteredWifi},\"allowSecondaryPort\":${state.allowSecondaryPort},\"mobileHotStandby\":${state.mobileHotStandby}}"
 
     private fun parseBooleanSettings(body: String, allowed: Set<String>): Map<String, Boolean> {
         if (body.isBlank()) throw IllegalArgumentException("settings JSON is required")
@@ -633,7 +635,7 @@ class ZeroTierControlServer(
         private val BOND_SHOW_PATH = Regex("/bond/show/([0-9a-fA-F]{10})")
         private val BOND_ROTATE_PATH = Regex("/bond/rotate/([0-9a-fA-F]{10})")
         private val BOND_MTU_PATH = Regex("/bond/setmtu/([0-9]{1,6})/([a-zA-Z0-9_]{1,16})/([0-9a-fA-F.:]{1,39})")
-        private val TRANSPORT_SETTINGS = setOf("allowMobileData", "allowMeteredWifi", "allowSecondaryPort")
+        private val TRANSPORT_SETTINGS = setOf("allowMobileData", "allowMeteredWifi", "allowSecondaryPort", "mobileHotStandby")
         private val STATUS = Regex("[A-Z_]{1,48}")
         private val TYPE = Regex("[A-Z_]{1,24}")
     }

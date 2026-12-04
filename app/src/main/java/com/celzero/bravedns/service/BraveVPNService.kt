@@ -214,7 +214,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
     @Volatile
     private var vpnAdapter: GoVpnAdapter? = null
     @Volatile
-    private var zeroTierUnderlayNetwork: Network? = null
+    private var zeroTierUnderlayNetworks: List<Network> = emptyList()
     @Volatile
     private var zeroTierCandidateNetwork: Network? = null
     private val dnsQueryDispatcher by lazy { Daemons.ioDispatcher("onquery", DNSOpts(), vpnScope) }
@@ -779,7 +779,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
         }
         vpnScope.launch {
             zeroTierManager.state.map {
-                Triple(it.allowMobileData, it.allowMeteredWifi, it.allowSecondaryPort)
+                listOf(it.allowMobileData, it.allowMeteredWifi, it.allowSecondaryPort, it.mobileHotStandby)
             }
                 .distinctUntilChanged()
                 .collect { updateZeroTierUnderlay(zeroTierCandidateNetwork, force = true) }
@@ -2007,9 +2007,9 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
             network?.let(::add)
             addAll(cm.allNetworks)
         }.distinct()
-        val selectedNetwork = candidates.firstOrNull { candidate ->
-            val capabilities = cm.getNetworkCapabilities(candidate) ?: return@firstOrNull false
-            if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return@firstOrNull false
+        val eligibleNetworks = candidates.filter { candidate ->
+            val capabilities = cm.getNetworkCapabilities(candidate) ?: return@filter false
+            if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return@filter false
             val cellular = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
             val wifi = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
             val metered = !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
@@ -2023,18 +2023,29 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
                 allowMeteredWifi = policy.allowMeteredWifi
             )
         }
+        val selectedNetwork = eligibleNetworks.firstOrNull()
         if (selectedNetwork == null) {
             zeroTierManager.detachUnderlay()
-            zeroTierUnderlayNetwork = null
+            zeroTierUnderlayNetworks = emptyList()
             return
         }
-        if (force && zeroTierUnderlayNetwork != null) {
-            zeroTierManager.detachUnderlay()
-            zeroTierUnderlayNetwork = null
+        val selectedNetworks = buildList {
+            add(selectedNetwork)
+            val selectedCapabilities = cm.getNetworkCapabilities(selectedNetwork)
+            if (policy.mobileHotStandby && selectedCapabilities?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true) {
+                eligibleNetworks.firstOrNull { candidate ->
+                    candidate != selectedNetwork && cm.getNetworkCapabilities(candidate)
+                        ?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true
+                }?.let(::add)
+            }
         }
-        if (zeroTierUnderlayNetwork == selectedNetwork && zeroTierManager.state.value.transportError == null) return
-        zeroTierManager.attachUnderlay({ socket -> protect(socket) }, selectedNetwork)
-        zeroTierUnderlayNetwork = if (zeroTierManager.state.value.transportError == null) selectedNetwork else null
+        if (force && zeroTierUnderlayNetworks.isNotEmpty()) {
+            zeroTierManager.detachUnderlay()
+            zeroTierUnderlayNetworks = emptyList()
+        }
+        if (zeroTierUnderlayNetworks == selectedNetworks && zeroTierManager.state.value.transportError == null) return
+        zeroTierManager.attachUnderlays({ socket -> protect(socket) }, selectedNetworks)
+        zeroTierUnderlayNetworks = if (zeroTierManager.state.value.transportError == null) selectedNetworks else emptyList()
     }
 
     private suspend fun stopVpnAdapter() =
@@ -3057,7 +3068,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
     override fun onDestroy() {
         zeroTierManager.attachTunnel(null)
         zeroTierManager.detachUnderlay()
-        zeroTierUnderlayNetwork = null
+        zeroTierUnderlayNetworks = emptyList()
         zeroTierCandidateNetwork = null
         // Dismiss the firewall bubble and tear down its observer.
         //

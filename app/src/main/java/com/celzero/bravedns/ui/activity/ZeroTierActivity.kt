@@ -140,6 +140,15 @@ class ZeroTierActivity : BaseActivity(R.layout.activity_zerotier) {
                 }
             }
         }
+        findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.zerotier_mobile_hot_standby).apply {
+            if (isChecked != state.mobileHotStandby) {
+                setOnCheckedChangeListener(null)
+                isChecked = state.mobileHotStandby
+                setOnCheckedChangeListener { _, enabled ->
+                    manager.setTransportSettings(mapOf(ZeroTierManager.SETTING_MOBILE_HOT_STANDBY to enabled))
+                }
+            }
+        }
         status.text = getString(if (state.online) R.string.zerotier_node_online else R.string.zerotier_node_offline)
         hostId.text = getString(R.string.zerotier_host_id, state.hostId.ifBlank { "—" })
         statusDetails.text = listOfNotNull(

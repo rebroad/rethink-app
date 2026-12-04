@@ -35,8 +35,8 @@ class AndroidZeroTierPacketAdapter(
         configureAll()
     }
 
-    override fun attachUnderlay(protect: (DatagramSocket) -> Boolean, network: Network?): String? {
-        return transport.attach(protect, network)
+    override fun attachUnderlay(protect: (DatagramSocket) -> Boolean, networks: List<Network>): String? {
+        return transport.attach(protect, networks)
     }
 
     override fun detachUnderlay() {
@@ -205,15 +205,20 @@ internal class ZeroTierUdpTransport(
         this.receiver = receiver
     }
 
-    fun attach(protect: (DatagramSocket) -> Boolean, network: Network?): String? = synchronized(lock) {
+    fun attach(protect: (DatagramSocket) -> Boolean, networks: List<Network>): String? = synchronized(lock) {
         closeLocked()
         val opened = linkedMapOf<Int, DatagramSocket>()
         try {
-            val primary = bindSocket(9993, protect, network)
+            val primaryNetwork = networks.firstOrNull()
+            val primary = bindSocket(9993, protect, primaryNetwork)
             opened[primary.localPort] = primary
             if (allowSecondaryPort) {
-                runCatching { bindSecondary(protect, network, opened.keys) }
+                runCatching { bindSecondary(protect, primaryNetwork, opened.keys) }
                     .getOrNull()?.let { opened[it.localPort] = it }
+            }
+            networks.drop(1).forEach { network ->
+                bindRandomSecondary(protect, network, opened.keys)
+                    .also { opened[it.localPort] = it }
             }
             sockets = opened.toSortedMap()
             opened.forEach { (port, bound) ->

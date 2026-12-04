@@ -48,7 +48,7 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 interface ZeroTierPacketAdapter {
     fun setVirtualFrameReceiver(receiver: (String, ByteArray) -> Unit) = Unit
-    fun attachUnderlay(protect: (DatagramSocket) -> Boolean, network: Network?): String? = null
+    fun attachUnderlay(protect: (DatagramSocket) -> Boolean, networks: List<Network>): String? = null
     fun detachUnderlay() = Unit
     fun attachTunnel(tunnel: ZeroTierTunnelApi?) = Unit
     fun setWirePacketReceiver(receiver: ZeroTierWirePacketReceiver) = Unit
@@ -126,7 +126,8 @@ data class ZeroTierState(
     val controlError: String? = null,
     val allowMobileData: Boolean = true,
     val allowMeteredWifi: Boolean = true,
-    val allowSecondaryPort: Boolean = true
+    val allowSecondaryPort: Boolean = true,
+    val mobileHotStandby: Boolean = false
 )
 
 internal fun zeroTierNetworkStates(
@@ -176,7 +177,8 @@ internal fun zeroTierState(
     controlError: String? = null,
     allowMobileData: Boolean = true,
     allowMeteredWifi: Boolean = true,
-    allowSecondaryPort: Boolean = true
+    allowSecondaryPort: Boolean = true,
+    mobileHotStandby: Boolean = false
 ): ZeroTierState = ZeroTierState(
     initialized = true,
     online = status.isOnline,
@@ -189,7 +191,8 @@ internal fun zeroTierState(
     controlError = controlError,
     allowMobileData = allowMobileData,
     allowMeteredWifi = allowMeteredWifi,
-    allowSecondaryPort = allowSecondaryPort
+    allowSecondaryPort = allowSecondaryPort,
+    mobileHotStandby = mobileHotStandby
 )
 
 /** A process-lifetime ZeroTier node whose identity and SDK data live in app-private files. */
@@ -257,7 +260,8 @@ class ZeroTierManager(
     private val mutableState = MutableStateFlow(ZeroTierState(
         allowMobileData = preferences.getBoolean(KEY_ALLOW_MOBILE_DATA, true),
         allowMeteredWifi = preferences.getBoolean(KEY_ALLOW_METERED_WIFI, true),
-        allowSecondaryPort = preferences.getBoolean(KEY_ALLOW_SECONDARY_PORT, true)
+        allowSecondaryPort = preferences.getBoolean(KEY_ALLOW_SECONDARY_PORT, true),
+        mobileHotStandby = preferences.getBoolean(KEY_MOBILE_HOT_STANDBY, false)
     ))
     val state: StateFlow<ZeroTierState> = mutableState.asStateFlow()
     fun snapshot(): ZeroTierState = mutableState.value
@@ -395,7 +399,12 @@ class ZeroTierManager(
 
     /** Called by the VPN service so node UDP traffic is protected from Rethink's TUN. */
     fun attachUnderlay(protect: (DatagramSocket) -> Boolean, network: Network?) {
-        val error = packetAdapter.attachUnderlay(protect, network)
+        val error = packetAdapter.attachUnderlay(protect, network?.let(::listOf).orEmpty())
+        mutableState.value = mutableState.value.copy(transportError = error)
+    }
+
+    fun attachUnderlays(protect: (DatagramSocket) -> Boolean, networks: List<Network>) {
+        val error = packetAdapter.attachUnderlay(protect, networks)
         mutableState.value = mutableState.value.copy(transportError = error)
     }
 
@@ -409,16 +418,19 @@ class ZeroTierManager(
         val allowMobileData = settings[SETTING_ALLOW_MOBILE_DATA] ?: current.allowMobileData
         val allowMeteredWifi = settings[SETTING_ALLOW_METERED_WIFI] ?: current.allowMeteredWifi
         val allowSecondaryPort = settings[SETTING_ALLOW_SECONDARY_PORT] ?: current.allowSecondaryPort
+        val mobileHotStandby = settings[SETTING_MOBILE_HOT_STANDBY] ?: current.mobileHotStandby
         preferences.edit()
             .putBoolean(KEY_ALLOW_MOBILE_DATA, allowMobileData)
             .putBoolean(KEY_ALLOW_METERED_WIFI, allowMeteredWifi)
             .putBoolean(KEY_ALLOW_SECONDARY_PORT, allowSecondaryPort)
+            .putBoolean(KEY_MOBILE_HOT_STANDBY, mobileHotStandby)
             .apply()
         packetAdapter.setSecondaryPortEnabled(allowSecondaryPort)
         mutableState.value = current.copy(
             allowMobileData = allowMobileData,
             allowMeteredWifi = allowMeteredWifi,
-            allowSecondaryPort = allowSecondaryPort
+            allowSecondaryPort = allowSecondaryPort,
+            mobileHotStandby = mobileHotStandby
         )
     }
 
@@ -450,9 +462,11 @@ class ZeroTierManager(
             } ?: "unknown",
             primaryPort = packetAdapter.boundPorts().getOrElse(0) { 0 },
             secondaryPort = packetAdapter.boundPorts().getOrElse(1) { 0 },
+            tertiaryPort = packetAdapter.boundPorts().getOrElse(2) { 0 },
             allowMobileData = current.allowMobileData,
             allowMeteredWifi = current.allowMeteredWifi,
             allowSecondaryPort = current.allowSecondaryPort,
+            mobileHotStandby = current.mobileHotStandby,
             publicIdentity = current.publicIdentity,
             peers = current.controlPeers,
             moons = current.controlMoons,
@@ -807,7 +821,8 @@ class ZeroTierManager(
                 controlError = mutableState.value.controlError,
                 allowMobileData = mutableState.value.allowMobileData,
                 allowMeteredWifi = mutableState.value.allowMeteredWifi,
-                allowSecondaryPort = mutableState.value.allowSecondaryPort
+                allowSecondaryPort = mutableState.value.allowSecondaryPort,
+                mobileHotStandby = mutableState.value.mobileHotStandby
             )
             if (updated != mutableState.value) mutableState.value = updated
         } catch (e: Exception) {
@@ -824,9 +839,11 @@ class ZeroTierManager(
         private const val KEY_ALLOW_MOBILE_DATA = "allow_mobile_data"
         private const val KEY_ALLOW_METERED_WIFI = "allow_metered_wifi"
         private const val KEY_ALLOW_SECONDARY_PORT = "allow_secondary_port"
+        private const val KEY_MOBILE_HOT_STANDBY = "mobile_hot_standby"
         const val SETTING_ALLOW_MOBILE_DATA = "allowMobileData"
         const val SETTING_ALLOW_METERED_WIFI = "allowMeteredWifi"
         const val SETTING_ALLOW_SECONDARY_PORT = "allowSecondaryPort"
+        const val SETTING_MOBILE_HOT_STANDBY = "mobileHotStandby"
         fun parseNetworkId(value: String): Long? {
             val clean = value.trim().removePrefix("0x").removePrefix("0X")
             if (!clean.matches(Regex("[0-9a-fA-F]{16}"))) return null

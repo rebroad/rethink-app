@@ -2936,6 +2936,7 @@
     <string name="zerotier_allow_mobile_data" translatable="true">Allow ZeroTier on mobile data</string>
     <string name="zerotier_allow_metered_wifi" translatable="true">Allow ZeroTier on metered Wi-Fi</string>
     <string name="zerotier_allow_secondary_port" translatable="true">Use a randomized secondary UDP port</string>
+    <string name="zerotier_mobile_hot_standby" translatable="true">Keep mobile data as ZeroTier hot standby (uses mobile data)</string>
     <string name="zerotier_host_id">Host ID: %1$s</string>
     <string name="zerotier_networks_heading">Networks</string>
     <string name="zerotier_scan_qr">Scan QR code</string>
