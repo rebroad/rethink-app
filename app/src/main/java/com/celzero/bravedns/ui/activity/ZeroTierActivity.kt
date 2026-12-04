@@ -144,9 +144,9 @@ class ZeroTierActivity : BaseActivity(R.layout.activity_zerotier) {
             if (isChecked != state.mobileHotStandby) {
                 setOnCheckedChangeListener(null)
                 isChecked = state.mobileHotStandby
-                setOnCheckedChangeListener { _, enabled ->
-                    manager.setTransportSettings(mapOf(ZeroTierManager.SETTING_MOBILE_HOT_STANDBY to enabled))
-                }
+            }
+            setOnCheckedChangeListener { _, enabled ->
+                manager.setTransportSettings(mapOf(ZeroTierManager.SETTING_MOBILE_HOT_STANDBY to enabled))
             }
         }
         status.text = getString(if (state.online) R.string.zerotier_node_online else R.string.zerotier_node_offline)
