@@ -2937,6 +2937,9 @@
     <string name="zerotier_allow_metered_wifi" translatable="true">Allow ZeroTier on metered Wi-Fi</string>
     <string name="zerotier_allow_secondary_port" translatable="true">Use a randomized secondary UDP port</string>
     <string name="zerotier_mobile_hot_standby" translatable="true">Keep mobile data as ZeroTier hot standby (uses mobile data)</string>
+    <string name="zerotier_mobile_hot_standby_requires_android_setting" translatable="true">Requires Android Developer options &gt; Mobile data always active. Rethink cannot change this system setting automatically; roaming data charges may apply.</string>
+    <string name="zerotier_mobile_hot_standby_android_setting_prompt" translatable="true">Enable “Mobile data always active” in Android Developer options first. Android requires you to change this system setting; Rethink cannot enable it automatically. Mobile standby may use roaming data.</string>
+    <string name="zerotier_mobile_hot_standby_open_developer_options" translatable="true">Open Developer options</string>
     <string name="zerotier_host_id">Host ID: %1$s</string>
     <string name="zerotier_networks_heading">Networks</string>
     <string name="zerotier_scan_qr">Scan QR code</string>

@@ -101,6 +101,16 @@
             android:layout_height="wrap_content"
             android:text="@string/zerotier_mobile_hot_standby" />
 
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/zerotier_mobile_hot_standby_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="-4dp"
+            android:layout_marginBottom="8dp"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

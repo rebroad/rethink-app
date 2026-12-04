@@ -6,9 +6,11 @@ package com.celzero.bravedns.ui.activity
 
 import android.os.Bundle
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.provider.Settings
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -42,6 +44,7 @@ class ZeroTierActivity : BaseActivity(R.layout.activity_zerotier) {
     private lateinit var statusDetails: TextView
     private lateinit var networkList: LinearLayout
     private lateinit var error: TextView
+    private lateinit var mobileHotStandbyHint: TextView
 
     private val qrScanner = registerForActivityResult(ScanContract()) { result ->
         val contents = result.contents ?: return@registerForActivityResult
@@ -64,6 +67,7 @@ class ZeroTierActivity : BaseActivity(R.layout.activity_zerotier) {
         statusDetails = findViewById(R.id.zerotier_status_details)
         networkId = findViewById(R.id.zerotier_network_id)
         error = findViewById(R.id.zerotier_error)
+        mobileHotStandbyHint = findViewById(R.id.zerotier_mobile_hot_standby_hint)
         networkList = findViewById(R.id.zerotier_network_list)
         findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.zerotier_allow_mobile_data)
             .setOnCheckedChangeListener { _, allowed ->
@@ -112,6 +116,11 @@ class ZeroTierActivity : BaseActivity(R.layout.activity_zerotier) {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (::status.isInitialized) render(manager.state.value)
+    }
+
     private fun render(state: ZeroTierState) {
         findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.zerotier_allow_mobile_data).apply {
             if (isChecked != state.allowMobileData) {
@@ -145,9 +154,13 @@ class ZeroTierActivity : BaseActivity(R.layout.activity_zerotier) {
                 setOnCheckedChangeListener(null)
                 isChecked = state.mobileHotStandby
             }
-            setOnCheckedChangeListener { _, enabled ->
-                manager.setTransportSettings(mapOf(ZeroTierManager.SETTING_MOBILE_HOT_STANDBY to enabled))
-            }
+            setOnCheckedChangeListener { _, enabled -> handleMobileHotStandbyChange(this, enabled) }
+        }
+        if (isMobileDataAlwaysOn()) {
+            mobileHotStandbyHint.visibility = android.view.View.GONE
+        } else {
+            mobileHotStandbyHint.visibility = android.view.View.VISIBLE
+            mobileHotStandbyHint.setText(R.string.zerotier_mobile_hot_standby_requires_android_setting)
         }
         status.text = getString(if (state.online) R.string.zerotier_node_online else R.string.zerotier_node_offline)
         hostId.text = getString(R.string.zerotier_host_id, state.hostId.ifBlank { "—" })
@@ -200,6 +213,33 @@ class ZeroTierActivity : BaseActivity(R.layout.activity_zerotier) {
             }
             networkList.addView(card, matchWidth())
         }
+    }
+
+    private fun handleMobileHotStandbyChange(
+        switch: com.google.android.material.materialswitch.MaterialSwitch,
+        enabled: Boolean
+    ) {
+        if (enabled && !isMobileDataAlwaysOn()) {
+            switch.setOnCheckedChangeListener(null)
+            switch.isChecked = false
+            switch.setOnCheckedChangeListener { _, requested -> handleMobileHotStandbyChange(switch, requested) }
+            showMobileDataAlwaysOnPrompt()
+            return
+        }
+        manager.setTransportSettings(mapOf(ZeroTierManager.SETTING_MOBILE_HOT_STANDBY to enabled))
+    }
+
+    private fun isMobileDataAlwaysOn(): Boolean =
+        Settings.Global.getInt(contentResolver, "mobile_data_always_on", 0) != 0
+
+    private fun showMobileDataAlwaysOnPrompt() {
+        MaterialAlertDialogBuilder(this)
+            .setMessage(R.string.zerotier_mobile_hot_standby_android_setting_prompt)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.zerotier_mobile_hot_standby_open_developer_options) { _, _ ->
+                startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+            }
+            .show()
     }
 
     private fun matchWidth() = LinearLayout.LayoutParams(

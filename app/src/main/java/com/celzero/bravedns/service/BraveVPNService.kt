@@ -2610,8 +2610,9 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
             "underlays: ${underlyingNws?.joinToString()}, forceRestart? $forceRestart mtu? $isMtuChanged(o:${curnet?.minMtu}, n:${networks.minMtu}), tun: ${tunMtu()}; routes? $isRoutesChanged, bound-nws? $isBoundNetworksChanged, stall? ${persistentState.stallOnNoNetwork}, updatedTs: ${networks.lastUpdated}"
         )
 
-        // restart vpn if the routes or when mtu changes
-        if (isMtuChanged || isRoutesChanged || forceRestart) {
+        // MTU changes can be applied to the live tunnel; restarting it interrupts
+        // connectivity during ordinary Wi-Fi/mobile handoffs.
+        if (isRoutesChanged || forceRestart) {
             Logger.i(LOG_TAG_VPN, "$TAG; mtu/routes/force-restart,  restart vpn")
             ioCtx("nwConnect") {
                 var reason = "mtu: ${curnet?.minMtu}/${networks.minMtu}, "
@@ -2627,9 +2628,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
                 // refreshProxies()
                 // }
             }
-        } else {
-            // update the network mtu even though no restart is needed
-            // can set multiple times, no issues
+        } else if (isMtuChanged) {
             vpnAdapter?.setLinkMtu(mtu())
         }
 
@@ -3439,7 +3438,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
                 "overlay: routes changed? $isRoutesChanged, mtu changed? $isMtuChanged"
             )
             overlayNetworks = nw
-            if (isRoutesChanged || isMtuChanged) {
+            if (isRoutesChanged) {
                 Logger.i(LOG_TAG_VPN, "overlay changed $overlayNetworks, restart vpn")
                 // There may be cases where both overlay and underlay networks have the same routes.
                 // In such scenarios, no restart is required. However, here the routeChange is
@@ -3448,8 +3447,11 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
                 // to recalculate the decision of adding routes.
                 val reason = "overlayNwChanged [reason: ${interestingNet.reason}], routes: $isRoutesChanged, mtu: $isMtuChanged, at: ${elapsedRealtime()}"
                 vpnRestartTrigger.value = reason
+            } else if (isMtuChanged) {
+                Logger.i(LOG_TAG_VPN, "overlay MTU changed, updating live tunnel")
+                vpnAdapter?.setLinkMtu(mtu())
             } else {
-                Logger.i(LOG_TAG_VPN, "overlay routes or mtu not changed, no restart needed")
+                Logger.i(LOG_TAG_VPN, "overlay routes and mtu not changed, no restart needed")
             }
         }
 
