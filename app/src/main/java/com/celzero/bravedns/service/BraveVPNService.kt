@@ -82,7 +82,9 @@ import com.celzero.bravedns.iab.SubscriptionCheckWorker
 import com.celzero.bravedns.net.go.GoVpnAdapter
 import com.celzero.bravedns.net.manager.ConnectionTracer
 import com.celzero.bravedns.zerotier.ZeroTierManager
+import com.celzero.bravedns.zerotier.ZeroTierUnderlayCandidate
 import com.celzero.bravedns.zerotier.isZeroTierUnderlayAllowed
+import com.celzero.bravedns.zerotier.selectZeroTierUnderlays
 import com.celzero.bravedns.zerotier.zeroTierVpnAddresses
 import com.celzero.bravedns.zerotier.zeroTierVpnRoutes
 import com.celzero.bravedns.receiver.NotificationActionReceiver
