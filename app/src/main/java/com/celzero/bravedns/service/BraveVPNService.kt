@@ -2007,37 +2007,32 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
             network?.let(::add)
             addAll(cm.allNetworks)
         }.distinct()
-        val eligibleNetworks = candidates.filter { candidate ->
-            val capabilities = cm.getNetworkCapabilities(candidate) ?: return@filter false
-            if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return@filter false
+        val underlayCandidates = candidates.mapNotNull { candidate ->
+            val capabilities = cm.getNetworkCapabilities(candidate) ?: return@mapNotNull null
+            if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return@mapNotNull null
             val cellular = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
             val wifi = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
             val metered = !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
-            isZeroTierUnderlayAllowed(
+            ZeroTierUnderlayCandidate(
+                network = candidate,
                 isWifi = wifi,
                 isCellular = cellular,
-                isMetered = metered,
-                hasInternet = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET),
-                isValidated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
-                allowMobileData = policy.allowMobileData,
-                allowMeteredWifi = policy.allowMeteredWifi
+                allowed = isZeroTierUnderlayAllowed(
+                    isWifi = wifi,
+                    isCellular = cellular,
+                    isMetered = metered,
+                    hasInternet = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET),
+                    isValidated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
+                    allowMobileData = policy.allowMobileData,
+                    allowMeteredWifi = policy.allowMeteredWifi
+                )
             )
         }
-        val selectedNetwork = eligibleNetworks.firstOrNull()
-        if (selectedNetwork == null) {
+        val selectedNetworks = selectZeroTierUnderlays(underlayCandidates, policy.mobileHotStandby)
+        if (selectedNetworks.isEmpty()) {
             zeroTierManager.detachUnderlay()
             zeroTierUnderlayNetworks = emptyList()
             return
-        }
-        val selectedNetworks = buildList {
-            add(selectedNetwork)
-            val selectedCapabilities = cm.getNetworkCapabilities(selectedNetwork)
-            if (policy.mobileHotStandby && selectedCapabilities?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true) {
-                eligibleNetworks.firstOrNull { candidate ->
-                    candidate != selectedNetwork && cm.getNetworkCapabilities(candidate)
-                        ?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true
-                }?.let(::add)
-            }
         }
         if (force && zeroTierUnderlayNetworks.isNotEmpty()) {
             zeroTierManager.detachUnderlay()
