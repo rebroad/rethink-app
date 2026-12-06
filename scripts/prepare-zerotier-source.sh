@@ -2,14 +2,14 @@
 set -euo pipefail
 
 SOURCE_REPO=${ZEROTIER_SOURCE_REPO:-https://github.com/rebroad/ZeroTierOne.git}
-SOURCE_COMMIT=${ZEROTIER_SOURCE_COMMIT:-060abef2a07299d4c58a7debbadf80e93cb98872}
+SOURCE_BRANCH=${ZEROTIER_SOURCE_BRANCH:-exp3}
 
 if [[ -n ${ZEROTIER_SOURCE_DIR:-} ]]; then
   SOURCE_DIR=$ZEROTIER_SOURCE_DIR
 elif [[ -d /mnt/kingston/@home/rebroad/src/ZeroTierOne/.git ]]; then
-  SOURCE_DIR=/mnt/kingston/@home/rebroad/src/ZeroTierOne
+  SOURCE_DIR=/mnt/kingston/builds/rebroad/src/ZeroTierOne.build/exp3-source
 else
-  SOURCE_DIR=$HOME/src/ZeroTierOne
+  SOURCE_DIR=/mnt/kingston/builds/rebroad/src/ZeroTierOne.build/exp3-source
 fi
 
 if ! command -v git >/dev/null 2>&1; then
@@ -23,19 +23,18 @@ if ! git -C "$SOURCE_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     exit 2
   fi
   mkdir -p "$(dirname "$SOURCE_DIR")"
-  git clone --no-checkout "$SOURCE_REPO" "$SOURCE_DIR"
-  if ! git -C "$SOURCE_DIR" checkout --detach "$SOURCE_COMMIT"; then
-    echo "Could not check out ZeroTierOne revision $SOURCE_COMMIT from $SOURCE_REPO." >&2
+  git clone --no-checkout --single-branch --branch "$SOURCE_BRANCH" "$SOURCE_REPO" "$SOURCE_DIR"
+  if ! git -C "$SOURCE_DIR" checkout --detach "origin/$SOURCE_BRANCH"; then
+    echo "Could not check out ZeroTierOne branch $SOURCE_BRANCH from $SOURCE_REPO." >&2
     exit 2
   fi
 fi
 
-actual_commit=$(git -C "$SOURCE_DIR" rev-parse HEAD 2>/dev/null || true)
-if [[ "$actual_commit" != "$SOURCE_COMMIT" ]]; then
-  echo "ZeroTierOne checkout at $SOURCE_DIR is $actual_commit; expected $SOURCE_COMMIT." >&2
-  echo "Set ZEROTIER_SOURCE_COMMIT to intentionally build another revision." >&2
+if ! git -C "$SOURCE_DIR" fetch --quiet origin "$SOURCE_BRANCH"; then
+  echo "Could not update ZeroTierOne branch $SOURCE_BRANCH from origin." >&2
   exit 2
 fi
+git -C "$SOURCE_DIR" checkout --quiet --detach FETCH_HEAD
 if ! git -C "$SOURCE_DIR" diff --quiet HEAD --; then
   echo "ZeroTierOne has tracked local changes at $SOURCE_DIR; refusing a non-reproducible build." >&2
   exit 2
