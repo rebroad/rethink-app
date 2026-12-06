@@ -27,6 +27,7 @@ import com.celzero.bravedns.ui.BaseActivity
 import com.celzero.bravedns.util.Themes
 import com.celzero.bravedns.util.Themes.Companion.getCurrentTheme
 import com.celzero.bravedns.zerotier.ZeroTierManager
+import com.celzero.bravedns.zerotier.ZeroTierNetworkState
 import com.celzero.bravedns.zerotier.ZeroTierQrCode
 import com.celzero.bravedns.zerotier.ZeroTierState
 import com.journeyapps.barcodescanner.ScanContract
@@ -122,39 +123,23 @@ class ZeroTierActivity : BaseActivity(R.layout.activity_zerotier) {
     }
 
     private fun render(state: ZeroTierState) {
-        findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.zerotier_allow_mobile_data).apply {
-            if (isChecked != state.allowMobileData) {
-                setOnCheckedChangeListener(null)
-                isChecked = state.allowMobileData
-                setOnCheckedChangeListener { _, allowed ->
-                    manager.setTransportSettings(mapOf(ZeroTierManager.SETTING_ALLOW_MOBILE_DATA to allowed))
-                }
-            }
-        }
-        findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.zerotier_allow_metered_wifi).apply {
-            if (isChecked != state.allowMeteredWifi) {
-                setOnCheckedChangeListener(null)
-                isChecked = state.allowMeteredWifi
-                setOnCheckedChangeListener { _, allowed ->
-                    manager.setTransportSettings(mapOf(ZeroTierManager.SETTING_ALLOW_METERED_WIFI to allowed))
-                }
-            }
-        }
-        findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.zerotier_allow_secondary_port).apply {
-            if (isChecked != state.allowSecondaryPort) {
-                setOnCheckedChangeListener(null)
-                isChecked = state.allowSecondaryPort
-                setOnCheckedChangeListener { _, allowed ->
-                    manager.setTransportSettings(mapOf(ZeroTierManager.SETTING_ALLOW_SECONDARY_PORT to allowed))
-                }
-            }
-        }
-        findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.zerotier_mobile_hot_standby).apply {
-            if (isChecked != state.mobileHotStandby) {
-                setOnCheckedChangeListener(null)
-                isChecked = state.mobileHotStandby
-            }
-            setOnCheckedChangeListener { _, enabled -> handleMobileHotStandbyChange(this, enabled) }
+        renderTransportSettings(state)
+        renderNodeStatus(state)
+        renderNetworks(state.networks)
+    }
+
+    private fun renderTransportSettings(state: ZeroTierState) {
+        renderTransportSwitch(R.id.zerotier_allow_mobile_data, state.allowMobileData,
+            ZeroTierManager.SETTING_ALLOW_MOBILE_DATA)
+        renderTransportSwitch(R.id.zerotier_allow_metered_wifi, state.allowMeteredWifi,
+            ZeroTierManager.SETTING_ALLOW_METERED_WIFI)
+        renderTransportSwitch(R.id.zerotier_allow_secondary_port, state.allowSecondaryPort,
+            ZeroTierManager.SETTING_ALLOW_SECONDARY_PORT)
+        val standbySwitch = findViewById<com.google.android.material.materialswitch.MaterialSwitch>(
+            R.id.zerotier_mobile_hot_standby
+        )
+        renderSwitch(standbySwitch, state.mobileHotStandby) { enabled ->
+            handleMobileHotStandbyChange(standbySwitch, enabled)
         }
         if (isMobileDataAlwaysOn()) {
             mobileHotStandbyHint.visibility = android.view.View.GONE
@@ -162,6 +147,28 @@ class ZeroTierActivity : BaseActivity(R.layout.activity_zerotier) {
             mobileHotStandbyHint.visibility = android.view.View.VISIBLE
             mobileHotStandbyHint.setText(R.string.zerotier_mobile_hot_standby_requires_android_setting)
         }
+    }
+
+    private fun renderTransportSwitch(id: Int, checked: Boolean, setting: String) {
+        val switch = findViewById<com.google.android.material.materialswitch.MaterialSwitch>(id)
+        renderSwitch(switch, checked) { enabled ->
+            manager.setTransportSettings(mapOf(setting to enabled))
+        }
+    }
+
+    private fun renderSwitch(
+        switch: com.google.android.material.materialswitch.MaterialSwitch,
+        checked: Boolean,
+        onChange: (Boolean) -> Unit
+    ) {
+        if (switch.isChecked != checked) {
+            switch.setOnCheckedChangeListener(null)
+            switch.isChecked = checked
+        }
+        switch.setOnCheckedChangeListener { _, enabled -> onChange(enabled) }
+    }
+
+    private fun renderNodeStatus(state: ZeroTierState) {
         status.text = getString(if (state.online) R.string.zerotier_node_online else R.string.zerotier_node_offline)
         hostId.text = getString(R.string.zerotier_host_id, state.hostId.ifBlank { "—" })
         statusDetails.text = listOfNotNull(
@@ -169,50 +176,55 @@ class ZeroTierActivity : BaseActivity(R.layout.activity_zerotier) {
             state.controlError?.let { "CLI control endpoint: $it" }
         ).joinToString("\n")
         error.text = state.error.orEmpty()
+    }
+
+    private fun renderNetworks(networks: List<ZeroTierNetworkState>) {
         networkList.removeAllViews()
-        state.networks.forEach { network ->
-            val card = LayoutInflater.from(this).inflate(R.layout.item_zerotier_network, networkList, false)
-            val details = buildList {
-                if (network.assignedAddresses.isNotEmpty()) add(network.assignedAddresses.joinToString())
-                if (network.routes.isNotEmpty()) add("Routes: ${network.routes.joinToString()}")
-            }.joinToString("\n")
-            card.findViewById<TextView>(R.id.zerotier_network_name).apply {
-                text = network.name
-                if (network.name.isBlank()) visibility = android.view.View.GONE
+        networks.forEach { networkList.addView(networkCard(it), matchWidth()) }
+    }
+
+    private fun networkCard(network: ZeroTierNetworkState): android.view.View {
+        val card = LayoutInflater.from(this).inflate(R.layout.item_zerotier_network, networkList, false)
+        val details = buildList {
+            if (network.assignedAddresses.isNotEmpty()) add(network.assignedAddresses.joinToString())
+            if (network.routes.isNotEmpty()) add("Routes: ${network.routes.joinToString()}")
+        }.joinToString("\n")
+        card.findViewById<TextView>(R.id.zerotier_network_name).apply {
+            text = network.name
+            if (network.name.isBlank()) visibility = android.view.View.GONE
+        }
+        card.findViewById<TextView>(R.id.zerotier_network_status).text =
+            "${network.networkId} · ${network.configurationStatus}"
+        card.findViewById<TextView>(R.id.zerotier_network_details).apply {
+            text = details
+            if (details.isBlank()) visibility = android.view.View.GONE
+        }
+        card.findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.zerotier_network_enabled).apply {
+            isChecked = network.enabled
+            setOnCheckedChangeListener { _, checked ->
+                isEnabled = false
+                lifecycleScope.launch {
+                    val result = manager.setNetworkEnabled(network.networkId, checked)
+                    render(manager.state.value)
+                    this@ZeroTierActivity.error.text = result.exceptionOrNull()?.localizedMessage.orEmpty()
+                }
             }
-            card.findViewById<TextView>(R.id.zerotier_network_status).text =
-                "${network.networkId} · ${network.configurationStatus}"
-            card.findViewById<TextView>(R.id.zerotier_network_details).apply {
-                text = details
-                if (details.isBlank()) visibility = android.view.View.GONE
-            }
-            card.findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.zerotier_network_enabled).apply {
-                isChecked = network.enabled
-                setOnCheckedChangeListener { _, checked ->
-                    isEnabled = false
+        }
+        card.setOnLongClickListener {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.zerotier_delete_network_title)
+                .setMessage(getString(R.string.zerotier_delete_network_message, network.name.ifBlank { network.networkId }))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.lbl_delete) { _, _ ->
                     lifecycleScope.launch {
-                        val result = manager.setNetworkEnabled(network.networkId, checked)
-                        render(manager.state.value)
+                        val result = manager.leave(network.networkId)
                         this@ZeroTierActivity.error.text = result.exceptionOrNull()?.localizedMessage.orEmpty()
                     }
                 }
-            }
-            card.setOnLongClickListener {
-                MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.zerotier_delete_network_title)
-                    .setMessage(getString(R.string.zerotier_delete_network_message, network.name.ifBlank { network.networkId }))
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(R.string.lbl_delete) { _, _ ->
-                        lifecycleScope.launch {
-                            val result = manager.leave(network.networkId)
-                            this@ZeroTierActivity.error.text = result.exceptionOrNull()?.localizedMessage.orEmpty()
-                        }
-                    }
-                    .show()
-                true
-            }
-            networkList.addView(card, matchWidth())
+                .show()
+            true
         }
+        return card
     }
 
     private fun handleMobileHotStandbyChange(

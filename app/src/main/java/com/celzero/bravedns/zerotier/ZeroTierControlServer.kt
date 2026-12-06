@@ -535,16 +535,16 @@ class ZeroTierControlServer(
         "{\"allowMobileData\":${state.allowMobileData},\"allowMeteredWifi\":${state.allowMeteredWifi},\"allowSecondaryPort\":${state.allowSecondaryPort},\"mobileHotStandby\":${state.mobileHotStandby}}"
 
     private fun parseBooleanSettings(body: String, allowed: Set<String>): Map<String, Boolean> {
-        if (body.isBlank()) throw IllegalArgumentException("settings JSON is required")
+        require(body.isNotBlank()) { "settings JSON is required" }
         val keys = Regex("\\\"([^\\\"]+)\\\"\\s*:").findAll(body).toList()
-        if (keys.isEmpty()) throw IllegalArgumentException("invalid settings JSON")
+        require(keys.isNotEmpty()) { "invalid settings JSON" }
         val unknown = keys.firstOrNull { it.groupValues[1] !in allowed }
-        if (unknown != null) throw IllegalArgumentException("unsupported setting ${unknown.groupValues[1]}")
+        require(unknown == null) { "unsupported setting ${unknown?.groupValues?.get(1)}" }
         return keys.associate { match ->
             val key = match.groupValues[1]
             val value = Regex("\\\"${Regex.escape(key)}\\\"\\s*:\\s*(true|false)")
                 .find(body)?.groupValues?.get(1)
-                ?: throw IllegalArgumentException("$key must be a boolean")
+            require(value != null) { "$key must be a boolean" }
             key to value.toBoolean()
         }
     }

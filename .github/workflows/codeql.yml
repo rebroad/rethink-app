@@ -48,6 +48,7 @@ jobs:
 
       - name: 🔧 Build ZeroTier SDK
         run: |
+          export PATH="$ANDROID_HOME/cmake/3.22.1/bin:$PATH"
           echo "$ANDROID_HOME/cmake/3.22.1/bin" >> "$GITHUB_PATH"
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
           bash scripts/build-zerotier-sdk.sh
