@@ -41,6 +41,21 @@ jobs:
       - name: ⚡️ +x gradlew
         run: chmod +x gradlew
 
+      - name: 🤖 Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'ndk;28.2.13676358 cmake;3.22.1 platforms;android-35'
+
+      - name: 🔧 Build ZeroTier SDK
+        run: |
+          echo "$ANDROID_HOME/cmake/3.22.1/bin" >> "$GITHUB_PATH"
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+          bash scripts/build-zerotier-sdk.sh
+        env:
+          ZEROTIER_BUILD_ROOT: ${{ runner.temp }}/zerotierone-build
+          ZEROTIER_SOURCE_DIR: ${{ runner.temp }}/zerotierone-source
+          ZEROTIER_SDK_AAR: ${{ github.workspace }}/app/build/generated/zerotier-sdk/zerotier-sdk.aar
+
       - name: 🎪 Secrets
         if: success()
         # developers.google.com/android/guides/google-services-plugin#adding_the_json_file
@@ -60,10 +75,12 @@ jobs:
         run: |
           ./gradlew \
             ${VARIANT} \
+            -PzerotierSdkAar="$ZEROTIER_SDK_AAR" \
             --no-daemon \
             --warning-mode all
         env:
           VARIANT: ${{ env.VARIANT }}
+          ZEROTIER_SDK_AAR: ${{ github.workspace }}/app/build/generated/zerotier-sdk/zerotier-sdk.aar
 
       - name: 🔎 Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4
