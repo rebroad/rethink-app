@@ -3080,7 +3080,7 @@
     <string name="dolphin_quote_lost_we_meant_it" translatable="false">Lost? We meant to do that.</string>
     <string name="dolphin_quote_nothing_suspicious" translatable="false">Nothing suspicious. Just swimming.</string>
 
-    <string name="zerotier_copy_cli_token">Copy CLI token</string>
-    <string name="zerotier_cli_token_copied">ZeroTier CLI token copied</string>
-    <string name="zerotier_cli_help">In a terminal on this device, run: zerotier-cli -H127.0.0.1 -p9993 -T&lt;token&gt; status</string>
+    <string name="zerotier_copy_cli_token">Copy CLI setup command</string>
+    <string name="zerotier_cli_token_copied">Paste the command into Termux once to cache the CLI token</string>
+    <string name="zerotier_cli_help">Copy the setup command and paste it into Termux once. It caches the token for later zerotier-cli commands and removes the pasted command from Bash history. The token is briefly present in the clipboard and terminal.</string>
 </resources>

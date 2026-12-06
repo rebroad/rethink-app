@@ -86,7 +86,9 @@ class ZeroTierActivity : BaseActivity(R.layout.activity_zerotier) {
         findViewById<com.google.android.material.button.MaterialButton>(R.id.zerotier_copy_cli_token)
             .setOnClickListener {
                 val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("ZeroTier CLI token", manager.controlAuthToken()))
+                val token = manager.controlAuthToken().replace("'", "'\\''")
+                val command = "history -d \"\$((HISTCMD-1))\" 2>/dev/null; history -w 2>/dev/null; printf '%s\\n' '$token' | zerotier-cli -H127.0.0.1 -p9993 -T- info"
+                clipboard.setPrimaryClip(ClipData.newPlainText("ZeroTier CLI setup command", command))
                 Toast.makeText(this, R.string.zerotier_cli_token_copied, Toast.LENGTH_SHORT).show()
             }
         findViewById<com.google.android.material.button.MaterialButton>(R.id.zerotier_scan_qr)
