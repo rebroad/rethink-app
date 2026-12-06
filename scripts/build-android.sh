@@ -8,7 +8,7 @@ export TMPDIR
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 if [[ "$ROOT" == /mnt/kingston/@home/* ]] && command -v cpto >/dev/null 2>&1; then
   SOURCE_REL=${ROOT#/mnt/kingston/@home/}
-  BUILD_ROOT=${BUILD_ROOT:-/mnt/kingston/builds/${SOURCE_REL}.build}
+  BUILD_ROOT=${BUILD_ROOT:-/var/tmp/builds/${SOURCE_REL}.build}
   cpto "$ROOT" "$BUILD_ROOT"
   cd "$BUILD_ROOT"
   exec "$BUILD_ROOT/scripts/build-android.sh" "$@"
@@ -78,7 +78,7 @@ fi
 
 GRADLE_ZEROTIER_ARGS=(-PzerotierSdkAar="$SDK_AAR")
 FIRESTACK_SOURCE=${FIRESTACK_SOURCE_DIR:-/mnt/kingston/@home/rebroad/src/firestack}
-FIRESTACK_BUILD=${FIRESTACK_BUILD_DIR:-/mnt/kingston/builds/rebroad/src/firestack.build}
+FIRESTACK_BUILD=${FIRESTACK_BUILD_DIR:-/var/tmp/builds/rebroad/src/firestack.build}
 FIRESTACK_AAR=${FIRESTACK_AAR:-$FIRESTACK_BUILD/build/intra/tun2socks.aar}
 FIRESTACK_PIN=$(sed -n 's/^firestackCommit=//p' "$ROOT/gradle.properties" | head -n 1)
 if [[ -f "$FIRESTACK_AAR" && -e "$FIRESTACK_SOURCE/.git" ]]; then

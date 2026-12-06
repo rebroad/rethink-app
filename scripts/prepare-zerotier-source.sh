@@ -7,9 +7,9 @@ SOURCE_BRANCH=${ZEROTIER_SOURCE_BRANCH:-exp3}
 if [[ -n ${ZEROTIER_SOURCE_DIR:-} ]]; then
   SOURCE_DIR=$ZEROTIER_SOURCE_DIR
 elif [[ -d /mnt/kingston/@home/rebroad/src/ZeroTierOne/.git ]]; then
-  SOURCE_DIR=/mnt/kingston/builds/rebroad/src/ZeroTierOne.build/exp3-source
+  SOURCE_DIR=/var/tmp/builds/rebroad/src/ZeroTierOne.build/exp3-source
 else
-  SOURCE_DIR=/mnt/kingston/builds/rebroad/src/ZeroTierOne.build/exp3-source
+  SOURCE_DIR=/var/tmp/builds/rebroad/src/ZeroTierOne.build/exp3-source
 fi
 
 if ! command -v git >/dev/null 2>&1; then

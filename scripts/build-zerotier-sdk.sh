@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 ZT_SOURCE_DIR=$(bash "$ROOT/scripts/prepare-zerotier-source.sh")
-ZT_BUILD_ROOT=${ZEROTIER_BUILD_ROOT:-/mnt/kingston/builds/rebroad/src/ZeroTierOne.build}
+ZT_BUILD_ROOT=${ZEROTIER_BUILD_ROOT:-/var/tmp/builds/rebroad/src/ZeroTierOne.build}
 mkdir -p "$ZT_BUILD_ROOT"
 ZT_BUILD_ROOT=$(cd "$ZT_BUILD_ROOT" && pwd -P)
 ANDROID_HOME=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}
