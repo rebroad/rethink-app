@@ -3082,5 +3082,5 @@
 
     <string name="zerotier_copy_cli_token">Copy CLI setup command</string>
     <string name="zerotier_cli_token_copied">Paste the command into Termux once to cache the CLI token</string>
-    <string name="zerotier_cli_help">Copy the setup command and paste it into Termux once. It caches the token for later zerotier-cli commands and removes the pasted command from Bash history. The token is briefly present in the clipboard and terminal.</string>
+    <string name="zerotier_cli_help">Copy the setup command and paste it into Termux once to cache the token for later zerotier-cli commands. The token is briefly present in the clipboard and terminal.</string>
 </resources>

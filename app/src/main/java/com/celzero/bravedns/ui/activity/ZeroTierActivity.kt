@@ -87,7 +87,7 @@ class ZeroTierActivity : BaseActivity(R.layout.activity_zerotier) {
             .setOnClickListener {
                 val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
                 val token = manager.controlAuthToken().replace("'", "'\\''")
-                val command = "history -d \"\$((HISTCMD-1))\" 2>/dev/null; history -w 2>/dev/null; printf '%s\\n' '$token' | zerotier-cli -H127.0.0.1 -p9993 -T- info"
+                val command = "printf '%s\\n' '$token' | zerotier-cli -T-"
                 clipboard.setPrimaryClip(ClipData.newPlainText("ZeroTier CLI setup command", command))
                 Toast.makeText(this, R.string.zerotier_cli_token_copied, Toast.LENGTH_SHORT).show()
             }
