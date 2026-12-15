@@ -8,7 +8,6 @@ usage() {
   cat <<'EOF'
 Usage:
   rethinkctl token             Read the Rethink control token from stdin and save it
-  rethinkctl status            Show the current DNS/firewall mode
   rethinkctl mode              Show the current mode
   rethinkctl mode <mode>       Set mode: dns, firewall, or dns-firewall
   rethinkctl app <package>     Show a package's persistent network/firewall policy
@@ -48,9 +47,9 @@ request() {
 }
 
 case ${1:-} in
-  status|mode)
-    if [[ ${1:-} == status && $# -ne 1 ]] || [[ ${1:-} == mode && $# -gt 2 ]]; then usage >&2; exit 2; fi
-    if [[ ${1:-} == mode && $# == 2 ]]; then
+  mode)
+    if [[ $# -gt 2 ]]; then usage >&2; exit 2; fi
+    if [[ $# == 2 ]]; then
       case $2 in dns|firewall|dns-firewall) ;; *) usage >&2; exit 2 ;; esac
       request -X PUT --data "{\"mode\":\"$2\"}" "$BASE_URL/rethink/mode"
     else
