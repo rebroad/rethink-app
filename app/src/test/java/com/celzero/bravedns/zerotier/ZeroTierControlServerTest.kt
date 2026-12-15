@@ -148,6 +148,36 @@ class ZeroTierControlServerTest {
     }
 
     @Test
+    fun exposesFilteredBoundedConnectionLogs() {
+        var observed: Triple<String?, Boolean?, Int>? = null
+        val server = ZeroTierControlServer(
+            token = token,
+            snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
+            join = {},
+            leave = {},
+            port = 0,
+            getConnectionLogs = { packageName, blocked, limit ->
+                observed = Triple(packageName, blocked, limit)
+                "[{\"package\":\"${packageName ?: "all"}\"}]"
+            }
+        )
+        try {
+            server.start()
+            val result = request(
+                server.localPort,
+                "GET",
+                "/rethink/logs?package=com.facebook.katana&blocked=true&limit=12"
+            )
+            assertEquals(200, result.first)
+            assertEquals(Triple("com.facebook.katana", true, 12), observed)
+            assertEquals(400, request(server.localPort, "GET", "/rethink/logs?limit=201").first)
+            assertEquals(401, request(server.localPort, "GET", "/rethink/logs", auth = null).first)
+        } finally {
+            server.close()
+        }
+    }
+
+    @Test
     fun globalConfigReadsAndPersistsTransportPolicyUpdates() {
         var current = ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION)
         val server = ZeroTierControlServer(

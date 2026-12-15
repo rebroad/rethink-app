@@ -135,7 +135,8 @@ class ZeroTierControlServer(
     private val getRethinkMode: (() -> String)? = null,
     private val setRethinkMode: ((String) -> String)? = null,
     private val getAppFirewallPolicy: ((String) -> String?)? = null,
-    private val setAppNetworkAllowed: ((String, Boolean) -> String?)? = null
+    private val setAppNetworkAllowed: ((String, Boolean) -> String?)? = null,
+    private val getConnectionLogs: ((String?, Boolean?, Int) -> String)? = null
 ) : AutoCloseable {
     private val expectedToken = token.toByteArray(StandardCharsets.UTF_8)
     private val requestedPort = port
@@ -254,6 +255,33 @@ class ZeroTierControlServer(
 
     private fun dispatch(method: String, rawPath: String, body: String, socket: Socket) {
         val path = rawPath.substringBefore('?')
+        if (path == "/rethink/logs") {
+            if (method != "GET") return methodNotAllowed(socket, "GET")
+            val read = getConnectionLogs
+                ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"connection logs are unavailable\"}")
+            val params = rawPath.substringAfter('?', "").split('&').filter(String::isNotEmpty).associate {
+                val key = URLDecoder.decode(it.substringBefore('='), StandardCharsets.UTF_8)
+                val value = URLDecoder.decode(it.substringAfter('=', ""), StandardCharsets.UTF_8)
+                key to value
+            }
+            if (params.keys.any { it !in setOf("package", "blocked", "limit") }) {
+                return respond(socket, 400, "Bad Request", "{\"error\":\"unsupported logs query parameter\"}")
+            }
+            val packageName = params["package"]
+            if (packageName != null && !PACKAGE_NAME.matches(packageName)) {
+                return respond(socket, 400, "Bad Request", "{\"error\":\"invalid package name\"}")
+            }
+            val blocked = when (params["blocked"]) {
+                null, "any" -> null
+                "true" -> true
+                "false" -> false
+                else -> return respond(socket, 400, "Bad Request", "{\"error\":\"blocked must be any, true, or false\"}")
+            }
+            val limit = params["limit"]?.toIntOrNull() ?: if (params.containsKey("limit")) 0 else 50
+            if (limit !in 1..200) return respond(socket, 400, "Bad Request", "{\"error\":\"limit must be between 1 and 200\"}")
+            respond(socket, 200, "OK", read(packageName, blocked, limit))
+            return
+        }
         if (path == "/rethink/mode") {
             when (method) {
                 "GET" -> {
@@ -685,6 +713,7 @@ class ZeroTierControlServer(
         private val BOND_MTU_PATH = Regex("/bond/setmtu/([0-9]{1,6})/([a-zA-Z0-9_]{1,16})/([0-9a-fA-F.:]{1,39})")
         private val TRANSPORT_SETTINGS = setOf("allowMobileData", "allowMeteredWifi", "allowSecondaryPort", "mobileHotStandby")
         private val RETHINK_APP_PATH = Regex("/rethink/app/([A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+)")
+        private val PACKAGE_NAME = Regex("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+")
         private val STATUS = Regex("[A-Z_]{1,48}")
         private val TYPE = Regex("[A-Z_]{1,24}")
     }

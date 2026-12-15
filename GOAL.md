@@ -3,3 +3,5 @@ Configure and verify Flip7 (192.168.194.7) to send all IPv4 traffic through pi3 
 Also, I want to be able to configure rethink from the termux command-line, can we create a companion CLI for this purpose? Then I want to use that CLI to enable the firewall, and create rules (if needed) to allow `ssh flip7` from here to continue working, and to enable the `traceroute 8.8.8.8` on flip7 to continue working. Also, why isn't android screencap working on the scrcpy display? This usually works.
 
 Verify SSH over 192.168.192.0/24 rather than the USB ADB-forwarded path, and use the CLI to diagnose traceroute and Facebook internet access in Firewall mode, adding narrow persistent rules if required.
+
+Expose recent blocked-connection logs through the CLI for app-level diagnosis, including Facebook.
