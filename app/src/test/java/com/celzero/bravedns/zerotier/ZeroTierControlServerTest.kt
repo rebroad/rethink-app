@@ -110,6 +110,44 @@ class ZeroTierControlServerTest {
     }
 
     @Test
+    fun exposesAuthenticatedPersistentAppNetworkPolicy() {
+        var allowed = false
+        fun policy(packageName: String) = "{\"package\":\"$packageName\",\"allowed\":$allowed}"
+        val server = ZeroTierControlServer(
+            token = token,
+            snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
+            join = {},
+            leave = {},
+            port = 0,
+            getAppFirewallPolicy = ::policy,
+            setAppNetworkAllowed = { packageName, value -> allowed = value; policy(packageName) }
+        )
+        try {
+            server.start()
+            val initial = request(server.localPort, "GET", "/rethink/app/com.facebook.katana")
+            assertEquals(200, initial.first)
+            assertTrue(initial.second.contains("\"allowed\":false"))
+            val changed = request(
+                server.localPort,
+                "PUT",
+                "/rethink/app/com.facebook.katana",
+                body = "{\"allowed\":true}"
+            )
+            assertEquals(200, changed.first)
+            assertTrue(changed.second.contains("\"allowed\":true"))
+            assertEquals(400, request(
+                server.localPort,
+                "PUT",
+                "/rethink/app/com.facebook.katana",
+                body = "{\"allowed\":maybe}"
+            ).first)
+            assertEquals(404, request(server.localPort, "GET", "/rethink/app/invalid").first)
+        } finally {
+            server.close()
+        }
+    }
+
+    @Test
     fun globalConfigReadsAndPersistsTransportPolicyUpdates() {
         var current = ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION)
         val server = ZeroTierControlServer(

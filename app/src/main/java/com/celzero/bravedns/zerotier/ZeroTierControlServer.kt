@@ -133,7 +133,9 @@ class ZeroTierControlServer(
     private val setBondMtu: ((Int, String, String) -> Boolean)? = null,
     private val setTransportSettings: ((Map<String, Boolean>) -> Unit)? = null,
     private val getRethinkMode: (() -> String)? = null,
-    private val setRethinkMode: ((String) -> String)? = null
+    private val setRethinkMode: ((String) -> String)? = null,
+    private val getAppFirewallPolicy: ((String) -> String?)? = null,
+    private val setAppNetworkAllowed: ((String, Boolean) -> String?)? = null
 ) : AutoCloseable {
     private val expectedToken = token.toByteArray(StandardCharsets.UTF_8)
     private val requestedPort = port
@@ -266,6 +268,31 @@ class ZeroTierControlServer(
                     val update = setRethinkMode
                         ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"Rethink mode control is unavailable\"}")
                     respond(socket, 200, "OK", "{\"mode\":${quote(update(mode))}}")
+                }
+                else -> methodNotAllowed(socket, "GET, PUT")
+            }
+            return
+        }
+        val appMatch = RETHINK_APP_PATH.matchEntire(path)
+        if (appMatch != null) {
+            val packageName = appMatch.groupValues[1]
+            when (method) {
+                "GET" -> {
+                    val read = getAppFirewallPolicy
+                        ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"app firewall control is unavailable\"}")
+                    val json = read(packageName)
+                        ?: return respond(socket, 404, "Not Found", "{\"error\":\"app not found in Rethink\"}")
+                    respond(socket, 200, "OK", json)
+                }
+                "PUT", "POST" -> {
+                    val allowed = Regex("\\\"allowed\\\"\\s*:\\s*(true|false)")
+                        .find(body)?.groupValues?.get(1)?.toBoolean()
+                        ?: return respond(socket, 400, "Bad Request", "{\"error\":\"allowed must be a boolean\"}")
+                    val update = setAppNetworkAllowed
+                        ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"app firewall control is unavailable\"}")
+                    val json = update(packageName, allowed)
+                        ?: return respond(socket, 404, "Not Found", "{\"error\":\"app not found in Rethink\"}")
+                    respond(socket, 200, "OK", json)
                 }
                 else -> methodNotAllowed(socket, "GET, PUT")
             }
@@ -657,6 +684,7 @@ class ZeroTierControlServer(
         private val BOND_ROTATE_PATH = Regex("/bond/rotate/([0-9a-fA-F]{10})")
         private val BOND_MTU_PATH = Regex("/bond/setmtu/([0-9]{1,6})/([a-zA-Z0-9_]{1,16})/([0-9a-fA-F.:]{1,39})")
         private val TRANSPORT_SETTINGS = setOf("allowMobileData", "allowMeteredWifi", "allowSecondaryPort", "mobileHotStandby")
+        private val RETHINK_APP_PATH = Regex("/rethink/app/([A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+)")
         private val STATUS = Regex("[A-Z_]{1,48}")
         private val TYPE = Regex("[A-Z_]{1,24}")
     }

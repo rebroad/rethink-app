@@ -5,6 +5,7 @@
 package com.celzero.bravedns.zerotier
 
 import com.celzero.bravedns.data.AppConfig
+import com.celzero.bravedns.service.FirewallManager
 import android.content.Context
 import android.net.Network
 import android.util.Base64
@@ -249,6 +250,8 @@ class ZeroTierManager(
                 config.changeBraveMode(selected.mode)
                 mode
             },
+            getAppFirewallPolicy = ::appFirewallPolicyJson,
+            setAppNetworkAllowed = ::setAppNetworkAllowed,
             stats = {
                 runBlocking {
                     mutex.withLock {
@@ -459,6 +462,42 @@ class ZeroTierManager(
 
     /** Token for clients running locally on this device against the loopback-only control endpoint. */
     fun controlAuthToken(): String = controlToken
+
+    private fun appFirewallPolicyJson(packageName: String): String? {
+        val application = runCatching {
+            appContext.packageManager.getApplicationInfo(packageName, 0)
+        }.getOrNull() ?: return null
+        val app = runBlocking {
+            FirewallManager.getAppInfoByUidAndPackage(application.uid, packageName)
+        } ?: return null
+        val connection = FirewallManager.ConnectionStatus.values()
+            .firstOrNull { it.id == app.connectionStatus } ?: FirewallManager.ConnectionStatus.ALLOW
+        val firewall = FirewallManager.FirewallStatus.getStatus(app.firewallStatus)
+        return JSONObject()
+            .put("package", packageName)
+            .put("uid", application.uid)
+            .put("allowed", connection == FirewallManager.ConnectionStatus.ALLOW)
+            .put("network", connection.name.lowercase())
+            .put("firewall", firewall.name.lowercase())
+            .toString()
+    }
+
+    private fun setAppNetworkAllowed(packageName: String, allowed: Boolean): String? {
+        val application = runCatching {
+            appContext.packageManager.getApplicationInfo(packageName, 0)
+        }.getOrNull() ?: return null
+        val app = runBlocking {
+            FirewallManager.getAppInfoByUidAndPackage(application.uid, packageName)
+        } ?: return null
+        val firewall = FirewallManager.FirewallStatus.getStatus(app.firewallStatus)
+        val connection = if (allowed) {
+            FirewallManager.ConnectionStatus.ALLOW
+        } else {
+            FirewallManager.ConnectionStatus.BOTH
+        }
+        runBlocking { FirewallManager.updateFirewallStatus(application.uid, firewall, connection) }
+        return appFirewallPolicyJson(packageName)
+    }
 
     private fun ensureControlServer() {
         try {

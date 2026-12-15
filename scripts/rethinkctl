@@ -11,6 +11,9 @@ Usage:
   rethinkctl status            Show the current DNS/firewall mode
   rethinkctl mode              Show the current mode
   rethinkctl mode <mode>       Set mode: dns, firewall, or dns-firewall
+  rethinkctl app <package>     Show a package's persistent network/firewall policy
+  rethinkctl app allow <pkg>   Allow the package on metered and unmetered networks
+  rethinkctl app block <pkg>   Block the package on metered and unmetered networks
 EOF
 }
 
@@ -51,6 +54,26 @@ case ${1:-} in
       request -X PUT --data "{\"mode\":\"$2\"}" "$BASE_URL/rethink/mode"
     else
       request "$BASE_URL/rethink/mode"
+    fi
+    ;;
+  app)
+    if [[ $# == 2 ]]; then
+      package=$2
+      action=show
+    elif [[ $# == 3 && ( $2 == allow || $2 == block ) ]]; then
+      action=$2
+      package=$3
+    else
+      usage >&2
+      exit 2
+    fi
+    [[ $package =~ ^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$ ]] || { echo "Invalid Android package name" >&2; exit 2; }
+    if [[ $action == show ]]; then
+      request "$BASE_URL/rethink/app/$package"
+    else
+      allowed=false
+      [[ $action == allow ]] && allowed=true
+      request -X PUT --data "{\"allowed\":$allowed}" "$BASE_URL/rethink/app/$package"
     fi
     ;;
   *) usage >&2; exit 2 ;;
