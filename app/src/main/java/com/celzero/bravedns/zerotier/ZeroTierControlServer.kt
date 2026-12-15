@@ -135,7 +135,7 @@ class ZeroTierControlServer(
     private val getRethinkMode: (() -> String)? = null,
     private val setRethinkMode: ((String) -> String)? = null,
     private val getAppFirewallPolicy: ((String) -> String?)? = null,
-    private val setAppNetworkAllowed: ((String, Boolean) -> String?)? = null,
+    private val setAppNetworkPolicy: ((String, String) -> String?)? = null,
     private val getConnectionLogs: ((String?, Boolean?, Int) -> String)? = null
 ) : AutoCloseable {
     private val expectedToken = token.toByteArray(StandardCharsets.UTF_8)
@@ -313,12 +313,14 @@ class ZeroTierControlServer(
                     respond(socket, 200, "OK", json)
                 }
                 "PUT", "POST" -> {
-                    val allowed = Regex("\\\"allowed\\\"\\s*:\\s*(true|false)")
-                        .find(body)?.groupValues?.get(1)?.toBoolean()
-                        ?: return respond(socket, 400, "Bad Request", "{\"error\":\"allowed must be a boolean\"}")
-                    val update = setAppNetworkAllowed
+                    val policy = Regex("\\\"policy\\\"\\s*:\\s*\\\"(allow|block|unmetered-only)\\\"")
+                        .find(body)?.groupValues?.get(1)
+                        ?: Regex("\\\"allowed\\\"\\s*:\\s*(true|false)")
+                            .find(body)?.groupValues?.get(1)?.let { if (it == "true") "allow" else "block" }
+                        ?: return respond(socket, 400, "Bad Request", "{\"error\":\"policy must be allow, block, or unmetered-only\"}")
+                    val update = setAppNetworkPolicy
                         ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"app firewall control is unavailable\"}")
-                    val json = update(packageName, allowed)
+                    val json = update(packageName, policy)
                         ?: return respond(socket, 404, "Not Found", "{\"error\":\"app not found in Rethink\"}")
                     respond(socket, 200, "OK", json)
                 }

@@ -111,8 +111,9 @@ class ZeroTierControlServerTest {
 
     @Test
     fun exposesAuthenticatedPersistentAppNetworkPolicy() {
-        var allowed = false
-        fun policy(packageName: String) = "{\"package\":\"$packageName\",\"allowed\":$allowed}"
+        var currentPolicy = "metered"
+        fun policy(packageName: String) =
+            "{\"package\":\"$packageName\",\"allowed\":${currentPolicy == "allow"},\"policy\":\"$currentPolicy\"}"
         val server = ZeroTierControlServer(
             token = token,
             snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
@@ -120,26 +121,29 @@ class ZeroTierControlServerTest {
             leave = {},
             port = 0,
             getAppFirewallPolicy = ::policy,
-            setAppNetworkAllowed = { packageName, value -> allowed = value; policy(packageName) }
+            setAppNetworkPolicy = { packageName, value ->
+                currentPolicy = value
+                policy(packageName)
+            }
         )
         try {
             server.start()
             val initial = request(server.localPort, "GET", "/rethink/app/com.facebook.katana")
             assertEquals(200, initial.first)
-            assertTrue(initial.second.contains("\"allowed\":false"))
+            assertTrue(initial.second.contains("\"policy\":\"metered\""))
             val changed = request(
                 server.localPort,
                 "PUT",
                 "/rethink/app/com.facebook.katana",
-                body = "{\"allowed\":true}"
+                body = "{\"policy\":\"unmetered-only\"}"
             )
             assertEquals(200, changed.first)
-            assertTrue(changed.second.contains("\"allowed\":true"))
+            assertTrue(changed.second.contains("\"policy\":\"unmetered-only\""))
             assertEquals(400, request(
                 server.localPort,
                 "PUT",
                 "/rethink/app/com.facebook.katana",
-                body = "{\"allowed\":maybe}"
+                body = "{\"policy\":\"anything\"}"
             ).first)
             assertEquals(404, request(server.localPort, "GET", "/rethink/app/invalid").first)
         } finally {

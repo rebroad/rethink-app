@@ -256,7 +256,7 @@ class ZeroTierManager(
                 mode
             },
             getAppFirewallPolicy = ::appFirewallPolicyJson,
-            setAppNetworkAllowed = ::setAppNetworkAllowed,
+            setAppNetworkPolicy = ::setAppNetworkPolicy,
             getConnectionLogs = { packageName, blocked, limit ->
                 val dao = checkNotNull(connectionTrackerDAO) { "Rethink connection logs are unavailable" }
                 val dnsDao = checkNotNull(dnsLogDAO) { "Rethink DNS logs are unavailable" }
@@ -526,11 +526,17 @@ class ZeroTierManager(
             .put("uid", application.uid)
             .put("allowed", connection == FirewallManager.ConnectionStatus.ALLOW)
             .put("network", connection.name.lowercase())
+            .put("policy", when (connection) {
+                FirewallManager.ConnectionStatus.ALLOW -> "allow"
+                FirewallManager.ConnectionStatus.BOTH -> "block"
+                FirewallManager.ConnectionStatus.METERED -> "metered"
+                FirewallManager.ConnectionStatus.UNMETERED -> "unmetered-only"
+            })
             .put("firewall", firewall.name.lowercase())
             .toString()
     }
 
-    private fun setAppNetworkAllowed(packageName: String, allowed: Boolean): String? {
+    private fun setAppNetworkPolicy(packageName: String, policy: String): String? {
         val application = runCatching {
             appContext.packageManager.getApplicationInfo(packageName, 0)
         }.getOrNull() ?: return null
@@ -538,10 +544,11 @@ class ZeroTierManager(
             FirewallManager.getAppInfoByUidAndPackage(application.uid, packageName)
         } ?: return null
         val firewall = FirewallManager.FirewallStatus.getStatus(app.firewallStatus)
-        val connection = if (allowed) {
-            FirewallManager.ConnectionStatus.ALLOW
-        } else {
-            FirewallManager.ConnectionStatus.BOTH
+        val connection = when (policy) {
+            "allow" -> FirewallManager.ConnectionStatus.ALLOW
+            "block" -> FirewallManager.ConnectionStatus.BOTH
+            "unmetered-only" -> FirewallManager.ConnectionStatus.UNMETERED
+            else -> return null
         }
         runBlocking { FirewallManager.updateFirewallStatus(application.uid, firewall, connection) }
         return appFirewallPolicyJson(packageName)

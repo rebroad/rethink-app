@@ -11,8 +11,9 @@ Usage:
   rethinkctl mode              Show the current mode
   rethinkctl mode <mode>       Set mode: dns, firewall, or dns-firewall
   rethinkctl app <package>     Show a package's persistent network/firewall policy
-  rethinkctl app allow <pkg>   Allow the package on metered and unmetered networks
-  rethinkctl app block <pkg>   Block the package on metered and unmetered networks
+  rethinkctl app allow <pkg>   Allow the package on all networks
+  rethinkctl app block <pkg>   Block the package on all networks
+  rethinkctl app unmetered-only <pkg>  Allow only unmetered Wi-Fi
   rethinkctl logs [--package <pkg>] [--blocked | --allowed] [--limit <n>]
 EOF
 }
@@ -60,7 +61,7 @@ case ${1:-} in
     if [[ $# == 2 ]]; then
       package=$2
       action=show
-    elif [[ $# == 3 && ( $2 == allow || $2 == block ) ]]; then
+    elif [[ $# == 3 && ( $2 == allow || $2 == block || $2 == unmetered-only ) ]]; then
       action=$2
       package=$3
     else
@@ -71,9 +72,7 @@ case ${1:-} in
     if [[ $action == show ]]; then
       request "$BASE_URL/rethink/app/$package"
     else
-      allowed=false
-      [[ $action == allow ]] && allowed=true
-      request -X PUT --data "{\"allowed\":$allowed}" "$BASE_URL/rethink/app/$package"
+      request -X PUT --data "{\"policy\":\"$action\"}" "$BASE_URL/rethink/app/$package"
     fi
     ;;
   logs)
