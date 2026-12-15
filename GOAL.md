@@ -1,3 +1,5 @@
+GOAL.md is for goals only; do not add status or implementation details here. Put that information in the relevant documentation.
+
 Configure and verify Flip7 (192.168.194.7) to send all IPv4 traffic through pi3 (192.168.194.3) over the dedicated ZeroTier network, block LAN/private-network access and VPN bypass, and confirm the route and public egress end to end. Pi3's persistent firewall/NAT rules, Flip7's ZeroTier allowDefault setting, and the Central default route are in place. Firestack preserves both TUN and ZeroTier defaults and checks Rethink policy before ZeroTier egress (`ad7be759`); the corrected APK still needs installation. Remaining: verify Rethink/Android routing and lockdown, public egress through pi3, traceroute and LAN blocking.
 
 The Termux companion CLI (`scripts/rethinkctl`) supports mode changes, reversible ZeroTier network enable/disable, per-app network policies, and recent DNS/connection logs. Remaining: use it on Flip7 in Firewall mode, add persistent per-app policies as needed for SSH and `traceroute 8.8.8.8`, diagnose Facebook access, and resolve Android screencap on the scrcpy virtual display.
