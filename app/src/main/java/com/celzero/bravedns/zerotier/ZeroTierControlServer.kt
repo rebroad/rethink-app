@@ -313,11 +313,11 @@ class ZeroTierControlServer(
                     respond(socket, 200, "OK", json)
                 }
                 "PUT", "POST" -> {
-                    val policy = Regex("\\\"policy\\\"\\s*:\\s*\\\"(allow|block|unmetered-only)\\\"")
+                    val policy = Regex("\\\"policy\\\"\\s*:\\s*\\\"(allow|block|metered|unmetered-only)\\\"")
                         .find(body)?.groupValues?.get(1)
                         ?: Regex("\\\"allowed\\\"\\s*:\\s*(true|false)")
                             .find(body)?.groupValues?.get(1)?.let { if (it == "true") "allow" else "block" }
-                        ?: return respond(socket, 400, "Bad Request", "{\"error\":\"policy must be allow, block, or unmetered-only\"}")
+                        ?: return respond(socket, 400, "Bad Request", "{\"error\":\"policy must be allow, block, metered, or unmetered-only\"}")
                     val update = setAppNetworkPolicy
                         ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"app firewall control is unavailable\"}")
                     val json = update(packageName, policy)

@@ -13,6 +13,7 @@ Usage:
   rethinkctl app <package>     Show a package's persistent network/firewall policy
   rethinkctl app allow <pkg>   Allow the package on all networks
   rethinkctl app block <pkg>   Block the package on all networks
+  rethinkctl app metered <pkg>  Allow mobile and metered Wi-Fi
   rethinkctl app unmetered-only <pkg>  Allow only unmetered Wi-Fi
   rethinkctl logs [--package <pkg>] [--blocked | --allowed] [--limit <n>]
 EOF
@@ -61,7 +62,7 @@ case ${1:-} in
     if [[ $# == 2 ]]; then
       package=$2
       action=show
-    elif [[ $# == 3 && ( $2 == allow || $2 == block || $2 == unmetered-only ) ]]; then
+    elif [[ $# == 3 && ( $2 == allow || $2 == block || $2 == metered || $2 == unmetered-only ) ]]; then
       action=$2
       package=$3
     else

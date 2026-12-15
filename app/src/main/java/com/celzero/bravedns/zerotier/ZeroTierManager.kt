@@ -547,6 +547,7 @@ class ZeroTierManager(
         val connection = when (policy) {
             "allow" -> FirewallManager.ConnectionStatus.ALLOW
             "block" -> FirewallManager.ConnectionStatus.BOTH
+            "metered" -> FirewallManager.ConnectionStatus.METERED
             "unmetered-only" -> FirewallManager.ConnectionStatus.UNMETERED
             else -> return null
         }

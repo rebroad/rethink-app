@@ -131,6 +131,14 @@ class ZeroTierControlServerTest {
             val initial = request(server.localPort, "GET", "/rethink/app/com.facebook.katana")
             assertEquals(200, initial.first)
             assertTrue(initial.second.contains("\"policy\":\"metered\""))
+            val metered = request(
+                server.localPort,
+                "PUT",
+                "/rethink/app/com.facebook.katana",
+                body = "{\"policy\":\"metered\"}"
+            )
+            assertEquals(200, metered.first)
+            assertTrue(metered.second.contains("\"policy\":\"metered\""))
             val changed = request(
                 server.localPort,
                 "PUT",
