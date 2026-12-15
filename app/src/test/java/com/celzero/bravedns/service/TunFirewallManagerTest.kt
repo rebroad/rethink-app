@@ -300,6 +300,21 @@ class TunFirewallManagerTest : KoinTest {
     }
 
     @Test
+    fun `RULE1E - unmetered-only policy blocks metered Wi-Fi`() = runTest {
+        val uid = 10123
+        val connInfo = createConnInfo(uid = uid)
+        coEvery { FirewallManager.connectionStatus(uid) } returns FirewallManager.ConnectionStatus.METERED
+
+        val underlyingNetworks = mockk<ConnectionMonitor.UnderlyingNetworks>(relaxed = true)
+        every { underlyingNetworks.useActive } returns true
+        every { underlyingNetworks.isActiveNetworkMetered } returns true
+        every { persistentState.treatOnlyMobileNetworkAsMetered } returns false
+
+        val result = TunFirewallManager.firewall(createParams(connInfo = connInfo, underlyingNetworks = underlyingNetworks))
+        assertEquals(FirewallRuleset.RULE1E, result)
+    }
+
+    @Test
     fun `RULE16 - App paused in lockdown`() = runTest {
         val result = TunFirewallManager.firewall(createParams(isLockdown = true, isAppPaused = true))
         assertEquals(FirewallRuleset.RULE16, result)
