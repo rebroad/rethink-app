@@ -200,6 +200,33 @@ internal fun zeroTierState(
     mobileHotStandby = mobileHotStandby
 )
 
+/** CLI names describe networks allowed; ConnectionStatus stores networks blocked. */
+internal object RethinkCliAppPolicy {
+    fun fromCli(policy: String): FirewallManager.ConnectionStatus? = when (policy) {
+        "allow" -> FirewallManager.ConnectionStatus.ALLOW
+        "block" -> FirewallManager.ConnectionStatus.BOTH
+        // METERED blocks metered networks, leaving unmetered Wi-Fi allowed.
+        "unmetered-only" -> FirewallManager.ConnectionStatus.METERED
+        // UNMETERED blocks unmetered Wi-Fi, leaving metered networks allowed.
+        "metered" -> FirewallManager.ConnectionStatus.UNMETERED
+        else -> null
+    }
+
+    fun toCli(status: FirewallManager.ConnectionStatus): String = when (status) {
+        FirewallManager.ConnectionStatus.ALLOW -> "allow"
+        FirewallManager.ConnectionStatus.BOTH -> "block"
+        FirewallManager.ConnectionStatus.METERED -> "unmetered-only"
+        FirewallManager.ConnectionStatus.UNMETERED -> "metered"
+    }
+
+    fun allowedNetwork(status: FirewallManager.ConnectionStatus): String = when (status) {
+        FirewallManager.ConnectionStatus.ALLOW -> "allow"
+        FirewallManager.ConnectionStatus.BOTH -> "block"
+        FirewallManager.ConnectionStatus.METERED -> "unmetered"
+        FirewallManager.ConnectionStatus.UNMETERED -> "metered"
+    }
+}
+
 /** A process-lifetime ZeroTier node whose identity and SDK data live in app-private files. */
 class ZeroTierManager(
     context: Context,
@@ -524,14 +551,9 @@ class ZeroTierManager(
         return JSONObject()
             .put("package", packageName)
             .put("uid", application.uid)
-            .put("allowed", connection == FirewallManager.ConnectionStatus.ALLOW)
-            .put("network", connection.name.lowercase())
-            .put("policy", when (connection) {
-                FirewallManager.ConnectionStatus.ALLOW -> "allow"
-                FirewallManager.ConnectionStatus.BOTH -> "block"
-                FirewallManager.ConnectionStatus.METERED -> "metered"
-                FirewallManager.ConnectionStatus.UNMETERED -> "unmetered-only"
-            })
+            .put("allowed", connection != FirewallManager.ConnectionStatus.BOTH)
+            .put("network", RethinkCliAppPolicy.allowedNetwork(connection))
+            .put("policy", RethinkCliAppPolicy.toCli(connection))
             .put("firewall", firewall.name.lowercase())
             .toString()
     }
@@ -544,13 +566,7 @@ class ZeroTierManager(
             FirewallManager.getAppInfoByUidAndPackage(application.uid, packageName)
         } ?: return null
         val firewall = FirewallManager.FirewallStatus.getStatus(app.firewallStatus)
-        val connection = when (policy) {
-            "allow" -> FirewallManager.ConnectionStatus.ALLOW
-            "block" -> FirewallManager.ConnectionStatus.BOTH
-            "metered" -> FirewallManager.ConnectionStatus.METERED
-            "unmetered-only" -> FirewallManager.ConnectionStatus.UNMETERED
-            else -> return null
-        }
+        val connection = RethinkCliAppPolicy.fromCli(policy) ?: return null
         runBlocking { FirewallManager.updateFirewallStatus(application.uid, firewall, connection) }
         return appFirewallPolicyJson(packageName)
     }

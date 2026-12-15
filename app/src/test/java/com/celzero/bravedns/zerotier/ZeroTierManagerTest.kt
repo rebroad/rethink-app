@@ -1,6 +1,7 @@
 package com.celzero.bravedns.zerotier
 
 import java.net.InetSocketAddress
+import com.celzero.bravedns.service.FirewallManager
 import com.zerotier.sdk.NodeStatus
 import com.zerotier.sdk.VirtualNetworkConfig
 import com.zerotier.sdk.VirtualNetworkConfigOperation
@@ -17,6 +18,23 @@ import org.junit.rules.TemporaryFolder
 class ZeroTierManagerTest {
     @get:Rule val temp = TemporaryFolder()
     private val networkId = "8056c2e21c000001"
+
+    @Test fun `CLI network policies map to the allowed network class`() {
+        assertEquals(
+            FirewallManager.ConnectionStatus.METERED,
+            RethinkCliAppPolicy.fromCli("unmetered-only")
+        )
+        assertEquals("unmetered-only", RethinkCliAppPolicy.toCli(FirewallManager.ConnectionStatus.METERED))
+        assertEquals("unmetered", RethinkCliAppPolicy.allowedNetwork(FirewallManager.ConnectionStatus.METERED))
+
+        assertEquals(
+            FirewallManager.ConnectionStatus.UNMETERED,
+            RethinkCliAppPolicy.fromCli("metered")
+        )
+        assertEquals("metered", RethinkCliAppPolicy.toCli(FirewallManager.ConnectionStatus.UNMETERED))
+        assertEquals("metered", RethinkCliAppPolicy.allowedNetwork(FirewallManager.ConnectionStatus.UNMETERED))
+        assertNull(RethinkCliAppPolicy.fromCli("metered-only"))
+    }
 
     @Test fun `network id parser accepts only 16 hex digits`() {
         assertEquals(0x8056c2e21c000001UL.toLong(), ZeroTierManager.parseNetworkId("8056c2e21c000001"))
