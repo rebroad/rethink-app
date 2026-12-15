@@ -25,6 +25,11 @@ if [[ ${1:-} == token ]]; then
   exit 0
 fi
 
+if [[ ${1:-} == -h || ${1:-} == --help || -z ${1:-} ]]; then
+  usage
+  exit 0
+fi
+
 [[ -r $TOKEN_FILE ]] || {
   echo "Missing control token: $TOKEN_FILE" >&2
   echo "In Rethink > ZeroTier, copy the CLI token setup command, then run rethinkctl token and paste the token only." >&2
@@ -48,6 +53,5 @@ case ${1:-} in
       request "$BASE_URL/rethink/mode"
     fi
     ;;
-  -h|--help|"") usage ;;
   *) usage >&2; exit 2 ;;
 esac
