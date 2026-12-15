@@ -43,14 +43,14 @@ allprojects {
 
         when (firestackRepo) {
             "jitpack" -> {
-                // jitpack.io/#celzero/firestack
+                // jitpack.io/#rebroad/firestack
                 maven { url = uri("https://jitpack.io") }
             }
             "github" -> {
-                // maven.pkg.github.com/celzero/firestack
+                // maven.pkg.github.com/rebroad/firestack
                 maven {
                     name = "GitHubPackages"
-                    url = uri("https://maven.pkg.github.com/celzero/firestack")
+                    url = uri("https://maven.pkg.github.com/rebroad/firestack")
                     credentials {
                         username =
                             project.findProperty("gpr.user")?.toString() ?: System.getenv("USERNAME_GITHUB")

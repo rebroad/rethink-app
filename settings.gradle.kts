@@ -22,13 +22,13 @@ dependencyResolutionManagement {
         val firestackRepo = providers.gradleProperty("firestackRepo").orElse("github").get()
 
         if (firestackRepo == "jitpack") {
-            // jitpack.io/#celzero/firestack
+            // jitpack.io/#rebroad/firestack
             maven { url = uri("https://jitpack.io") }
         } else if (firestackRepo == "github") {
-            // maven.pkg.github.com/celzero/firestack
+            // maven.pkg.github.com/rebroad/firestack
             maven {
                 name = "GitHubPackages"
-                url = uri("https://maven.pkg.github.com/celzero/firestack")
+                url = uri("https://maven.pkg.github.com/rebroad/firestack")
                 credentials {
                     username = providers.gradleProperty("gpr.user").orElse(providers.environmentVariable("USERNAME_GITHUB")).getOrNull()
                     password = providers.gradleProperty("gpr.key").orElse(providers.environmentVariable("TOKEN_GITHUB")).getOrNull()
