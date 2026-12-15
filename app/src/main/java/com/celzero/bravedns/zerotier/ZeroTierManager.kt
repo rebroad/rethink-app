@@ -4,6 +4,7 @@
  */
 package com.celzero.bravedns.zerotier
 
+import com.celzero.bravedns.data.AppConfig
 import android.content.Context
 import android.net.Network
 import android.util.Base64
@@ -199,7 +200,8 @@ internal fun zeroTierState(
 class ZeroTierManager(
     context: Context,
     private val packetAdapter: ZeroTierPacketAdapter,
-    private val nodeFactory: (Long) -> Node = { Node(it) }
+    private val nodeFactory: (Long) -> Node = { Node(it) },
+    private val appConfig: AppConfig? = null
 ) {
     private val appContext = context.applicationContext
     private val store = ZeroTierDataStore(File(appContext.filesDir, "zerotier"))
@@ -228,6 +230,25 @@ class ZeroTierManager(
                 runBlocking { updateNetworkSettings(networkId, settings).getOrThrow() }
             },
             setTransportSettings = ::setTransportSettings,
+            getRethinkMode = {
+                when (appConfig?.getBraveMode()) {
+                    AppConfig.BraveMode.DNS -> "dns"
+                    AppConfig.BraveMode.FIREWALL -> "firewall"
+                    AppConfig.BraveMode.DNS_FIREWALL -> "dns-firewall"
+                    null -> "unavailable"
+                }
+            },
+            setRethinkMode = { mode ->
+                val config = checkNotNull(appConfig) { "Rethink mode control is unavailable" }
+                val selected = when (mode) {
+                    "dns" -> AppConfig.BraveMode.DNS
+                    "firewall" -> AppConfig.BraveMode.FIREWALL
+                    "dns-firewall" -> AppConfig.BraveMode.DNS_FIREWALL
+                    else -> error("unsupported Rethink mode")
+                }
+                config.changeBraveMode(selected.mode)
+                mode
+            },
             stats = {
                 runBlocking {
                     mutex.withLock {

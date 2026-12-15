@@ -131,7 +131,9 @@ class ZeroTierControlServer(
     private val bondPeerJson: ((String) -> String?)? = null,
     private val rotateBond: ((String) -> Boolean)? = null,
     private val setBondMtu: ((Int, String, String) -> Boolean)? = null,
-    private val setTransportSettings: ((Map<String, Boolean>) -> Unit)? = null
+    private val setTransportSettings: ((Map<String, Boolean>) -> Unit)? = null,
+    private val getRethinkMode: (() -> String)? = null,
+    private val setRethinkMode: ((String) -> String)? = null
 ) : AutoCloseable {
     private val expectedToken = token.toByteArray(StandardCharsets.UTF_8)
     private val requestedPort = port
@@ -250,6 +252,25 @@ class ZeroTierControlServer(
 
     private fun dispatch(method: String, rawPath: String, body: String, socket: Socket) {
         val path = rawPath.substringBefore('?')
+        if (path == "/rethink/mode") {
+            when (method) {
+                "GET" -> {
+                    val mode = getRethinkMode
+                        ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"Rethink mode control is unavailable\"}")
+                    respond(socket, 200, "OK", "{\"mode\":${quote(mode())}}")
+                }
+                "PUT", "POST" -> {
+                    val mode = Regex("\\\"mode\\\"\\s*:\\s*\\\"(dns|firewall|dns-firewall)\\\"")
+                        .find(body)?.groupValues?.get(1)
+                        ?: return respond(socket, 400, "Bad Request", "{\"error\":\"mode must be dns, firewall, or dns-firewall\"}")
+                    val update = setRethinkMode
+                        ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"Rethink mode control is unavailable\"}")
+                    respond(socket, 200, "OK", "{\"mode\":${quote(update(mode))}}")
+                }
+                else -> methodNotAllowed(socket, "GET, PUT")
+            }
+            return
+        }
         if (path == "/config") {
             when (method) {
                 "GET" -> respond(socket, 200, "OK", transportSettingsJson(snapshot()))

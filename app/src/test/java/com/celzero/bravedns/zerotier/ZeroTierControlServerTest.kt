@@ -84,6 +84,32 @@ class ZeroTierControlServerTest {
     }
 
     @Test
+    fun exposesAuthenticatedRethinkModeReadAndUpdate() {
+        var currentMode = "dns"
+        val server = ZeroTierControlServer(
+            token = token,
+            snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
+            join = {},
+            leave = {},
+            port = 0,
+            getRethinkMode = { currentMode },
+            setRethinkMode = { currentMode = it; it }
+        )
+        try {
+            server.start()
+            assertEquals(200, request(server.localPort, "GET", "/rethink/mode").first)
+            assertTrue(request(server.localPort, "GET", "/rethink/mode").second.contains("\"mode\":\"dns\""))
+            val changed = request(server.localPort, "PUT", "/rethink/mode", body = "{\"mode\":\"firewall\"}")
+            assertEquals(200, changed.first)
+            assertTrue(changed.second.contains("\"mode\":\"firewall\""))
+            assertEquals(400, request(server.localPort, "PUT", "/rethink/mode", body = "{\"mode\":\"unknown\"}").first)
+            assertEquals(401, request(server.localPort, "GET", "/rethink/mode", auth = null).first)
+        } finally {
+            server.close()
+        }
+    }
+
+    @Test
     fun globalConfigReadsAndPersistsTransportPolicyUpdates() {
         var current = ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION)
         val server = ZeroTierControlServer(

@@ -1,0 +1,53 @@
+#!/data/data/com.termux/files/usr/bin/bash
+set -euo pipefail
+
+BASE_URL=${RETHINKCTL_URL:-http://127.0.0.1:9993}
+TOKEN_FILE=${RETHINKCTL_TOKEN_FILE:-${PREFIX:-/data/data/com.termux/files/usr}/etc/rethinkctl/token}
+
+usage() {
+  cat <<'EOF'
+Usage:
+  rethinkctl token             Read the Rethink control token from stdin and save it
+  rethinkctl status            Show the current DNS/firewall mode
+  rethinkctl mode              Show the current mode
+  rethinkctl mode <mode>       Set mode: dns, firewall, or dns-firewall
+EOF
+}
+
+if [[ ${1:-} == token ]]; then
+  mkdir -p "$(dirname "$TOKEN_FILE")"
+  umask 077
+  IFS= read -r token || true
+  [[ -n ${token:-} ]] || { echo "No token received on stdin" >&2; exit 2; }
+  printf '%s\n' "$token" > "$TOKEN_FILE"
+  chmod 600 "$TOKEN_FILE"
+  echo "Saved control token to $TOKEN_FILE"
+  exit 0
+fi
+
+[[ -r $TOKEN_FILE ]] || {
+  echo "Missing control token: $TOKEN_FILE" >&2
+  echo "In Rethink > ZeroTier, copy the CLI token setup command, then run rethinkctl token and paste the token only." >&2
+  exit 2
+}
+token=$(<"$TOKEN_FILE")
+[[ -n $token ]] || { echo "Control token is empty: $TOKEN_FILE" >&2; exit 2; }
+
+request() {
+  curl --fail-with-body --silent --show-error --max-time 5 \
+    -H "X-ZT1-Auth: $token" -H 'Content-Type: application/json' "$@"
+}
+
+case ${1:-} in
+  status|mode)
+    if [[ ${1:-} == status && $# -ne 1 ]] || [[ ${1:-} == mode && $# -gt 2 ]]; then usage >&2; exit 2; fi
+    if [[ ${1:-} == mode && $# == 2 ]]; then
+      case $2 in dns|firewall|dns-firewall) ;; *) usage >&2; exit 2 ;; esac
+      request -X PUT --data "{\"mode\":\"$2\"}" "$BASE_URL/rethink/mode"
+    else
+      request "$BASE_URL/rethink/mode"
+    fi
+    ;;
+  -h|--help|"") usage ;;
+  *) usage >&2; exit 2 ;;
+esac

@@ -144,6 +144,7 @@ if (( INSTALL )); then
   SSH_OPTIONS=()
   if [[ -f "$ADB_SSH_CONFIG" ]]; then SSH_OPTIONS=(-F "$ADB_SSH_CONFIG"); fi
   REMOTE_CLI=${REMOTE_CLI:-/data/data/com.termux/files/usr/tmp/zerotier-cli}
+  REMOTE_RETHINKCTL=${REMOTE_RETHINKCTL:-/data/data/com.termux/files/usr/tmp/rethinkctl}
 
   echo "Installing $APK over USB ADB ($ADB_SERIAL)..."
   "$ADB_BIN" -s "$ADB_SERIAL" install -r "$APK"
@@ -166,11 +167,13 @@ if (( INSTALL )); then
     -o BatchMode=yes
     -o ConnectTimeout=10
   )
-  echo "Copying zerotier-cli to Termux over the USB ADB tunnel..."
+  echo "Copying zerotier-cli and rethinkctl to Termux over the USB ADB tunnel..."
   scp "${USB_SSH_OPTIONS[@]}" -P "$ADB_FORWARD_PORT" \
     "$CLI_BINARY" "$ADB_SSH_TARGET:$REMOTE_CLI"
+  scp "${USB_SSH_OPTIONS[@]}" -P "$ADB_FORWARD_PORT" \
+    "$ROOT/scripts/rethinkctl" "$ADB_SSH_TARGET:$REMOTE_RETHINKCTL"
   ssh "${USB_SSH_OPTIONS[@]}" -p "$ADB_FORWARD_PORT" "$ADB_SSH_TARGET" \
-    "install -Dm755 '$REMOTE_CLI' \"\$PREFIX/bin/zerotier-cli\" && \"\$PREFIX/bin/zerotier-cli\" -v"
+    "install -Dm755 '$REMOTE_CLI' \"\$PREFIX/bin/zerotier-cli\" && install -Dm755 '$REMOTE_RETHINKCTL' \"\$PREFIX/bin/rethinkctl\" && \"\$PREFIX/bin/zerotier-cli\" -v && \"\$PREFIX/bin/rethinkctl\" --help"
 fi
 
 exit "$TEST_STATUS"
