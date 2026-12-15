@@ -6,6 +6,7 @@ package com.celzero.bravedns.zerotier
 
 import com.celzero.bravedns.data.AppConfig
 import com.celzero.bravedns.database.ConnectionTrackerDAO
+import com.celzero.bravedns.database.DnsLogDAO
 import com.celzero.bravedns.service.FirewallManager
 import android.content.Context
 import android.net.Network
@@ -205,7 +206,8 @@ class ZeroTierManager(
     private val packetAdapter: ZeroTierPacketAdapter,
     private val nodeFactory: (Long) -> Node = { Node(it) },
     private val appConfig: AppConfig? = null,
-    private val connectionTrackerDAO: ConnectionTrackerDAO? = null
+    private val connectionTrackerDAO: ConnectionTrackerDAO? = null,
+    private val dnsLogDAO: DnsLogDAO? = null
 ) {
     private val appContext = context.applicationContext
     private val store = ZeroTierDataStore(File(appContext.filesDir, "zerotier"))
@@ -257,24 +259,44 @@ class ZeroTierManager(
             setAppNetworkAllowed = ::setAppNetworkAllowed,
             getConnectionLogs = { packageName, blocked, limit ->
                 val dao = checkNotNull(connectionTrackerDAO) { "Rethink connection logs are unavailable" }
+                val dnsDao = checkNotNull(dnsLogDAO) { "Rethink DNS logs are unavailable" }
                 runBlocking {
                     val blockedFilter = when (blocked) { true -> 1; false -> 2; null -> 0 }
                     val rows = dao.getRecentCliConnections(packageName, blockedFilter, limit)
-                    JSONArray().apply {
-                        rows.forEach { row ->
-                            put(JSONObject().apply {
-                                put("time", row.timeStamp)
-                                put("package", row.packageName)
-                                put("app", row.appName)
-                                put("uid", row.uid)
-                                put("ip", row.ipAddress)
-                                put("port", row.port)
-                                put("protocol", row.protocol)
-                                put("blocked", row.isBlocked)
-                                put("reason", row.blockedByRule)
-                                put("domain", row.dnsQuery ?: "")
-                            })
+                    val dnsRows = dnsDao.getRecentCliLogs(packageName, blockedFilter, limit)
+                    val entries = mutableListOf<Pair<Long, JSONObject>>()
+                    rows.forEach { row ->
+                        entries += row.timeStamp to JSONObject().apply {
+                            put("source", "connection")
+                            put("time", row.timeStamp)
+                            put("package", row.packageName)
+                            put("app", row.appName)
+                            put("uid", row.uid)
+                            put("ip", row.ipAddress)
+                            put("port", row.port)
+                            put("protocol", row.protocol)
+                            put("blocked", row.isBlocked)
+                            put("reason", row.blockedByRule)
+                            put("domain", row.dnsQuery ?: "")
                         }
+                    }
+                    dnsRows.forEach { row ->
+                        entries += row.time to JSONObject().apply {
+                            put("source", "dns")
+                            put("time", row.time)
+                            put("package", row.packageName)
+                            put("app", row.appName)
+                            put("uid", row.uid)
+                            put("ip", row.responseIps)
+                            put("blocked", row.isBlocked)
+                            put("reason", row.blockedReason)
+                            put("blocklists", row.blockLists)
+                            put("domain", row.queryStr)
+                            put("response", row.response)
+                        }
+                    }
+                    JSONArray().apply {
+                        entries.sortedByDescending { it.first }.take(limit).forEach { put(it.second) }
                     }.toString()
                 }
             },

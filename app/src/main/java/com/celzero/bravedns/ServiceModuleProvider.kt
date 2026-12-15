@@ -68,7 +68,11 @@ private val schedulerModule = module { single { ScheduleManager(androidContext()
 
 private val zeroTierModule = module {
     single<ZeroTierPacketAdapter> { AndroidZeroTierPacketAdapter() }
-    single { ZeroTierManager(androidContext(), get(), appConfig = get(), connectionTrackerDAO = get()) }
+    single {
+        ZeroTierManager(
+            androidContext(), get(), appConfig = get(), connectionTrackerDAO = get(), dnsLogDAO = get()
+        )
+    }
 }
 
 private val stateMachine = module {

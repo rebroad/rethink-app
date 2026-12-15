@@ -4,4 +4,4 @@ Also, I want to be able to configure rethink from the termux command-line, can w
 
 Verify SSH over 192.168.192.0/24 rather than the USB ADB-forwarded path, and use the CLI to diagnose traceroute and Facebook internet access in Firewall mode, adding narrow persistent rules if required.
 
-Expose recent blocked-connection logs through the CLI for app-level diagnosis, including Facebook.
+Expose recent blocked DNS and connection logs through the CLI for app-level diagnosis, including Facebook.

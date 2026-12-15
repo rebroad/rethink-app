@@ -27,6 +27,13 @@ import com.celzero.bravedns.util.Constants.Companion.MAX_LOGS
 @Dao
 interface DnsLogDAO {
 
+    @Query(
+        "select * from DNSLogs where (:packageName is null or packageName = :packageName) " +
+            "and (:blocked = 0 or (:blocked = 1 and isBlocked = 1) or (:blocked = 2 and isBlocked = 0)) " +
+            "order by id desc limit :limit"
+    )
+    suspend fun getRecentCliLogs(packageName: String?, blocked: Int, limit: Int): List<DnsLog>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE) fun insert(dnsLog: DnsLog)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE) fun insertBatch(dnsLogs: List<DnsLog>)
