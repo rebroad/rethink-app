@@ -165,8 +165,8 @@ class ZeroTierControlServerTest {
         val server = ZeroTierControlServer(
             token = token,
             snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
-            join = { fail("enable toggle must not use join directly") },
-            leave = { fail("disable toggle must not forget membership") },
+            join = { throw AssertionError("enable toggle must not use join directly") },
+            leave = { throw AssertionError("disable toggle must not forget membership") },
             port = 0,
             setNetworkEnabled = { id, enabled -> updates += id to enabled }
         )
