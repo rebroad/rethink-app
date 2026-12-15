@@ -77,7 +77,7 @@ if [[ ! -f "$CLI_BINARY" ]]; then
 fi
 
 GRADLE_ZEROTIER_ARGS=(-PzerotierSdkAar="$SDK_AAR")
-FIRESTACK_SOURCE=${FIRESTACK_SOURCE_DIR:-/mnt/kingston/@home/rebroad/src/firestack}
+FIRESTACK_SOURCE=${FIRESTACK_SOURCE_DIR:-$HOME/src/firestack}
 FIRESTACK_BUILD=${FIRESTACK_BUILD_DIR:-/var/tmp/builds/rebroad/src/firestack.build}
 FIRESTACK_AAR=${FIRESTACK_AAR:-$FIRESTACK_BUILD/build/intra/tun2socks.aar}
 FIRESTACK_PIN=$(sed -n 's/^firestackCommit=//p' "$ROOT/gradle.properties" | head -n 1)

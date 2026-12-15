@@ -136,7 +136,8 @@ class ZeroTierControlServer(
     private val setRethinkMode: ((String) -> String)? = null,
     private val getAppFirewallPolicy: ((String) -> String?)? = null,
     private val setAppNetworkPolicy: ((String, String) -> String?)? = null,
-    private val getConnectionLogs: ((String?, Boolean?, Int) -> String)? = null
+    private val getConnectionLogs: ((String?, Boolean?, Int) -> String)? = null,
+    private val setNetworkEnabled: ((String, Boolean) -> Unit)? = null
 ) : AutoCloseable {
     private val expectedToken = token.toByteArray(StandardCharsets.UTF_8)
     private val requestedPort = port
@@ -370,6 +371,20 @@ class ZeroTierControlServer(
             respond(socket, 200, "OK", snapshot().networks.mapNotNull { network ->
                 canonicalId(network.networkId)?.let { networkJson(network, it) }
             }.joinToString(prefix = "[", postfix = "]"))
+            return
+        }
+
+        val networkEnabledMatch = NETWORK_ENABLED_PATH.matchEntire(path)
+        if (networkEnabledMatch != null) {
+            if (method !in setOf("PUT", "POST")) return methodNotAllowed(socket, "PUT")
+            val enabled = Regex("\\\"enabled\\\"\\s*:\\s*(true|false)")
+                .find(body)?.groupValues?.get(1)?.toBooleanStrictOrNull()
+                ?: return respond(socket, 400, "Bad Request", "{\"error\":\"enabled must be true or false\"}")
+            val update = setNetworkEnabled
+                ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"network enable control is unavailable\"}")
+            val networkId = networkEnabledMatch.groupValues[1].lowercase(Locale.ROOT)
+            update(networkId, enabled)
+            respond(socket, 200, "OK", "{\"networkId\":${quote(networkId)},\"enabled\":$enabled}")
             return
         }
 
@@ -708,6 +723,7 @@ class ZeroTierControlServer(
         private const val MAX_BODY_BYTES = 16384
         private val NETWORK_ID = Regex("[0-9a-fA-F]{16}")
         private val NETWORK_PATH = Regex("/network/([0-9a-fA-F]{16})")
+        private val NETWORK_ENABLED_PATH = Regex("/network/([0-9a-fA-F]{16})/enabled")
         private val PEER_PATH = Regex("/peer/([0-9a-fA-F]{10})")
         private val MOON_ID = Regex("[0-9a-fA-F]{10}")
         private val BOND_SHOW_PATH = Regex("/bond/show/([0-9a-fA-F]{10})")

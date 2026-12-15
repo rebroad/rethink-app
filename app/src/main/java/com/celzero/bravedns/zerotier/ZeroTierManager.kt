@@ -262,6 +262,9 @@ class ZeroTierManager(
             setNetworkSettings = { networkId, settings ->
                 runBlocking { updateNetworkSettings(networkId, settings).getOrThrow() }
             },
+            setNetworkEnabled = { networkId, enabled ->
+                runBlocking { setNetworkEnabled(networkId, enabled).getOrThrow() }
+            },
             setTransportSettings = ::setTransportSettings,
             getRethinkMode = {
                 when (appConfig?.getBraveMode()) {

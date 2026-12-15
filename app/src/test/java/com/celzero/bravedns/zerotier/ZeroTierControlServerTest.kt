@@ -160,6 +160,49 @@ class ZeroTierControlServerTest {
     }
 
     @Test
+    fun exposesReversibleNetworkEnableToggleSeparatelyFromLeave() {
+        val updates = CopyOnWriteArrayList<Pair<String, Boolean>>()
+        val server = ZeroTierControlServer(
+            token = token,
+            snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
+            join = { fail("enable toggle must not use join directly") },
+            leave = { fail("disable toggle must not forget membership") },
+            port = 0,
+            setNetworkEnabled = { id, enabled -> updates += id to enabled }
+        )
+        try {
+            server.start()
+            val disabled = request(
+                server.localPort,
+                "PUT",
+                "/network/${networkId.uppercase()}/enabled",
+                body = "{\"enabled\":false}"
+            )
+            assertEquals(200, disabled.first)
+            assertTrue(disabled.second.contains("\"networkId\":\"$networkId\""))
+            assertTrue(disabled.second.contains("\"enabled\":false"))
+
+            val enabled = request(
+                server.localPort,
+                "PUT",
+                "/network/$networkId/enabled",
+                body = "{\"enabled\":true}"
+            )
+            assertEquals(200, enabled.first)
+            assertEquals(listOf(networkId to false, networkId to true), updates)
+            assertEquals(400, request(
+                server.localPort,
+                "PUT",
+                "/network/$networkId/enabled",
+                body = "{\"enabled\":\"false\"}"
+            ).first)
+            assertEquals(405, request(server.localPort, "DELETE", "/network/$networkId/enabled").first)
+        } finally {
+            server.close()
+        }
+    }
+
+    @Test
     fun exposesFilteredBoundedConnectionLogs() {
         var observed: Triple<String?, Boolean?, Int>? = null
         val server = ZeroTierControlServer(
