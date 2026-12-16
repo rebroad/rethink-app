@@ -227,6 +227,10 @@ if (( INSTALL )); then
     "${SSH_OPTIONS[@]}"
     -o HostName=127.0.0.1
     -o "HostKeyAlias=$ADB_SSH_HOSTKEY_ALIAS"
+    # This connection already uses the temporary ADB forward. Do not let the
+    # flip7 host alias proxy it through ZeroTier or create a second ADB tunnel.
+    -o ProxyCommand=none
+    -o ProxyJump=none
     -o BatchMode=yes
     -o ConnectTimeout=10
   )
