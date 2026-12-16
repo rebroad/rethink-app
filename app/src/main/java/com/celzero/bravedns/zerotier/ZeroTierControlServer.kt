@@ -263,8 +263,8 @@ class ZeroTierControlServer(
             val read = getConnectionLogs
                 ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"connection logs are unavailable\"}")
             val params = rawPath.substringAfter('?', "").split('&').filter(String::isNotEmpty).associate {
-                val key = URLDecoder.decode(it.substringBefore('='), StandardCharsets.UTF_8)
-                val value = URLDecoder.decode(it.substringAfter('=', ""), StandardCharsets.UTF_8)
+                val key = URLDecoder.decode(it.substringBefore('='), StandardCharsets.UTF_8.name())
+                val value = URLDecoder.decode(it.substringAfter('=', ""), StandardCharsets.UTF_8.name())
                 key to value
             }
             if (params.keys.any { it !in setOf("package", "blocked", "limit") }) {
