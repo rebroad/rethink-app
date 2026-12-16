@@ -85,6 +85,14 @@ if [[ $(git -C "$FIRESTACK_SOURCE" rev-parse HEAD) != "$FIRESTACK_COMMIT" ]]; th
   echo "Firestack n2 checkout is not at origin/n2 ($FIRESTACK_COMMIT)" >&2
   exit 2
 fi
+if ! FIRESTACK_GO_ROOT=$(cd "$FIRESTACK_SOURCE" && GOTOOLCHAIN=auto go env GOROOT); then
+  echo "Could not select the Go toolchain required by the latest Firestack branch." >&2
+  exit 2
+fi
+if [[ ! -x "$FIRESTACK_GO_ROOT/bin/go" ]]; then
+  echo "Firestack Go toolchain is missing its go binary: $FIRESTACK_GO_ROOT" >&2
+  exit 2
+fi
 
 if ! command -v cpto >/dev/null 2>&1 || ! command -v make >/dev/null 2>&1; then
   echo "Both cpto and make are required to build the latest Firestack AAR." >&2
@@ -98,7 +106,8 @@ FIRESTACK_AAR_COMMIT_FILE="$FIRESTACK_AAR.firestack-commit"
 rm -f "$FIRESTACK_AAR" "$FIRESTACK_AAR_COMMIT_FILE" \
   "$FIRESTACK_BUILD/bin/gomobile" "$FIRESTACK_BUILD/bin/go-patch-overlay" \
   "$FIRESTACK_BUILD/build/overlay.json"
-if ! make -C "$FIRESTACK_BUILD" BUILDDIR="$FIRESTACK_BUILD/build" \
+if ! PATH="$FIRESTACK_GO_ROOT/bin:$PATH" GOTOOLCHAIN=local \
+  make -C "$FIRESTACK_BUILD" BUILDDIR="$FIRESTACK_BUILD/build" \
   COMMIT_ID="${FIRESTACK_COMMIT:0:8}" intra >>"$FIRESTACK_BUILD_LOG" 2>&1; then
   tail -n 100 "$FIRESTACK_BUILD_LOG" >&2
   exit 1
