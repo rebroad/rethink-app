@@ -7,3 +7,5 @@ The Termux companion CLI (`scripts/rethinkctl`) supports mode changes, reversibl
 Verify SSH over 192.168.192.0/24 rather than the USB ADB-forwarded path; diagnose traceroute and Facebook internet access in Firewall mode, adding persistent policies if required.
 
 Verify the CLI exposes recent blocked DNS and connection logs filterable by app, including Facebook.
+
+Diagnose and fix the failing GitHub Actions checks, including [run 49789177415](https://github.com/rebroad/rethink-app/actions/runs/49789177415).
