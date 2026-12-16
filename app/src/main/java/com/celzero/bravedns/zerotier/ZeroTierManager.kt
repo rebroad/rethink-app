@@ -6,6 +6,7 @@ package com.celzero.bravedns.zerotier
 
 import com.celzero.bravedns.data.AppConfig
 import com.celzero.bravedns.database.ConnectionTrackerDAO
+import com.celzero.bravedns.database.ConsoleLogDAO
 import com.celzero.bravedns.database.DnsLogDAO
 import com.celzero.bravedns.service.FirewallManager
 import com.celzero.bravedns.service.PersistentState
@@ -238,7 +239,8 @@ class ZeroTierManager(
     private val appConfig: AppConfig? = null,
     private val connectionTrackerDAO: ConnectionTrackerDAO? = null,
     private val dnsLogDAO: DnsLogDAO? = null,
-    private val persistentState: PersistentState? = null
+    private val persistentState: PersistentState? = null,
+    private val consoleLogDAO: ConsoleLogDAO? = null
 ) {
     private val appContext = context.applicationContext
     private val store = ZeroTierDataStore(File(appContext.filesDir, "zerotier"))
@@ -277,6 +279,22 @@ class ZeroTierManager(
                 GoVpnAdapter.setLogLevel(level, Logger.uiLogLevel.toInt(), state.includeFileTrace)
                 Logger.updateConfigLevel(state.goLoggerLevel)
                 level
+            },
+            getConsoleLogs = { contains, minLevel, limit ->
+                val dao = checkNotNull(consoleLogDAO) { "Console logs are unavailable" }
+                val input = contains?.let { "%$it%" } ?: "%"
+                runBlocking {
+                    JSONArray().apply {
+                        dao.getLogsForUi(input, minLevel, limit).forEach { log ->
+                            put(JSONObject().apply {
+                                put("source", "console")
+                                put("time", log.timestamp)
+                                put("level", log.level)
+                                put("message", log.message)
+                            })
+                        }
+                    }.toString()
+                }
             },
             setTransportSettings = ::setTransportSettings,
             getRethinkMode = {

@@ -139,7 +139,8 @@ class ZeroTierControlServer(
     private val getConnectionLogs: ((String?, Boolean?, Int) -> String)? = null,
     private val setNetworkEnabled: ((String, Boolean) -> Unit)? = null,
     private val getGoLogLevel: (() -> Int)? = null,
-    private val setGoLogLevel: ((Int) -> Int)? = null
+    private val setGoLogLevel: ((Int) -> Int)? = null,
+    private val getConsoleLogs: ((String?, Int, Int) -> String)? = null
 ) : AutoCloseable {
     private val expectedToken = token.toByteArray(StandardCharsets.UTF_8)
     private val requestedPort = port
@@ -322,6 +323,25 @@ class ZeroTierControlServer(
                 }
                 else -> methodNotAllowed(socket, "GET, PUT")
             }
+            return
+        }
+        if (path == "/rethink/console-logs") {
+            if (method != "GET") return methodNotAllowed(socket, "GET")
+            val read = getConsoleLogs
+                ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"console logs are unavailable\"}")
+            val params = rawPath.substringAfter('?', "").split('&').filter(String::isNotEmpty).associate {
+                val key = URLDecoder.decode(it.substringBefore('='), StandardCharsets.UTF_8.name())
+                val value = URLDecoder.decode(it.substringAfter('=', ""), StandardCharsets.UTF_8.name())
+                key to value
+            }
+            if (params.keys.any { it !in setOf("contains", "min-level", "limit") }) {
+                return respond(socket, 400, "Bad Request", "{\"error\":\"unsupported console log query parameter\"}")
+            }
+            val minLevel = params["min-level"]?.toIntOrNull() ?: if (params.containsKey("min-level")) -1 else 0
+            if (minLevel !in 0..8) return respond(socket, 400, "Bad Request", "{\"error\":\"min-level must be between 0 and 8\"}")
+            val limit = params["limit"]?.toIntOrNull() ?: if (params.containsKey("limit")) 0 else 50
+            if (limit !in 1..200) return respond(socket, 400, "Bad Request", "{\"error\":\"limit must be between 1 and 200\"}")
+            respond(socket, 200, "OK", read(params["contains"], minLevel, limit))
             return
         }
         val appMatch = RETHINK_APP_PATH.matchEntire(path)

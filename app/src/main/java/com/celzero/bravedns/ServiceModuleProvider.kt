@@ -71,7 +71,7 @@ private val zeroTierModule = module {
     single {
         ZeroTierManager(
             androidContext(), get(), appConfig = get(), connectionTrackerDAO = get(), dnsLogDAO = get(),
-            persistentState = get()
+            persistentState = get(), consoleLogDAO = get()
         )
     }
 }
