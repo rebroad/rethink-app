@@ -166,13 +166,19 @@ if (( INSTALL )); then
     echo "ADB not found; install Android platform-tools or set ADB_BIN." >&2
     exit 2
   fi
+  ADB_SERVER_PORT=${ADB_SERVER_PORT:-5037}
+  if [[ ! "$ADB_SERVER_PORT" =~ ^[0-9]+$ ]]; then
+    echo "ADB_SERVER_PORT must be a numeric TCP port: $ADB_SERVER_PORT" >&2
+    exit 2
+  fi
+  ADB_SERVER_ARGS=(-P "$ADB_SERVER_PORT")
 
   USB_SERIALS=()
   while read -r serial state details; do
     if [[ "$state" == "device" && "$details" == *usb:* ]]; then
       USB_SERIALS+=("$serial")
     fi
-  done < <("$ADB_BIN" devices -l | tail -n +2)
+  done < <("$ADB_BIN" "${ADB_SERVER_ARGS[@]}" devices -l | tail -n +2)
 
   ADB_SERIAL=${ADB_SERIAL:-}
   if [[ -n "$ADB_SERIAL" ]]; then
@@ -204,16 +210,16 @@ if (( INSTALL )); then
   REMOTE_RETHINKCTL=${REMOTE_RETHINKCTL:-/data/data/com.termux/files/usr/tmp/rethinkctl}
 
   echo "Installing $APK over USB ADB ($ADB_SERIAL)..."
-  "$ADB_BIN" -s "$ADB_SERIAL" install -r "$APK"
-  "$ADB_BIN" -s "$ADB_SERIAL" shell pm path com.celzero.bravedns
+  "$ADB_BIN" "${ADB_SERVER_ARGS[@]}" -s "$ADB_SERIAL" install -r "$APK"
+  "$ADB_BIN" "${ADB_SERVER_ARGS[@]}" -s "$ADB_SERIAL" shell pm path com.celzero.bravedns
 
-  ADB_FORWARD_PORT=$("$ADB_BIN" -s "$ADB_SERIAL" forward tcp:0 tcp:8022)
+  ADB_FORWARD_PORT=$("$ADB_BIN" "${ADB_SERVER_ARGS[@]}" -s "$ADB_SERIAL" forward tcp:0 tcp:8022)
   if [[ ! "$ADB_FORWARD_PORT" =~ ^[0-9]+$ ]]; then
     echo "ADB returned an invalid USB-forwarded port: $ADB_FORWARD_PORT" >&2
     exit 2
   fi
   cleanup_usb_forward() {
-    "$ADB_BIN" -s "$ADB_SERIAL" forward --remove "tcp:$ADB_FORWARD_PORT" >/dev/null 2>&1 || true
+    "$ADB_BIN" "${ADB_SERVER_ARGS[@]}" -s "$ADB_SERIAL" forward --remove "tcp:$ADB_FORWARD_PORT" >/dev/null 2>&1 || true
   }
   trap cleanup_usb_forward EXIT
 
