@@ -10,6 +10,8 @@ Usage:
   rethinkctl token             Read the Rethink control token from stdin and save it
   rethinkctl mode              Show the current mode
   rethinkctl mode <mode>       Set mode: dns, firewall, or dns-firewall
+  rethinkctl proxy-lockdown    Show the experimental proxy lockdown state
+  rethinkctl proxy-lockdown <on|off>  Enable or disable proxy lockdown
   rethinkctl log-level         Show the Firestack log level
   rethinkctl log-level <level> Set level: 0-7, verbose, debug, info, warn, error, stacktrace, or none
   rethinkctl console-logs [--contains <text>] [--min-level <0-8>] [--limit <n>]
@@ -69,6 +71,21 @@ case ${1:-} in
       request -X PUT --data "{\"mode\":\"$2\"}" "$BASE_URL/rethink/mode"
     else
       request "$BASE_URL/rethink/mode"
+    fi
+    ;;
+  proxy-lockdown)
+    if [[ $# == 1 ]]; then
+      request "$BASE_URL/rethink/proxy-lockdown"
+    elif [[ $# == 2 ]]; then
+      case ${2,,} in
+        on|true|enable|enabled) enabled=true ;;
+        off|false|disable|disabled) enabled=false ;;
+        *) echo "Expected on or off" >&2; usage >&2; exit 2 ;;
+      esac
+      request -X PUT --data "{\"enabled\":$enabled}" "$BASE_URL/rethink/proxy-lockdown"
+    else
+      usage >&2
+      exit 2
     fi
     ;;
   log-level)

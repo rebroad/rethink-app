@@ -316,6 +316,12 @@ class ZeroTierManager(
                 config.changeBraveMode(selected.mode)
                 mode
             },
+            getProxyLockdown = { checkNotNull(persistentState) { "Proxy lockdown control is unavailable" }.wgGlobalLockdown },
+            setProxyLockdown = { enabled ->
+                val state = checkNotNull(persistentState) { "Proxy lockdown control is unavailable" }
+                state.wgGlobalLockdown = enabled
+                state.wgGlobalLockdown
+            },
             getAppFirewallPolicy = ::appFirewallPolicyJson,
             setAppNetworkPolicy = ::setAppNetworkPolicy,
             getConnectionLogs = { packageName, blocked, limit ->
