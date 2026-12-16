@@ -57,6 +57,59 @@ fi
 
 export JAVA_HOME ANDROID_HOME ANDROID_SDK_ROOT="$ANDROID_HOME"
 export PATH="$JAVA_HOME/bin:$PATH"
+
+# Firestack's n2 branch is the source of truth for the ZeroTier datapath.
+# Refresh it before every app build and always compile the local AAR from that
+# exact commit; never silently fall back to a published or stale artifact.
+FIRESTACK_SOURCE=${FIRESTACK_SOURCE_DIR:-$HOME/src/firestack}
+FIRESTACK_BUILD=${FIRESTACK_BUILD_DIR:-/var/tmp/builds/rebroad/src/firestack.build}
+FIRESTACK_AAR=${FIRESTACK_AAR:-$FIRESTACK_BUILD/build/intra/tun2socks.aar}
+FIRESTACK_BUILD_LOG="$TMPDIR/firestack-build.log"
+
+if [[ ! -d "$FIRESTACK_SOURCE/.git" ]]; then
+  echo "Firestack source checkout not found: $FIRESTACK_SOURCE" >&2
+  exit 2
+fi
+if [[ $(git -C "$FIRESTACK_SOURCE" branch --show-current) != n2 ]]; then
+  echo "Firestack checkout must be on branch n2: $FIRESTACK_SOURCE" >&2
+  exit 2
+fi
+if [[ -n $(git -C "$FIRESTACK_SOURCE" status --porcelain) ]]; then
+  echo "Firestack checkout has local changes; refusing to update it: $FIRESTACK_SOURCE" >&2
+  exit 2
+fi
+git -C "$FIRESTACK_SOURCE" fetch origin n2
+git -C "$FIRESTACK_SOURCE" merge --ff-only origin/n2
+FIRESTACK_COMMIT=$(git -C "$FIRESTACK_SOURCE" rev-parse origin/n2)
+if [[ $(git -C "$FIRESTACK_SOURCE" rev-parse HEAD) != "$FIRESTACK_COMMIT" ]]; then
+  echo "Firestack n2 checkout is not at origin/n2 ($FIRESTACK_COMMIT)" >&2
+  exit 2
+fi
+
+if ! command -v cpto >/dev/null 2>&1 || ! command -v make >/dev/null 2>&1; then
+  echo "Both cpto and make are required to build the latest Firestack AAR." >&2
+  exit 2
+fi
+if ! cpto "$FIRESTACK_SOURCE" "$FIRESTACK_BUILD" >"$FIRESTACK_BUILD_LOG" 2>&1; then
+  tail -n 80 "$FIRESTACK_BUILD_LOG" >&2
+  exit 1
+fi
+FIRESTACK_AAR_COMMIT_FILE="$FIRESTACK_AAR.firestack-commit"
+rm -f "$FIRESTACK_AAR" "$FIRESTACK_AAR_COMMIT_FILE" \
+  "$FIRESTACK_BUILD/bin/gomobile" "$FIRESTACK_BUILD/bin/go-patch-overlay" \
+  "$FIRESTACK_BUILD/build/overlay.json"
+if ! make -C "$FIRESTACK_BUILD" BUILDDIR="$FIRESTACK_BUILD/build" \
+  COMMIT_ID="${FIRESTACK_COMMIT:0:8}" intra >>"$FIRESTACK_BUILD_LOG" 2>&1; then
+  tail -n 100 "$FIRESTACK_BUILD_LOG" >&2
+  exit 1
+fi
+if [[ ! -s "$FIRESTACK_AAR" ]]; then
+  echo "Firestack build did not produce an AAR: $FIRESTACK_AAR" >&2
+  exit 1
+fi
+printf '%s\n' "$FIRESTACK_COMMIT" >"$FIRESTACK_AAR_COMMIT_FILE"
+echo "Built Firestack AAR from origin/n2 $FIRESTACK_COMMIT"
+
 SDK_AAR="$ROOT/app/build/generated/zerotier-sdk/zerotier-sdk.aar"
 SDK_BUILD_LOG="$TMPDIR/zerotier-sdk-build.log"
 if ! bash "$ROOT/scripts/build-zerotier-sdk.sh" >"$SDK_BUILD_LOG" 2>&1; then
@@ -77,16 +130,11 @@ if [[ ! -f "$CLI_BINARY" ]]; then
 fi
 
 GRADLE_ZEROTIER_ARGS=(-PzerotierSdkAar="$SDK_AAR")
-FIRESTACK_SOURCE=${FIRESTACK_SOURCE_DIR:-$HOME/src/firestack}
-FIRESTACK_BUILD=${FIRESTACK_BUILD_DIR:-/var/tmp/builds/rebroad/src/firestack.build}
-FIRESTACK_AAR=${FIRESTACK_AAR:-$FIRESTACK_BUILD/build/intra/tun2socks.aar}
-FIRESTACK_PIN=$(sed -n 's/^firestackCommit=//p' "$ROOT/gradle.properties" | head -n 1)
-if [[ -f "$FIRESTACK_AAR" && -e "$FIRESTACK_SOURCE/.git" ]]; then
-  FIRESTACK_HEAD=$(git -C "$FIRESTACK_SOURCE" rev-parse --short HEAD)
-  if [[ "$FIRESTACK_HEAD" == "$FIRESTACK_PIN"* ]]; then
-    GRADLE_ZEROTIER_ARGS+=("-PfirestackRepo=local" "-PfirestackAar=$FIRESTACK_AAR")
-  fi
+if [[ $(cat "$FIRESTACK_AAR_COMMIT_FILE") != "$FIRESTACK_COMMIT" ]]; then
+  echo "Firestack AAR provenance does not match origin/n2 $FIRESTACK_COMMIT" >&2
+  exit 1
 fi
+GRADLE_ZEROTIER_ARGS+=("-PfirestackRepo=local" "-PfirestackAar=$FIRESTACK_AAR" "-PfirestackCommit=$FIRESTACK_COMMIT")
 
 "$ROOT/gradlew" :app:assembleFdroidFullDebug "${GRADLE_ZEROTIER_ARGS[@]}" --no-daemon --no-configuration-cache --console=plain
 

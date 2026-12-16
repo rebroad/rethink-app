@@ -7,6 +7,5 @@
 # Firestack
 
 - Always build Rethink against the latest `origin/n2` branch from `/home/rebroad/src/firestack`; do not use Firestack `main`, another branch, or a stale pinned artifact.
-- Before building Rethink, fetch `origin/n2`, fast-forward the Firestack `n2` checkout to `origin/n2`, and build Firestack from that checkout. Preserve any local changes; stop and inspect if the checkout cannot fast-forward cleanly.
-- Set `firestackCommit` in `gradle.properties` to the exact `origin/n2` commit used for the build. Ensure the local Firestack AAR was freshly built from that commit before selecting it in `scripts/build-android.sh`.
-- Verify the Firestack source HEAD, `firestackCommit`, and AAR provenance agree before building or installing Rethink. A matching source pin alone does not prove that an existing AAR contains that source.
+- `scripts/build-android.sh` fetches and fast-forwards the clean Firestack `n2` checkout, syncs it into the external Firestack build tree, rebuilds its AAR, records the source commit beside the AAR, and passes that commit to Gradle. Run this recipe for Rethink builds; do not bypass it with a direct Gradle invocation when Firestack freshness matters.
+- If the checkout has local changes or cannot fast-forward cleanly, stop and inspect it instead of discarding changes. Verify the source commit and AAR provenance before installing the resulting APK.
