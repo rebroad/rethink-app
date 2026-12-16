@@ -16,6 +16,10 @@ import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 /** One route supplied by the ZeroTier network controller. */
 data class ZeroTierControlRoute(
@@ -152,6 +156,7 @@ class ZeroTierControlServer(
     private val expectedToken = token.toByteArray(StandardCharsets.UTF_8)
     private val requestedPort = port
     private val running = AtomicBoolean(false)
+    private val vpnActionInFlight = AtomicBoolean(false)
     @Volatile private var serverSocket: ServerSocket? = null
     @Volatile private var worker: Thread? = null
 
@@ -344,11 +349,35 @@ class ZeroTierControlServer(
                         ?: return respond(socket, 400, "Bad Request", "{\"error\":\"action must be start or stop\"}")
                     val update = (if (action == "start") startVpn else stopVpn)
                         ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"VPN control is unavailable\"}")
-                    val error = update()
-                    if (error != null) {
-                        respond(socket, 409, "Conflict", "{\"error\":${quote(error)}}")
-                    } else {
+                    if (!vpnActionInFlight.compareAndSet(false, true)) {
+                        return respond(socket, 409, "Conflict", "{\"error\":\"a VPN action is already in progress\"}")
+                    }
+                    val result = FutureTask<String?> { update() }
+                    Thread({
+                        try {
+                            result.run()
+                        } finally {
+                            vpnActionInFlight.set(false)
+                        }
+                    }, "zerotier-control-vpn").apply {
+                        isDaemon = true
+                        start()
+                    }
+                    try {
+                        val error = result.get(VPN_ACTION_RESPONSE_WAIT_MILLIS, TimeUnit.MILLISECONDS)
+                        if (error != null) {
+                            respond(socket, 409, "Conflict", "{\"error\":${quote(error)}}")
+                        } else {
+                            respond(socket, 202, "Accepted", "{\"action\":${quote(action)},\"accepted\":true}")
+                        }
+                    } catch (_: TimeoutException) {
                         respond(socket, 202, "Accepted", "{\"action\":${quote(action)},\"accepted\":true}")
+                    } catch (error: ExecutionException) {
+                        val message = error.cause?.message ?: "Unable to execute VPN action"
+                        respond(socket, 409, "Conflict", "{\"error\":${quote(message)}}")
+                    } catch (_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        respond(socket, 500, "Internal Server Error", "{\"error\":\"VPN action response interrupted\"}")
                     }
                 }
                 else -> methodNotAllowed(socket, "GET, PUT")
@@ -829,6 +858,7 @@ class ZeroTierControlServer(
         const val DEFAULT_PORT = 9993
         const val AUTH_HEADER = "X-ZT1-Auth"
         private const val IO_TIMEOUT_MILLIS = 3000
+        private const val VPN_ACTION_RESPONSE_WAIT_MILLIS = 500L
         private const val MAX_LINE_BYTES = 8192
         private const val MAX_HEADER_BYTES = 32768
         private const val MAX_BODY_BYTES = 16384

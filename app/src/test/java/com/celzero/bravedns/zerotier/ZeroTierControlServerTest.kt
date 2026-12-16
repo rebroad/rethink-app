@@ -7,6 +7,8 @@ package com.celzero.bravedns.zerotier
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -154,6 +156,7 @@ class ZeroTierControlServerTest {
     @Test
     fun exposesAuthenticatedVpnStatusStartAndStop() {
         val actions = CopyOnWriteArrayList<String>()
+        val actionsDone = CountDownLatch(2)
         var startError: String? = null
         val server = ZeroTierControlServer(
             token = token,
@@ -162,8 +165,8 @@ class ZeroTierControlServerTest {
             leave = {},
             port = 0,
             getVpnStatus = { "{\"requested\":false,\"active\":false,\"state\":\"off\"}" },
-            startVpn = { startError ?: run { actions += "start"; null } },
-            stopVpn = { actions += "stop"; null }
+            startVpn = { startError ?: run { actions += "start"; actionsDone.countDown(); null } },
+            stopVpn = { actions += "stop"; actionsDone.countDown(); null }
         )
         try {
             server.start()
@@ -182,6 +185,7 @@ class ZeroTierControlServerTest {
                 "/rethink/vpn",
                 body = "{\"action\":\"stop\"}"
             ).first)
+            assertTrue(actionsDone.await(1, TimeUnit.SECONDS))
             assertEquals(listOf("start", "stop"), actions)
             startError = "VPN permission is required"
             val rejected = request(
@@ -200,6 +204,39 @@ class ZeroTierControlServerTest {
             ).first)
             assertEquals(401, request(server.localPort, "GET", "/rethink/vpn", auth = null).first)
         } finally {
+            server.close()
+        }
+    }
+
+    @Test
+    fun slowVpnStartDoesNotBlockControlServer() {
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val server = ZeroTierControlServer(
+            token = token,
+            snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
+            join = {},
+            leave = {},
+            port = 0,
+            getVpnStatus = { "{\"requested\":false,\"active\":false,\"state\":\"off\"}" },
+            startVpn = {
+                started.countDown()
+                release.await(5, TimeUnit.SECONDS)
+                null
+            }
+        )
+        try {
+            server.start()
+            assertEquals(202, request(
+                server.localPort,
+                "PUT",
+                "/rethink/vpn",
+                body = "{\"action\":\"start\"}"
+            ).first)
+            assertTrue(started.await(1, TimeUnit.SECONDS))
+            assertEquals(200, request(server.localPort, "GET", "/rethink/vpn").first)
+        } finally {
+            release.countDown()
             server.close()
         }
     }
