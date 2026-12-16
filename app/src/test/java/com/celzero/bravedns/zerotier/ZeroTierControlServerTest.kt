@@ -110,6 +110,48 @@ class ZeroTierControlServerTest {
     }
 
     @Test
+    fun exposesAuthenticatedInternetProtocolReadAndUpdate() {
+        var currentProtocol = "always-dual"
+        val server = ZeroTierControlServer(
+            token = token,
+            snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
+            join = {},
+            leave = {},
+            port = 0,
+            getInternetProtocol = { currentProtocol },
+            setInternetProtocol = { currentProtocol = it; it }
+        )
+        try {
+            server.start()
+            val current = request(server.localPort, "GET", "/rethink/ip-version")
+            assertEquals(200, current.first)
+            assertTrue(current.second.contains("\"protocol\":\"always-dual\""))
+
+            val changed = request(
+                server.localPort,
+                "PUT",
+                "/rethink/ip-version",
+                body = "{\"protocol\":\"auto\"}"
+            )
+            assertEquals(200, changed.first)
+            assertTrue(changed.second.contains("\"protocol\":\"auto\""))
+            assertEquals("auto", currentProtocol)
+            assertEquals(
+                400,
+                request(
+                    server.localPort,
+                    "PUT",
+                    "/rethink/ip-version",
+                    body = "{\"protocol\":\"automatic\"}"
+                ).first
+            )
+            assertEquals(401, request(server.localPort, "GET", "/rethink/ip-version", auth = null).first)
+        } finally {
+            server.close()
+        }
+    }
+
+    @Test
     fun exposesAuthenticatedVpnStatusStartAndStop() {
         val actions = CopyOnWriteArrayList<String>()
         var startError: String? = null

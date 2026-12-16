@@ -10,6 +10,8 @@ Usage:
   rethinkctl token             Read the Rethink control token from stdin and save it
   rethinkctl mode              Show the current mode
   rethinkctl mode <mode>       Set mode: dns, firewall, or dns-firewall
+  rethinkctl ip-version        Show the selected internet protocol
+  rethinkctl ip-version <mode> Set protocol: ipv4, ipv6, auto, or always-dual
   rethinkctl vpn [status]       Show whether Rethink's VPN is requested and active
   rethinkctl vpn start|stop    Start or stop Rethink's VPN service
   rethinkctl proxy-lockdown    Show the experimental proxy lockdown state
@@ -73,6 +75,18 @@ case ${1:-} in
       request -X PUT --data "{\"mode\":\"$2\"}" "$BASE_URL/rethink/mode"
     else
       request "$BASE_URL/rethink/mode"
+    fi
+    ;;
+  ip-version)
+    if [[ $# -gt 2 ]]; then usage >&2; exit 2; fi
+    if [[ $# == 1 ]]; then
+      request "$BASE_URL/rethink/ip-version"
+    else
+      case ${2,,} in
+        ipv4|ipv6|auto|always-dual) protocol=${2,,} ;;
+        *) echo "Invalid IP version: $2" >&2; usage >&2; exit 2 ;;
+      esac
+      request -X PUT --data "{\"protocol\":\"$protocol\"}" "$BASE_URL/rethink/ip-version"
     fi
     ;;
   vpn)

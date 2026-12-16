@@ -12,6 +12,7 @@ import com.celzero.bravedns.service.FirewallManager
 import com.celzero.bravedns.service.PersistentState
 import com.celzero.bravedns.service.VpnController
 import com.celzero.bravedns.net.go.GoVpnAdapter
+import com.celzero.bravedns.util.InternetProtocol
 import com.celzero.bravedns.util.Logger
 import android.Manifest
 import android.content.Context
@@ -333,6 +334,27 @@ class ZeroTierManager(
                 }
                 config.changeBraveMode(selected.mode)
                 mode
+            },
+            getInternetProtocol = {
+                when (persistentState?.internetProtocolType) {
+                    InternetProtocol.IPv4.id -> "ipv4"
+                    InternetProtocol.IPv6.id -> "ipv6"
+                    InternetProtocol.IPv46.id -> "auto"
+                    InternetProtocol.ALWAYSv46.id -> "always-dual"
+                    else -> "unavailable"
+                }
+            },
+            setInternetProtocol = { protocol ->
+                val state = checkNotNull(persistentState) { "IP version control is unavailable" }
+                val selected = when (protocol) {
+                    "ipv4" -> InternetProtocol.IPv4
+                    "ipv6" -> InternetProtocol.IPv6
+                    "auto" -> InternetProtocol.IPv46
+                    "always-dual" -> InternetProtocol.ALWAYSv46
+                    else -> error("unsupported IP version")
+                }
+                state.internetProtocolType = selected.id
+                protocol
             },
             getProxyLockdown = { checkNotNull(persistentState) { "Proxy lockdown control is unavailable" }.wgGlobalLockdown },
             setProxyLockdown = { enabled ->

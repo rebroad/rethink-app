@@ -134,6 +134,8 @@ class ZeroTierControlServer(
     private val setTransportSettings: ((Map<String, Boolean>) -> Unit)? = null,
     private val getRethinkMode: (() -> String)? = null,
     private val setRethinkMode: ((String) -> String)? = null,
+    private val getInternetProtocol: (() -> String)? = null,
+    private val setInternetProtocol: ((String) -> String)? = null,
     private val getProxyLockdown: (() -> Boolean)? = null,
     private val setProxyLockdown: ((Boolean) -> Boolean)? = null,
     private val getAppFirewallPolicy: ((String) -> String?)? = null,
@@ -305,6 +307,25 @@ class ZeroTierControlServer(
                     val update = setRethinkMode
                         ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"Rethink mode control is unavailable\"}")
                     respond(socket, 200, "OK", "{\"mode\":${quote(update(mode))}}")
+                }
+                else -> methodNotAllowed(socket, "GET, PUT")
+            }
+            return
+        }
+        if (path == "/rethink/ip-version") {
+            when (method) {
+                "GET" -> {
+                    val protocol = getInternetProtocol
+                        ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"IP version control is unavailable\"}")
+                    respond(socket, 200, "OK", "{\"protocol\":${quote(protocol())}}")
+                }
+                "PUT", "POST" -> {
+                    val protocol = Regex("\\\"protocol\\\"\\s*:\\s*\\\"(ipv4|ipv6|auto|always-dual)\\\"")
+                        .find(body)?.groupValues?.get(1)
+                        ?: return respond(socket, 400, "Bad Request", "{\"error\":\"protocol must be ipv4, ipv6, auto, or always-dual\"}")
+                    val update = setInternetProtocol
+                        ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"IP version control is unavailable\"}")
+                    respond(socket, 200, "OK", "{\"protocol\":${quote(update(protocol))}}")
                 }
                 else -> methodNotAllowed(socket, "GET, PUT")
             }
