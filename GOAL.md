@@ -11,3 +11,5 @@ Verify SSH over 192.168.192.0/24 rather than the USB ADB-forwarded path; diagnos
 Verify the CLI exposes recent blocked DNS and connection logs filterable by app, including Facebook. [Progress: 35%]
 
 Diagnose and fix the failing GitHub Actions checks, including [run 49789177415](https://github.com/rebroad/rethink-app/actions/runs/49789177415). [Progress: 0%]
+
+Fix `zerotier-cli stats` attribution/display so forwarded internet destination IPs are not shown as ZeroTier-network addresses associated with Pi3's peer. [Progress: 0%]
