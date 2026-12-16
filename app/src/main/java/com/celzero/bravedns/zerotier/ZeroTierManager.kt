@@ -8,6 +8,9 @@ import com.celzero.bravedns.data.AppConfig
 import com.celzero.bravedns.database.ConnectionTrackerDAO
 import com.celzero.bravedns.database.DnsLogDAO
 import com.celzero.bravedns.service.FirewallManager
+import com.celzero.bravedns.service.PersistentState
+import com.celzero.bravedns.net.go.GoVpnAdapter
+import com.celzero.bravedns.util.Logger
 import android.content.Context
 import android.net.Network
 import android.util.Base64
@@ -234,7 +237,8 @@ class ZeroTierManager(
     private val nodeFactory: (Long) -> Node = { Node(it) },
     private val appConfig: AppConfig? = null,
     private val connectionTrackerDAO: ConnectionTrackerDAO? = null,
-    private val dnsLogDAO: DnsLogDAO? = null
+    private val dnsLogDAO: DnsLogDAO? = null,
+    private val persistentState: PersistentState? = null
 ) {
     private val appContext = context.applicationContext
     private val store = ZeroTierDataStore(File(appContext.filesDir, "zerotier"))
@@ -264,6 +268,15 @@ class ZeroTierManager(
             },
             setNetworkEnabled = { networkId, enabled ->
                 runBlocking { setNetworkEnabled(networkId, enabled).getOrThrow() }
+            },
+            getGoLogLevel = { checkNotNull(persistentState) { "Go log level control is unavailable" }.goLoggerLevel.toInt() },
+            setGoLogLevel = { level ->
+                val state = checkNotNull(persistentState) { "Go log level control is unavailable" }
+                state.goLoggerLevel = level.toLong()
+                Logger.uiLogLevel = level.toLong()
+                GoVpnAdapter.setLogLevel(level, Logger.uiLogLevel.toInt(), state.includeFileTrace)
+                Logger.updateConfigLevel(state.goLoggerLevel)
+                level
             },
             setTransportSettings = ::setTransportSettings,
             getRethinkMode = {

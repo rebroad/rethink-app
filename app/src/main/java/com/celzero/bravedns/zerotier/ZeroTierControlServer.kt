@@ -137,7 +137,9 @@ class ZeroTierControlServer(
     private val getAppFirewallPolicy: ((String) -> String?)? = null,
     private val setAppNetworkPolicy: ((String, String) -> String?)? = null,
     private val getConnectionLogs: ((String?, Boolean?, Int) -> String)? = null,
-    private val setNetworkEnabled: ((String, Boolean) -> Unit)? = null
+    private val setNetworkEnabled: ((String, Boolean) -> Unit)? = null,
+    private val getGoLogLevel: (() -> Int)? = null,
+    private val setGoLogLevel: ((Int) -> Int)? = null
 ) : AutoCloseable {
     private val expectedToken = token.toByteArray(StandardCharsets.UTF_8)
     private val requestedPort = port
@@ -297,6 +299,26 @@ class ZeroTierControlServer(
                     val update = setRethinkMode
                         ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"Rethink mode control is unavailable\"}")
                     respond(socket, 200, "OK", "{\"mode\":${quote(update(mode))}}")
+                }
+                else -> methodNotAllowed(socket, "GET, PUT")
+            }
+            return
+        }
+        if (path == "/rethink/log-level") {
+            when (method) {
+                "GET" -> {
+                    val read = getGoLogLevel
+                        ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"Go log level control is unavailable\"}")
+                    respond(socket, 200, "OK", "{\"level\":${read()}}")
+                }
+                "PUT", "POST" -> {
+                    val level = Regex("\\\"level\\\"\\s*:\\s*(\\d+)")
+                        .find(body)?.groupValues?.get(1)?.toIntOrNull()
+                        ?: return respond(socket, 400, "Bad Request", "{\"error\":\"level must be an integer from 0 to 7\"}")
+                    if (level !in 0..7) return respond(socket, 400, "Bad Request", "{\"error\":\"level must be an integer from 0 to 7\"}")
+                    val update = setGoLogLevel
+                        ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"Go log level control is unavailable\"}")
+                    respond(socket, 200, "OK", "{\"level\":${update(level)}}")
                 }
                 else -> methodNotAllowed(socket, "GET, PUT")
             }

@@ -10,6 +10,8 @@ Usage:
   rethinkctl token             Read the Rethink control token from stdin and save it
   rethinkctl mode              Show the current mode
   rethinkctl mode <mode>       Set mode: dns, firewall, or dns-firewall
+  rethinkctl log-level         Show the Firestack log level
+  rethinkctl log-level <level> Set level: 0-7, verbose, debug, info, warn, error, stacktrace, or none
   rethinkctl network enable <network-id>   Enable a remembered ZeroTier network
   rethinkctl network disable <network-id>  Disable without forgetting the network
   rethinkctl app <package>     Show a package's persistent network/firewall policy
@@ -66,6 +68,25 @@ case ${1:-} in
       request -X PUT --data "{\"mode\":\"$2\"}" "$BASE_URL/rethink/mode"
     else
       request "$BASE_URL/rethink/mode"
+    fi
+    ;;
+  log-level)
+    if [[ $# -gt 2 ]]; then usage >&2; exit 2; fi
+    if [[ $# == 1 ]]; then
+      request "$BASE_URL/rethink/log-level"
+    else
+      case ${2,,} in
+        0|very-verbose|very_verbose) level=0 ;;
+        1|verbose) level=1 ;;
+        2|debug) level=2 ;;
+        3|info) level=3 ;;
+        4|warn|warning) level=4 ;;
+        5|error) level=5 ;;
+        6|stacktrace|stack-trace) level=6 ;;
+        7|none) level=7 ;;
+        *) echo "Invalid log level: $2" >&2; usage >&2; exit 2 ;;
+      esac
+      request -X PUT --data "{\"level\":$level}" "$BASE_URL/rethink/log-level"
     fi
     ;;
   app)

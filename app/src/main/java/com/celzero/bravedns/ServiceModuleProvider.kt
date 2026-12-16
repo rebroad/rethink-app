@@ -70,7 +70,8 @@ private val zeroTierModule = module {
     single<ZeroTierPacketAdapter> { AndroidZeroTierPacketAdapter() }
     single {
         ZeroTierManager(
-            androidContext(), get(), appConfig = get(), connectionTrackerDAO = get(), dnsLogDAO = get()
+            androidContext(), get(), appConfig = get(), connectionTrackerDAO = get(), dnsLogDAO = get(),
+            persistentState = get()
         )
     }
 }
