@@ -10,11 +10,17 @@ import com.celzero.bravedns.database.ConsoleLogDAO
 import com.celzero.bravedns.database.DnsLogDAO
 import com.celzero.bravedns.service.FirewallManager
 import com.celzero.bravedns.service.PersistentState
+import com.celzero.bravedns.service.VpnController
 import com.celzero.bravedns.net.go.GoVpnAdapter
 import com.celzero.bravedns.util.Logger
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Network
+import android.net.VpnService
+import android.os.Build
 import android.util.Base64
+import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import com.zerotier.sdk.DataStoreGetListener
@@ -296,6 +302,18 @@ class ZeroTierManager(
                     }.toString()
                 }
             },
+            getVpnStatus = {
+                val state = VpnController.state()
+                JSONObject().apply {
+                    put("requested", state.activationRequested)
+                    put("active", state.on)
+                    put("state", state.connectionState?.name?.lowercase() ?: "off")
+                }.toString()
+            },
+            startVpn = {
+                startVpnFromControl()
+            },
+            stopVpn = ::stopVpnFromControl,
             setTransportSettings = ::setTransportSettings,
             getRethinkMode = {
                 when (appConfig?.getBraveMode()) {
@@ -622,6 +640,29 @@ class ZeroTierManager(
                 controlError = e.message ?: "Unable to start the local ZeroTier CLI endpoint"
             )
         }
+    }
+
+    private fun startVpnFromControl(): String? {
+        val permissionRequired = try {
+            VpnService.prepare(appContext) != null
+        } catch (error: Exception) {
+            return error.message ?: "Android refused to prepare Rethink's VPN"
+        }
+        if (permissionRequired) return "VPN permission has not been granted to Rethink"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN &&
+            ContextCompat.checkSelfPermission(appContext, Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return "Android local network permission has not been granted to Rethink"
+        }
+        return if (VpnController.start(appContext)) null
+        else "Android did not accept the VPN start request; inspect Rethink logs"
+    }
+
+    private fun stopVpnFromControl(): String? = try {
+        VpnController.stop("rethinkctl", appContext)
+        null
+    } catch (error: Exception) {
+        error.message ?: "Unable to stop Rethink's VPN"
     }
 
     private fun controlSnapshot(): ZeroTierControlSnapshot {

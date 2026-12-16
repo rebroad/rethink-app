@@ -110,6 +110,59 @@ class ZeroTierControlServerTest {
     }
 
     @Test
+    fun exposesAuthenticatedVpnStatusStartAndStop() {
+        val actions = CopyOnWriteArrayList<String>()
+        var startError: String? = null
+        val server = ZeroTierControlServer(
+            token = token,
+            snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
+            join = {},
+            leave = {},
+            port = 0,
+            getVpnStatus = { "{\"requested\":false,\"active\":false,\"state\":\"off\"}" },
+            startVpn = { startError ?: run { actions += "start"; null } },
+            stopVpn = { actions += "stop"; null }
+        )
+        try {
+            server.start()
+            val status = request(server.localPort, "GET", "/rethink/vpn")
+            assertEquals(200, status.first)
+            assertTrue(status.second.contains("\"requested\":false"))
+            assertEquals(202, request(
+                server.localPort,
+                "PUT",
+                "/rethink/vpn",
+                body = "{\"action\":\"start\"}"
+            ).first)
+            assertEquals(202, request(
+                server.localPort,
+                "PUT",
+                "/rethink/vpn",
+                body = "{\"action\":\"stop\"}"
+            ).first)
+            assertEquals(listOf("start", "stop"), actions)
+            startError = "VPN permission is required"
+            val rejected = request(
+                server.localPort,
+                "PUT",
+                "/rethink/vpn",
+                body = "{\"action\":\"start\"}"
+            )
+            assertEquals(409, rejected.first)
+            assertTrue(rejected.second.contains("VPN permission is required"))
+            assertEquals(400, request(
+                server.localPort,
+                "PUT",
+                "/rethink/vpn",
+                body = "{\"action\":\"restart\"}"
+            ).first)
+            assertEquals(401, request(server.localPort, "GET", "/rethink/vpn", auth = null).first)
+        } finally {
+            server.close()
+        }
+    }
+
+    @Test
     fun exposesAuthenticatedPersistentAppNetworkPolicy() {
         var currentPolicy = "metered"
         fun policy(packageName: String) =

@@ -142,7 +142,10 @@ class ZeroTierControlServer(
     private val setNetworkEnabled: ((String, Boolean) -> Unit)? = null,
     private val getGoLogLevel: (() -> Int)? = null,
     private val setGoLogLevel: ((Int) -> Int)? = null,
-    private val getConsoleLogs: ((String?, Int, Int) -> String)? = null
+    private val getConsoleLogs: ((String?, Int, Int) -> String)? = null,
+    private val getVpnStatus: (() -> String)? = null,
+    private val startVpn: (() -> String?)? = null,
+    private val stopVpn: (() -> String?)? = null
 ) : AutoCloseable {
     private val expectedToken = token.toByteArray(StandardCharsets.UTF_8)
     private val requestedPort = port
@@ -302,6 +305,30 @@ class ZeroTierControlServer(
                     val update = setRethinkMode
                         ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"Rethink mode control is unavailable\"}")
                     respond(socket, 200, "OK", "{\"mode\":${quote(update(mode))}}")
+                }
+                else -> methodNotAllowed(socket, "GET, PUT")
+            }
+            return
+        }
+        if (path == "/rethink/vpn") {
+            when (method) {
+                "GET" -> {
+                    val read = getVpnStatus
+                        ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"VPN control is unavailable\"}")
+                    respond(socket, 200, "OK", read())
+                }
+                "PUT", "POST" -> {
+                    val action = Regex("\\\"action\\\"\\s*:\\s*\\\"(start|stop)\\\"")
+                        .find(body)?.groupValues?.get(1)
+                        ?: return respond(socket, 400, "Bad Request", "{\"error\":\"action must be start or stop\"}")
+                    val update = (if (action == "start") startVpn else stopVpn)
+                        ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"VPN control is unavailable\"}")
+                    val error = update()
+                    if (error != null) {
+                        respond(socket, 409, "Conflict", "{\"error\":${quote(error)}}")
+                    } else {
+                        respond(socket, 202, "Accepted", "{\"action\":${quote(action)},\"accepted\":true}")
+                    }
                 }
                 else -> methodNotAllowed(socket, "GET, PUT")
             }

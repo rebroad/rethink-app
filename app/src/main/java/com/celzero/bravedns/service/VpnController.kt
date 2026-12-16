@@ -108,7 +108,7 @@ object VpnController : KoinComponent {
         connectionStatus.postValue(state)
     }
 
-    fun start(context: Context, autoAttempt: Boolean = false) {
+    fun start(context: Context, autoAttempt: Boolean = false): Boolean {
         val b = rvpn
         // if the tunnel has the go-adapter then there's nothing to do
         if (b?.hasTunnel() == true) {
@@ -118,7 +118,7 @@ object VpnController : KoinComponent {
             // tile and the home screen keep showing the VPN as off even though
             // the tunnel is up.
             persistentState.setVpnEnabled(true)
-            return
+            return true
         }
         // below check is to avoid multiple calls to start the vpn when always-on is enabled
         // case: after a device reboot, vpn?.isAlwaysOnEnabled() may return false even though
@@ -128,7 +128,7 @@ object VpnController : KoinComponent {
         // todo: see whether changing the persistent state is really necessary.
         if (b != null && autoAttempt) {
             Logger.i(LOG_TAG_VPN, "vpn service already running, no need to start")
-            return
+            return false
         }
         try {
             // else: resend/send the start-command to the vpn service which handles both false-start
@@ -142,8 +142,10 @@ object VpnController : KoinComponent {
 
             onConnectionStateChanged(vpnState)
             Logger.i(LOG_TAG_VPN, "VPNController; Start(sync) executed")
+            return true
         } catch (e: Exception) {
             Logger.w(LOG_TAG_VPN, "VPNController; Start(sync) failed, ${e.message}")
+            return false
         }
     }
 

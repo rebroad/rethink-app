@@ -10,6 +10,8 @@ Usage:
   rethinkctl token             Read the Rethink control token from stdin and save it
   rethinkctl mode              Show the current mode
   rethinkctl mode <mode>       Set mode: dns, firewall, or dns-firewall
+  rethinkctl vpn [status]       Show whether Rethink's VPN is requested and active
+  rethinkctl vpn start|stop    Start or stop Rethink's VPN service
   rethinkctl proxy-lockdown    Show the experimental proxy lockdown state
   rethinkctl proxy-lockdown <on|off>  Enable or disable proxy lockdown
   rethinkctl log-level         Show the Firestack log level
@@ -71,6 +73,16 @@ case ${1:-} in
       request -X PUT --data "{\"mode\":\"$2\"}" "$BASE_URL/rethink/mode"
     else
       request "$BASE_URL/rethink/mode"
+    fi
+    ;;
+  vpn)
+    if [[ $# == 1 || ( $# == 2 && $2 == status ) ]]; then
+      request "$BASE_URL/rethink/vpn"
+    elif [[ $# == 2 && ( $2 == start || $2 == stop ) ]]; then
+      request -X PUT --data "{\"action\":\"$2\"}" "$BASE_URL/rethink/vpn"
+    else
+      usage >&2
+      exit 2
     fi
     ;;
   proxy-lockdown)
