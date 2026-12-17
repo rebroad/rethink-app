@@ -49,7 +49,7 @@ class AndroidZeroTierPacketAdapter(
         this.tunnel = tunnel
         if (tunnel == null) {
             configs.keys.forEach { previous?.clearZeroTier(ZeroTierManager.formatNetworkId(it)) }
-            configuredNetworks.clear()
+            configuredNetworks.toList().forEach(configuredNetworks::remove)
         } else {
             configureAll()
         }
