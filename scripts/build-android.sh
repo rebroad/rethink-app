@@ -151,6 +151,7 @@ TEST_STATUS=0
 "$ROOT/gradlew" :app:testFdroidFullDebugUnitTest \
   --tests 'com.celzero.bravedns.zerotier.*' \
   --tests 'com.celzero.bravedns.adapter.SummaryStatsEndpointLabelTest' \
+  --tests 'com.celzero.bravedns.database.ConnectionTrackerDAOTest' \
   "${GRADLE_ZEROTIER_ARGS[@]}" --no-daemon --no-configuration-cache --max-workers=1 --console=plain || TEST_STATUS=$?
 
 if (( INSTALL )); then

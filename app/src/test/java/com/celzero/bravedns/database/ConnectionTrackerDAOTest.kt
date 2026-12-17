@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
@@ -87,6 +88,55 @@ class ConnectionTrackerDAOTest {
         }
 
         assertEquals(listOf("ct", "rethink"), result.data.map { it.source })
+    }
+
+    @Test
+    fun `CLI log queries filter by package and use package indexes`() = runBlocking {
+        val facebook = "com.facebook.katana"
+        dao.insert(ConnectionTracker().apply {
+            packageName = facebook
+            appName = "Facebook"
+            timeStamp = 1L
+        })
+        dao.insert(ConnectionTracker().apply {
+            packageName = "com.android.chrome"
+            appName = "Chrome"
+            timeStamp = 2L
+        })
+        val connectionRows = dao.getRecentCliConnectionsForPackage(facebook, 0, 10)
+        assertEquals(listOf(facebook), connectionRows.map { it.packageName })
+
+        val dnsDao = db.dnsLogDAO()
+        dnsDao.insert(DnsLog().apply {
+            packageName = facebook
+            appName = "Facebook"
+            queryStr = "facebook.com"
+            time = 1L
+        })
+        dnsDao.insert(DnsLog().apply {
+            packageName = "com.android.chrome"
+            appName = "Chrome"
+            queryStr = "google.com"
+            time = 2L
+        })
+        val dnsRows = dnsDao.getRecentCliLogsForPackage(facebook, 0, 10)
+        assertEquals(listOf(facebook), dnsRows.map { it.packageName })
+
+        assertTrue(queryPlanUsesPackageIndex("ConnectionTracker", "index_ConnectionTracker_packageName_id"))
+        assertTrue(queryPlanUsesPackageIndex("DnsLogs", "index_DnsLogs_packageName_id"))
+    }
+
+    private fun queryPlanUsesPackageIndex(table: String, index: String): Boolean {
+        val cursor = db.openHelper.writableDatabase.query(
+            "EXPLAIN QUERY PLAN SELECT * FROM `$table` WHERE packageName = 'com.facebook.katana' ORDER BY id DESC LIMIT 10"
+        )
+        return cursor.use {
+            var usesIndex = false
+            while (it.moveToNext()) {
+                if (it.getString(3).contains(index)) usesIndex = true
+            }
+            usesIndex
+        }
     }
 
     @Test

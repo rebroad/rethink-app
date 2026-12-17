@@ -30,7 +30,8 @@ import com.celzero.bravedns.util.Constants.Companion.INIT_TIME_MS
             Index(value = arrayOf("blockedByRule"), unique = false),
             Index(value = arrayOf("isBlocked", "timeStamp"), unique = false),
             Index(value = arrayOf("connId"), unique = false),
-            Index(value = arrayOf("proxyDetails"), unique = false)
+            Index(value = arrayOf("proxyDetails"), unique = false),
+            Index(value = arrayOf("packageName", "id"), unique = false, name = "index_ConnectionTracker_packageName_id")
         ]
 )
 class ConnectionTracker {

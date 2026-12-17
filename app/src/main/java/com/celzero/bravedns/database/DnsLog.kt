@@ -40,6 +40,7 @@ import java.util.Locale
             Index(value = arrayOf("isBlocked"), unique = false),
             Index(value = arrayOf("blockLists"), unique = false),
             Index(value = arrayOf("time"), unique = false),
+            Index(value = arrayOf("packageName", "id"), unique = false, name = "index_DnsLogs_packageName_id"),
         ]
 )
 class DnsLog {

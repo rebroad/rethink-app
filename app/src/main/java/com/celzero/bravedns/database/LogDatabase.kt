@@ -32,7 +32,7 @@ import com.celzero.bravedns.util.Utilities
 
 @Database(
     entities = [ConnectionTracker::class, DnsLog::class, RethinkLog::class, IpInfo::class, Event::class],
-    version = 16,
+    version = 17,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -109,6 +109,7 @@ abstract class LogDatabase : RoomDatabase() {
                 .addMigrations(MIGRATION_13_14)
                 .addMigrations(MIGRATION_14_15)
                 .addMigrations(MIGRATION_15_16)
+                .addMigrations(MIGRATION_16_17)
 
         private val roomCallback: Callback =
             object : Callback() {
@@ -461,6 +462,20 @@ abstract class LogDatabase : RoomDatabase() {
                     } catch (e: Exception) {
                         Logger.e(LOG_TAG_APP_DB, "MIGRATION_15_16: blockedReason already exists, ignore", e)
                     }
+                }
+            }
+
+        private val MIGRATION_16_17: Migration =
+            object : Migration(16, 17) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS `index_ConnectionTracker_packageName_id` " +
+                            "ON `ConnectionTracker` (`packageName`, `id`)"
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS `index_DnsLogs_packageName_id` " +
+                            "ON `DnsLogs` (`packageName`, `id`)"
+                    )
                 }
             }
 

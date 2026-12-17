@@ -369,8 +369,16 @@ class ZeroTierManager(
                 val dnsDao = checkNotNull(dnsLogDAO) { "Rethink DNS logs are unavailable" }
                 runBlocking {
                     val blockedFilter = when (blocked) { true -> 1; false -> 2; null -> 0 }
-                    val rows = dao.getRecentCliConnections(packageName, blockedFilter, limit)
-                    val dnsRows = dnsDao.getRecentCliLogs(packageName, blockedFilter, limit)
+                    val rows = if (packageName == null) {
+                        dao.getRecentCliConnections(blockedFilter, limit)
+                    } else {
+                        dao.getRecentCliConnectionsForPackage(packageName, blockedFilter, limit)
+                    }
+                    val dnsRows = if (packageName == null) {
+                        dnsDao.getRecentCliLogs(blockedFilter, limit)
+                    } else {
+                        dnsDao.getRecentCliLogsForPackage(packageName, blockedFilter, limit)
+                    }
                     val entries = mutableListOf<Pair<Long, JSONObject>>()
                     rows.forEach { row ->
                         entries += row.timeStamp to JSONObject().apply {
