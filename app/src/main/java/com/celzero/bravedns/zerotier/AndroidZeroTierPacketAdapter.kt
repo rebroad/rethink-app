@@ -213,6 +213,7 @@ internal class ZeroTierUdpTransport(
     private val udpSendErrors = AtomicLong()
     private val udpReceiveErrors = AtomicLong()
     private val lastUdpError = AtomicReference<String?>(null)
+    private val lastUdpAcceptedTo = AtomicReference<String?>(null)
 
     fun diagnostics() = ZeroTierTransportDiagnostics(
         underlayNetworks = underlayNetworks,
@@ -221,7 +222,8 @@ internal class ZeroTierUdpTransport(
         udpReceived = udpReceived.get(),
         udpSendErrors = udpSendErrors.get(),
         udpReceiveErrors = udpReceiveErrors.get(),
-        lastUdpError = lastUdpError.get()
+        lastUdpError = lastUdpError.get(),
+        lastUdpAcceptedTo = lastUdpAcceptedTo.get()
     )
 
     val localPort: Int
@@ -287,7 +289,7 @@ internal class ZeroTierUdpTransport(
                 current.send(DatagramPacket(payload, payload.size, remote))
                 sent = true
             } catch (e: Exception) {
-                lastUdpError.set(e.message ?: e.javaClass.simpleName)
+                lastUdpError.set("${remote.hostString}:${remote.port}: ${e.message ?: e.javaClass.simpleName}")
             }
         }
         if (!sent) {
@@ -295,6 +297,7 @@ internal class ZeroTierUdpTransport(
             return -1
         }
         udpSendAccepted.incrementAndGet()
+        lastUdpAcceptedTo.set("${remote.hostString}:${remote.port}")
         return 0
     }
 

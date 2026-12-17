@@ -79,7 +79,8 @@ class ZeroTierControlServerTest {
                 udpSendAccepted = 6,
                 udpReceived = 3,
                 udpSendErrors = 1,
-                lastUdpError = "network unreachable"
+                lastUdpError = "planet.example:9993: network unreachable",
+                lastUdpAcceptedTo = "1.1.1.1:9993"
             )
         )) { server ->
             val status = request(server.localPort, "GET", "/status")
@@ -95,7 +96,8 @@ class ZeroTierControlServerTest {
             assertTrue(status.second.contains("\"udpSendAccepted\":6"))
             assertTrue(status.second.contains("\"udpReceived\":3"))
             assertTrue(status.second.contains("\"udpSendErrors\":1"))
-            assertTrue(status.second.contains("\"lastUdpError\":\"network unreachable\""))
+            assertTrue(status.second.contains("\"lastUdpError\":\"planet.example:9993: network unreachable\""))
+            assertTrue(status.second.contains("\"lastUdpAcceptedTo\":\"1.1.1.1:9993\""))
 
             val list = request(server.localPort, "GET", "/network")
             assertEquals(200, list.first)

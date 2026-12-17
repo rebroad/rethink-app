@@ -792,6 +792,7 @@ class ZeroTierControlServer(
             "\"udpSendErrors\":${diagnostics.udpSendErrors}," +
             "\"udpReceiveErrors\":${diagnostics.udpReceiveErrors}," +
             "\"lastUdpError\":${diagnostics.lastUdpError?.let(::quote) ?: "null"}," +
+            "\"lastUdpAcceptedTo\":${diagnostics.lastUdpAcceptedTo?.let(::quote) ?: "null"}," +
             "\"attachError\":${diagnostics.attachError?.let(::quote) ?: "null"}}"
 
     private fun parseBooleanSettings(body: String, allowed: Set<String>): Map<String, Boolean> {

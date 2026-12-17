@@ -105,6 +105,7 @@ data class ZeroTierTransportDiagnostics(
     val udpSendErrors: Long = 0,
     val udpReceiveErrors: Long = 0,
     val lastUdpError: String? = null,
+    val lastUdpAcceptedTo: String? = null,
     val attachError: String? = null
 )
 
