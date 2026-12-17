@@ -407,7 +407,12 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
             return
         }
 
-        this.protect(fid.toInt())
+        val protected = this.protect(fid.toInt())
+        if (protected) {
+            Logger.vv(LOG_TAG_VPN, "bind: protected socket, who: $who, addr: $addrPort, fd: $fid")
+        } else {
+            Logger.w(LOG_TAG_VPN, "bind: socket protection failed, who: $who, addr: $addrPort, fd: $fid")
+        }
 
         if (nws.isEmpty()) {
             Logger.w(LOG_TAG_VPN, "no network to bind, who: $who, fd: $fid, addr: $addrPort")
@@ -587,7 +592,12 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
             Logger.vv(LOG_TAG_VPN, "protect: rinr, within rethink, who: $who, fd: $fd")
             return@go2kt
         }
-        this.protect(fd.toInt())
+        val protected = this.protect(fd.toInt())
+        if (protected) {
+            Logger.vv(LOG_TAG_VPN, "protect: socket protected, who: $who, fd: $fd")
+        } else {
+            Logger.w(LOG_TAG_VPN, "protect: socket protection failed, who: $who, fd: $fd")
+        }
     }
 
     /**
