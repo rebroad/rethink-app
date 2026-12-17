@@ -9,6 +9,7 @@ import com.zerotier.sdk.VirtualNetworkRoute
 import com.zerotier.sdk.VirtualNetworkStatus
 import com.zerotier.sdk.VirtualNetworkType
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
