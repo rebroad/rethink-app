@@ -1,6 +1,8 @@
 package com.celzero.bravedns.zerotier
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ZeroTierVpnRoutesTest {
@@ -87,6 +89,25 @@ class ZeroTierVpnRoutesTest {
             false,
             zeroTierHasConfiguredDefaultRoute(listOf(network.copy(configurationStatus = "ACCESS DENIED")), setOf(network.networkId), 32)
         )
+    }
+
+    @Test
+    fun `dns can use a configured ipv4 exit when no ipv6 exit is advertised`() {
+        val ipv4Only = ZeroTierNetworkState(
+            networkId = "8056c2e21c000001",
+            configurationStatus = "OK",
+            routes = listOf("0.0.0.0/0@100")
+        )
+
+        assertTrue(
+            zeroTierHasConfiguredDefaultRouteForAnyAddressFamily(
+                listOf(ipv4Only),
+                setOf(ipv4Only.networkId)
+            )
+        )
+        assertTrue(zeroTierHasConfiguredDefaultRoute(listOf(ipv4Only), setOf(ipv4Only.networkId), 32))
+        assertFalse(zeroTierHasConfiguredDefaultRoute(listOf(ipv4Only), setOf(ipv4Only.networkId), 128))
+        assertFalse(zeroTierHasConfiguredDefaultRouteForAnyAddressFamily(listOf(ipv4Only), emptySet()))
     }
 
     @Test

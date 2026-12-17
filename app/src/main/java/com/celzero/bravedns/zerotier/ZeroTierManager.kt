@@ -470,15 +470,14 @@ class ZeroTierManager(
         return zeroTierHasConfiguredDefaultRoute(networks, configured, parsed.bitCount)
     }
 
-    /** DNS transport selection has no resolved upstream address yet, so require both families. */
-    fun hasConfiguredDefaultRoutesForBothAddressFamilies(): Boolean {
+    /** DNS transport selection has no resolved upstream address yet; flow routing checks family. */
+    fun hasConfiguredDefaultRouteForAnyAddressFamily(): Boolean {
         val networks = snapshot().networks
         val configured = networks.asSequence()
             .map { it.networkId }
             .filter(packetAdapter::isNetworkConfigured)
             .toSet()
-        return zeroTierHasConfiguredDefaultRoute(networks, configured, 32) &&
-            zeroTierHasConfiguredDefaultRoute(networks, configured, 128)
+        return zeroTierHasConfiguredDefaultRouteForAnyAddressFamily(networks, configured)
     }
 
     private var node: Node? = null

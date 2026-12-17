@@ -97,3 +97,11 @@ internal fun zeroTierHasConfiguredDefaultRoute(
             route.networkId in configuredNetworkIds
     }
 }
+
+/** Checks whether either address family has an authorized, configured ZeroTier default route. */
+internal fun zeroTierHasConfiguredDefaultRouteForAnyAddressFamily(
+    networks: Iterable<ZeroTierNetworkState>,
+    configuredNetworkIds: Set<String>
+): Boolean =
+    zeroTierHasConfiguredDefaultRoute(networks, configuredNetworkIds, 32) ||
+        zeroTierHasConfiguredDefaultRoute(networks, configuredNetworkIds, 128)

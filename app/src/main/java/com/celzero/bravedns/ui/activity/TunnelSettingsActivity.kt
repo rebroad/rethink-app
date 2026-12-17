@@ -1299,7 +1299,7 @@ class TunnelSettingsActivity : BaseActivity(R.layout.activity_tunnel_settings) {
         // 8. No proxy enabled check
         val anyProxyEnabled = appConfig.isProxyEnabled() ||
             RpnProxyManager.isRpnEnabled()
-        val zeroTierExitReady = zeroTierManager.hasConfiguredDefaultRoutesForBothAddressFamilies()
+        val zeroTierExitReady = zeroTierManager.hasConfiguredDefaultRouteForAnyAddressFamily()
         if (!anyProxyEnabled && !zeroTierExitReady) {
             checks.add(
                 LockdownCheckItem(

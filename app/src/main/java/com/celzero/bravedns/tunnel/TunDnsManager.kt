@@ -407,7 +407,7 @@ object TunDnsManager: KoinComponent {
         val isOriginInternal = origin.equals(Backend.OriginInternal)
         val globalProxyLockdown = persistentState.wgGlobalLockdown
         val zeroTierExitRouteReady = globalProxyLockdown &&
-            zeroTierManager.hasConfiguredDefaultRoutesForBothAddressFamilies()
+            zeroTierManager.hasConfiguredDefaultRouteForAnyAddressFamily()
         if (uid == rethinkUid && isOriginInternal) {
             logd("(onQuery)rethink's uid using default")
             return Pair(Backend.Default, "")
@@ -606,7 +606,7 @@ object TunDnsManager: KoinComponent {
 
         val isGlobalProxyLockdown = persistentState.wgGlobalLockdown
         val zeroTierExitRouteReady = isGlobalProxyLockdown &&
-            zeroTierManager.hasConfiguredDefaultRoutesForBothAddressFamilies()
+            zeroTierManager.hasConfiguredDefaultRouteForAnyAddressFamily()
         val fallbackProxy = if (isGlobalProxyLockdown && !zeroTierExitRouteReady) Backend.Block else defaultProxy
         val pkgName = FirewallManager.getAppInfoByUid(uid)?.packageName ?: ""
 
