@@ -9,6 +9,9 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 if [[ "$ROOT" == /mnt/kingston/@home/* ]] && command -v cpto >/dev/null 2>&1; then
   SOURCE_REL=${ROOT#/mnt/kingston/@home/}
   BUILD_ROOT=${BUILD_ROOT:-/var/tmp/builds/${SOURCE_REL}.build}
+  RETHINK_SOURCE_COMMIT=$(git -C "$ROOT" rev-parse HEAD)
+  RETHINK_GIT_VERSION=$(git -C "$ROOT" describe --tags --always)
+  export RETHINK_SOURCE_COMMIT RETHINK_GIT_VERSION
   cpto "$ROOT" "$BUILD_ROOT"
   cd "$BUILD_ROOT"
   exec "$BUILD_ROOT/scripts/build-android.sh" "$@"

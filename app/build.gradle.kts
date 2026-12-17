@@ -109,12 +109,14 @@ val abiVersionCodes = mapOf(
 // https://github.com/celzero/rethink-app/issues/1032
 // https://docs.gradle.org/8.2/userguide/configuration_cache.html#config_cache:requirements:external_processes
 // get the git version from the command line
-val gitVersion = providers.exec {
-    commandLine("git", "describe", "--tags", "--always")
-}.standardOutput.asText.get().trim()
-val gitCommit = providers.exec {
-    commandLine("git", "rev-parse", "HEAD")
-}.standardOutput.asText.get().trim()
+val gitVersion = System.getenv("RETHINK_GIT_VERSION")?.takeIf { it.isNotBlank() }
+    ?: providers.exec {
+        commandLine("git", "describe", "--tags", "--always")
+    }.standardOutput.asText.get().trim()
+val gitCommit = System.getenv("RETHINK_SOURCE_COMMIT")?.takeIf { it.isNotBlank() }
+    ?: providers.exec {
+        commandLine("git", "rev-parse", "HEAD")
+    }.standardOutput.asText.get().trim()
 
 fun getVersionCode(): Int {
     var code = 0
