@@ -1,5 +1,7 @@
 GOAL.md is for goals only; do not add status or implementation details here. Put that information in the relevant documentation.
 
+Route Flip7 internet traffic through Pi3 over the existing 192.168.192.0/24 ZeroTier network, with no direct underlay egress. [Progress: 0%]
+
 Ensure ssh connectivity to flip7 remains operational, and ssh connectivity from flip7 to here also remains operational via the 192.168.192.0/24 subnet. [Progress: 100%]
 
 The Termux companion CLI (`scripts/rethinkctl`) supports mode changes, reversible ZeroTier network enable/disable, per-app network policies, and recent DNS/connection logs. Remaining: use it in Firewall mode, keep persistent SSH/traceroute policies as needed, diagnose Facebook access, and resolve Android screencap on the scrcpy virtual display. [Progress: 80%]
