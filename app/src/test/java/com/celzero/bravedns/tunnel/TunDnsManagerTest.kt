@@ -32,6 +32,7 @@ import com.celzero.bravedns.service.PersistentState
 import com.celzero.bravedns.service.TunFirewallManager
 import com.celzero.bravedns.service.VpnController
 import com.celzero.bravedns.service.WireguardManager
+import com.celzero.bravedns.zerotier.ZeroTierManager
 import com.celzero.bravedns.shadows.ShadowBackend
 import com.celzero.bravedns.shadows.ShadowDNSOpts
 import com.celzero.bravedns.shadows.ShadowDNSSummary
@@ -88,6 +89,7 @@ class TunDnsManagerTest {
         // AppConfig on first resolve, so these must be shared or stubs silently miss production
         private val persistentState = mockk<PersistentState>(relaxed = true)
         private val appConfig = mockk<AppConfig>(relaxed = true)
+        private val zeroTierManager = mockk<ZeroTierManager>(relaxed = true)
     }
 
     @Before
@@ -95,12 +97,13 @@ class TunDnsManagerTest {
         // reset recorded calls/verifications so each test starts clean (counts matter for
         // verify(exactly = N)); relaxed behaviour is unaffected. answers are cleared too so
         // stubs from one test never leak into the next via the shared companion mocks
-        clearMocks(netLogTracker, appConfig, persistentState)
+        clearMocks(netLogTracker, appConfig, persistentState, zeroTierManager)
         startKoin {
             modules(module {
                 single { persistentState }
                 single { appConfig }
                 single { netLogTracker }
+                single { zeroTierManager }
                 single { rdb }
                 // WireguardManager.db resolves this lazily; unstubbed WireguardManager
                 // calls fall through to the original and would otherwise throw

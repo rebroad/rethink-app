@@ -153,6 +153,7 @@ class ZeroTierManagerTest {
         var configuredRoutes = ""
         var configureCount = 0
         var clearCount = 0
+        var configureResult = true
         val adapter = AndroidZeroTierPacketAdapter()
         adapter.attachTunnel(object : ZeroTierTunnelApi {
             override fun configureZeroTier(
@@ -164,7 +165,7 @@ class ZeroTierManagerTest {
             ): Boolean {
                 configureCount++
                 configuredRoutes = routesCsv
-                return true
+                return configureResult
             }
 
             override fun injectZeroTierFrame(networkId: String, frame: ByteArray): Boolean = true
@@ -186,6 +187,7 @@ class ZeroTierManagerTest {
         )
         assertEquals(0, configureCount)
         assertEquals(1, clearCount)
+        assertFalse(adapter.isNetworkConfigured(networkId))
 
         val authorized = networkConfig(
             VirtualNetworkStatus.NETWORK_STATUS_OK,
@@ -199,6 +201,15 @@ class ZeroTierManagerTest {
         )
         assertEquals(1, configureCount)
         assertEquals("0.0.0.0/0@0", configuredRoutes)
+        assertTrue(adapter.isNetworkConfigured(networkId))
+
+        configureResult = false
+        adapter.onNetworkConfiguration(
+            id,
+            VirtualNetworkConfigOperation.VIRTUAL_NETWORK_CONFIG_OPERATION_CONFIG_UPDATE,
+            authorized
+        )
+        assertFalse(adapter.isNetworkConfigured(networkId))
     }
 
     @Test fun `network state exposes human readable controller name`() {

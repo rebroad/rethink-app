@@ -46,6 +46,7 @@ import com.celzero.bravedns.databinding.ActivityTunnelSettingsBinding
 import com.celzero.bravedns.service.EventLogger
 import com.celzero.bravedns.service.FirewallManager
 import com.celzero.bravedns.service.PersistentState
+import com.celzero.bravedns.zerotier.ZeroTierManager
 import com.celzero.bravedns.service.VpnController
 import com.celzero.bravedns.ui.BaseActivity
 import com.celzero.bravedns.ui.bottomsheet.RethinkInRethinkWarningBottomSheet
@@ -70,6 +71,7 @@ class TunnelSettingsActivity : BaseActivity(R.layout.activity_tunnel_settings) {
     private val persistentState by inject<PersistentState>()
     private val appConfig by inject<AppConfig>()
     private val eventLogger by inject<EventLogger>()
+    private val zeroTierManager by inject<ZeroTierManager>()
 
     companion object {
         // Time conversion constants
@@ -1297,7 +1299,8 @@ class TunnelSettingsActivity : BaseActivity(R.layout.activity_tunnel_settings) {
         // 8. No proxy enabled check
         val anyProxyEnabled = appConfig.isProxyEnabled() ||
             RpnProxyManager.isRpnEnabled()
-        if (!anyProxyEnabled) {
+        val zeroTierExitReady = zeroTierManager.hasConfiguredDefaultRoutesForBothAddressFamilies()
+        if (!anyProxyEnabled && !zeroTierExitReady) {
             checks.add(
                 LockdownCheckItem(
                     label = getString(R.string.lockdown_check_no_proxy),

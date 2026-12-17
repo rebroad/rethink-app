@@ -56,6 +56,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import inet.ipaddr.IPAddressString
+import inet.ipaddr.IPAddressString
 
 /**
  * I/O boundary for the ZeroTier Java SDK. The eventual Firestack bridge supplies this
@@ -74,6 +76,7 @@ interface ZeroTierPacketAdapter {
     fun portsForSocket(localSocket: Long): IntArray = boundPorts()
     fun setSecondaryPortEnabled(enabled: Boolean) = Unit
     fun setNetworkRouteFilter(networkId: Long, allowed: ((String) -> Boolean)?) = Unit
+    fun isNetworkConfigured(networkId: String): Boolean = false
     fun receiveVirtualFrame(networkId: Long, sourceMac: Long, destinationMac: Long,
                             etherType: Long, vlanId: Long, payload: ByteArray): Int
     fun onNetworkConfiguration(networkId: Long, operation: VirtualNetworkConfigOperation,
@@ -452,6 +455,32 @@ class ZeroTierManager(
     ))
     val state: StateFlow<ZeroTierState> = mutableState.asStateFlow()
     fun snapshot(): ZeroTierState = mutableState.value
+
+    /** True only when an authorized default route is installed and Firestack accepted its network. */
+    fun hasConfiguredDefaultRouteFor(address: String): Boolean {
+        val parsed = try {
+            IPAddressString(address).toAddress()
+        } catch (_: Exception) {
+            null
+        } ?: return false
+        val networks = snapshot().networks
+        val configured = networks.asSequence()
+            .map { it.networkId }
+            .filter(packetAdapter::isNetworkConfigured)
+            .toSet()
+        return zeroTierHasConfiguredDefaultRoute(networks, configured, parsed.bitCount)
+    }
+
+    /** DNS transport selection has no resolved upstream address yet, so require both families. */
+    fun hasConfiguredDefaultRoutesForBothAddressFamilies(): Boolean {
+        val networks = snapshot().networks
+        val configured = networks.asSequence()
+            .map { it.networkId }
+            .filter(packetAdapter::isNetworkConfigured)
+            .toSet()
+        return zeroTierHasConfiguredDefaultRoute(networks, configured, 32) &&
+            zeroTierHasConfiguredDefaultRoute(networks, configured, 128)
+    }
 
     private var node: Node? = null
     private var taskJob: Job? = null

@@ -34,6 +34,7 @@ import com.celzero.bravedns.util.Logger
 import com.celzero.bravedns.util.Logger.LOG_TAG_VPN
 import com.celzero.bravedns.util.ResourceRecordTypes
 import com.celzero.bravedns.util.Utilities.isAtleastR
+import com.celzero.bravedns.zerotier.ZeroTierManager
 import com.celzero.firestack.backend.Backend
 import com.celzero.firestack.backend.DNSOpts
 import com.celzero.firestack.backend.DNSSummary
@@ -73,6 +74,7 @@ object TunDnsManager: KoinComponent {
     private val appConfig by inject<AppConfig>()
     private val netLogTracker by inject<NetLogTracker>()
     private val activityAggregator by inject<LogActivityAggregator>()
+    private val zeroTierManager by inject<ZeroTierManager>()
 
     private val rethinkUid = android.os.Process.myUid()
 
@@ -404,6 +406,8 @@ object TunDnsManager: KoinComponent {
     private suspend fun determineDnsTransportIdForDFMode(uid: Int, domain: String, origin: String?, isLockdown: Boolean, isIfaceCellular: Boolean, ssid: String?): Pair<String, String> {
         val isOriginInternal = origin.equals(Backend.OriginInternal)
         val globalProxyLockdown = persistentState.wgGlobalLockdown
+        val zeroTierExitRouteReady = globalProxyLockdown &&
+            zeroTierManager.hasConfiguredDefaultRoutesForBothAddressFamilies()
         if (uid == rethinkUid && isOriginInternal) {
             logd("(onQuery)rethink's uid using default")
             return Pair(Backend.Default, "")
@@ -421,7 +425,7 @@ object TunDnsManager: KoinComponent {
                 Backend.Preferred
             }
 
-        val fallbackTid = if (globalProxyLockdown) {
+        val fallbackTid = if (globalProxyLockdown && !zeroTierExitRouteReady) {
             Backend.BlockAll
         } else {
             defaultTid
@@ -601,7 +605,9 @@ object TunDnsManager: KoinComponent {
         val defaultProxy = Backend.Base
 
         val isGlobalProxyLockdown = persistentState.wgGlobalLockdown
-        val fallbackProxy = if (isGlobalProxyLockdown) Backend.Block else defaultProxy
+        val zeroTierExitRouteReady = isGlobalProxyLockdown &&
+            zeroTierManager.hasConfiguredDefaultRoutesForBothAddressFamilies()
+        val fallbackProxy = if (isGlobalProxyLockdown && !zeroTierExitRouteReady) Backend.Block else defaultProxy
         val pkgName = FirewallManager.getAppInfoByUid(uid)?.packageName ?: ""
 
         // NOTE: no need to handle the rethink Uid and rinr in here, if the default is selected
@@ -637,7 +643,7 @@ object TunDnsManager: KoinComponent {
         val ssid = ssid ?: ""
         val rpnIds = if (RpnProxyManager.isRpnActive()) RpnProxyManager.getAllPossibleConfigIdsForApp(uid, "", 0, domain, usesCellularNw, ssid) else emptyList()
 
-        val emptyOrDefault = if (isGlobalProxyLockdown) "" else defaultProxy
+        val emptyOrDefault = if (isGlobalProxyLockdown && !zeroTierExitRouteReady) "" else defaultProxy
         return if (appConfig.isCustomSocks5Enabled()) {
             val id = proxyIdBuilder(ProxyManager.ID_S5_BASE, emptyOrDefault)
             logd("(onQuery-pid)customSocks5 enabled, return $rpnIds,$id, global-proxy-lockdown? $isGlobalProxyLockdown")

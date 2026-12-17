@@ -221,7 +221,7 @@ enum class FirewallRuleset(val id: String, val title: Int, val desc: Int, val ac
     RULE17(
         "Lockdown Proxy",
         R.string.firewall_rule_lockdown_wg,
-        R.string.firewall_rule_lockdown_wg_desc,
+        R.string.firewall_rule_lockdown_proxy_desc,
         R.integer.stall
     ),
     RULE18(

@@ -38,6 +38,7 @@ import com.celzero.bravedns.net.manager.ConnectionTracer
 import com.celzero.bravedns.receiver.NotificationActionReceiver
 import com.celzero.bravedns.rpnproxy.RpnProxyManager
 import com.celzero.bravedns.service.FirewallManager.NOTIF_CHANNEL_ID_FIREWALL_ALERTS
+import com.celzero.bravedns.zerotier.ZeroTierManager
 import com.celzero.bravedns.service.LogActivityAggregator
 import com.celzero.bravedns.service.LogActivityEvent
 import com.celzero.bravedns.service.LogActivitySource
@@ -127,6 +128,7 @@ object TunFlowManager : KoinComponent {
     // Koin-injected dependencies
     private val appConfig by inject<AppConfig>()
     private val persistentState by inject<PersistentState>()
+    private val zeroTierManager by inject<ZeroTierManager>()
     private val netLogTracker by inject<NetLogTracker>()
     private val activityAggregator by inject<LogActivityAggregator>()
 
@@ -1174,11 +1176,14 @@ object TunFlowManager : KoinComponent {
         }
 
         val isGlobalLockdown = persistentState.wgGlobalLockdown
+        val zeroTierExitRouteReady = isGlobalLockdown &&
+            zeroTierManager.hasConfiguredDefaultRouteFor(connTracker.destIP)
         // treat the forwarder apps as spl apps and use auto/exit based on the below setting
         // block those traffic when the global lockdown is enabled
-        val splAppProxy = if (persistentState.autoProxyEnabled) Backend.Auto else if (isGlobalLockdown) Backend.Block else Backend.Exit
+        val splAppProxy = if (persistentState.autoProxyEnabled) Backend.Auto
+            else if (isGlobalLockdown && !zeroTierExitRouteReady) Backend.Block else Backend.Exit
         if (FirewallManager.isAppExcludedFromProxy(uid)) {
-            if (isGlobalLockdown) {
+            if (isGlobalLockdown && !zeroTierExitRouteReady) {
                 logd("flow/upstream: app excluded from proxy, but lockdown is enabled, so block, $connId, $uid, ${connTracker.query}, ${connTracker.destIP}")
                 connTracker.isBlocked = true
                 connTracker.blockedByRule = FirewallRuleset.RULE17.id
@@ -1222,7 +1227,7 @@ object TunFlowManager : KoinComponent {
         // if no proxy or dns proxy is enabled, return baseOrAutoOrExit
         Logger.vv(LOG_TAG_VPN, "flow/upstream proxy-enabled? ${appConfig.isProxyEnabled()}, dns-proxy active? ${appConfig.isDnsProxyActive()}, rpn empty? ${rpnIds.isEmpty()} for $connId, $uid, ${connTracker.query}, ${connTracker.destIP}")
         if (!appConfig.isProxyEnabled() && !appConfig.isDnsProxyActive() && rpnIds.isEmpty()) {
-            if (isGlobalLockdown) {
+            if (isGlobalLockdown && !zeroTierExitRouteReady) {
                 Logger.vv(LOG_TAG_VPN, "flow/upstream: global lockdown is active(no proxy/dnsproxy), block the traffic for $connId, $uid, ${connTracker.query}, ${connTracker.destIP}")
                 connTracker.isBlocked = true
                 connTracker.blockedByRule = FirewallRuleset.RULE17.id
@@ -1361,7 +1366,7 @@ object TunFlowManager : KoinComponent {
             logd("flow/upstream: returning $ids for connId: $connId, uid: $uid, ${connTracker.query}, ${connTracker.destIP}, global lockdown? $isGlobalLockdown, returning $ids")
             return persistAndConstructFlowResponse(ctx, connTracker, ids, connId, uid, forUpstreamAnswer)
         }
-        if (isGlobalLockdown) {
+        if (isGlobalLockdown && !zeroTierExitRouteReady) {
             Logger.vv(LOG_TAG_VPN, "flow/upstream: global lockdown is active, block the traffic for $connId, $uid, ${connTracker.query}, ${connTracker.destIP}, returning ${Backend.Block}")
             connTracker.isBlocked = true
             connTracker.blockedByRule = FirewallRuleset.RULE17.id

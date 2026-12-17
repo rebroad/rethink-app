@@ -23,6 +23,7 @@ class AndroidZeroTierPacketAdapter(
     private val configs = ConcurrentHashMap<Long, VirtualNetworkConfig>()
     private val routeFilters = ConcurrentHashMap<Long, (String) -> Boolean>()
     private val downNetworks = ConcurrentHashMap.newKeySet<Long>()
+    private val configuredNetworks = ConcurrentHashMap.newKeySet<String>()
     @Volatile private var tunnel: ZeroTierTunnelApi? = null
     @Volatile private var frameReceiver: ((String, ByteArray) -> Unit)? = null
 
@@ -48,10 +49,13 @@ class AndroidZeroTierPacketAdapter(
         this.tunnel = tunnel
         if (tunnel == null) {
             configs.keys.forEach { previous?.clearZeroTier(ZeroTierManager.formatNetworkId(it)) }
+            configuredNetworks.clear()
         } else {
             configureAll()
         }
     }
+
+    override fun isNetworkConfigured(networkId: String): Boolean = networkId in configuredNetworks
 
     override fun sendWirePacket(localSocket: Long, remote: InetSocketAddress, packet: ByteArray): Int =
         transport.send(localSocket, remote, packet)
@@ -98,11 +102,13 @@ class AndroidZeroTierPacketAdapter(
                     configs.remove(networkId)
                     routeFilters.remove(networkId)
                     downNetworks.remove(networkId)
+                    configuredNetworks.remove(id)
                     tunnel?.clearZeroTier(id)
                     0
                 }
                 VirtualNetworkConfigOperation.VIRTUAL_NETWORK_CONFIG_OPERATION_DOWN -> {
                     downNetworks.add(networkId)
+                    configuredNetworks.remove(id)
                     tunnel?.clearZeroTier(id)
                     0
                 }
@@ -122,13 +128,18 @@ class AndroidZeroTierPacketAdapter(
         }
     }
 
-    private fun configure(networkId: Long, config: VirtualNetworkConfig?) {
-        val currentTunnel = tunnel ?: return
-        val currentConfig = config ?: return
+    private fun configure(networkId: Long, config: VirtualNetworkConfig?): Boolean {
+        val currentTunnel = tunnel
+        val currentConfig = config
         val id = ZeroTierManager.formatNetworkId(networkId)
+        if (currentTunnel == null || currentConfig == null) {
+            configuredNetworks.remove(id)
+            return false
+        }
         if (currentConfig.status != VirtualNetworkStatus.NETWORK_STATUS_OK) {
             currentTunnel.clearZeroTier(id)
-            return
+            configuredNetworks.remove(id)
+            return false
         }
         val addresses = currentConfig.assignedAddresses.orEmpty().map(ZeroTierManager::socketCidr)
             .filter { routeFilters[networkId]?.invoke(it) != false }
@@ -140,12 +151,14 @@ class AndroidZeroTierPacketAdapter(
             val spec = if (gateway.isNullOrBlank()) target else "$target=$gateway"
             "$spec@${route.metric}"
         }.joinToString(",")
-        currentTunnel.configureZeroTier(
+        val configured = currentTunnel.configureZeroTier(
             id,
             macAddress(currentConfig.mac),
             addresses,
             routes
         ) { nwid, frame -> frameReceiver?.invoke(nwid, frame) }
+        if (configured) configuredNetworks.add(id) else configuredNetworks.remove(id)
+        return configured
     }
 
     companion object {

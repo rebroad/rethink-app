@@ -60,6 +60,36 @@ class ZeroTierVpnRoutesTest {
     }
 
     @Test
+    fun `lockdown accepts only configured authorized default routes for the destination family`() {
+        val network = ZeroTierNetworkState(
+            networkId = "8056c2e21c000001",
+            configurationStatus = "OK",
+            routes = listOf("0.0.0.0/0=192.168.192.3@100", "::/0@100")
+        )
+
+        assertEquals(
+            false,
+            zeroTierHasConfiguredDefaultRoute(listOf(network), emptySet(), 32)
+        )
+        assertEquals(
+            true,
+            zeroTierHasConfiguredDefaultRoute(listOf(network), setOf(network.networkId), 32)
+        )
+        assertEquals(
+            true,
+            zeroTierHasConfiguredDefaultRoute(listOf(network), setOf(network.networkId), 128)
+        )
+        assertEquals(
+            false,
+            zeroTierHasConfiguredDefaultRoute(listOf(network.copy(enabled = false)), setOf(network.networkId), 32)
+        )
+        assertEquals(
+            false,
+            zeroTierHasConfiguredDefaultRoute(listOf(network.copy(configurationStatus = "ACCESS DENIED")), setOf(network.networkId), 32)
+        )
+    }
+
+    @Test
     fun `unauthorized network does not contribute routes or assigned prefixes`() {
         val denied = ZeroTierNetworkState(
             networkId = "8056c2e21c000001",

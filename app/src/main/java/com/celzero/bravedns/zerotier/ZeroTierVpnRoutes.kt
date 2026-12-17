@@ -83,3 +83,17 @@ internal fun zeroTierVpnRoutes(networks: Iterable<ZeroTierNetworkState>): List<Z
         group.sortedWith(compareBy<ZeroTierVpnRoute>({ -it.prefix }, { it.metric }, { it.networkId })).first()
     }.sortedWith(compareBy({ -it.prefix }, { it.metric }, { it.networkId }))
 }
+
+/** Checks for an authorized default route whose ZeroTier network is configured in Firestack. */
+internal fun zeroTierHasConfiguredDefaultRoute(
+    networks: Iterable<ZeroTierNetworkState>,
+    configuredNetworkIds: Set<String>,
+    addressFamily: Int
+): Boolean {
+    require(addressFamily == 32 || addressFamily == 128)
+    return zeroTierVpnRoutes(networks).any { route ->
+        route.prefix == 0 &&
+            route.address.address.size * 8 == addressFamily &&
+            route.networkId in configuredNetworkIds
+    }
+}
