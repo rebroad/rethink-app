@@ -1,6 +1,6 @@
 GOAL.md is for goals only; do not add status or implementation details here. Put that information in the relevant documentation.
 
-Make Proxy Lockdown transport-neutral, allow eligible ZeroTier exit routes, and explain blocked traffic generically. [Progress: 0%]
+Make Proxy Lockdown transport-neutral, allow eligible ZeroTier exit routes, and explain blocked traffic generically. [Progress: 75%]
 
 Route Flip7 internet traffic through Pi3 over the existing 192.168.192.0/24 ZeroTier network, with no direct underlay egress. [Progress: 0%]
 
