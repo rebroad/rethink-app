@@ -963,7 +963,6 @@
     <string name="firewall_rule_private_dns_desc" translatable="true"><![CDATA[Anslutningen söker efter en <i>privat DNS</i>-server som inte finns.]]></string>
     <string name="firewall_rule_bypass_proxy_desc" translatable="true"><![CDATA[Anslutningen tilläts eftersom <i>källappen</i> är inställd på att <i>kringgå proxyregler</i>.<br><br> Ändra detta på skärmen <i>Appspecifik brandvägg</i>.]]></string>
     <string name="firewall_rule_paused_app_desc" translatable="true"><![CDATA[Anslutningen tilläts eftersom <i>appen</i> är <i>pausad</i>.]]></string>
-    <string name="firewall_rule_lockdown_wg_desc" translatable="true"><![CDATA[Anslutningen blockerades eftersom WireGuard är i <i>låst</i> läge.<br><br> Ändra detta på skärmen <i>WireGuard</i>.]]></string>
     <string name="wireguard_disable_failure_relay" translatable="true">”Relay WireGuard” kan inte stängas av</string>
     <string name="config_invalid_desc" translatable="true">Ogiltig WireGuard-konfiguration</string>
     <string name="console_log_title" translatable="true">Apploggar</string>

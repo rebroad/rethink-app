@@ -1067,7 +1067,6 @@
     <string name="firewall_rule_private_dns_desc" translatable="true"><![CDATA[Esta conexión está buscando un servidor de <i>DNS privado</i> que no existe.]]></string>
     <string name="firewall_rule_bypass_proxy_desc" translatable="true"><![CDATA[Se permitió esta conexión porque la <i>aplicación de origen</i> está configurada para <i>omitir las reglas del proxy</i>.<br><br> Para modificarlo, ve a la pantalla <i>Cortafuegos específico de la aplicación</i>.]]></string>
     <string name="firewall_rule_paused_app_desc" translatable="true"><![CDATA[Se permitió esta conexión porque la <i>aplicación</i> está en estado <i>pausado</i>.]]></string>
-    <string name="firewall_rule_lockdown_wg_desc" translatable="true"><![CDATA[Esta conexión fue bloqueada porque WireGuard está en modo <i>bloqueo</i>.<br><br> Para modificarlo, ve a la pantalla <i>WireGuard</i>.]]></string>
     <string name="firewall_rule_proxy_error_desc" translatable="true"><![CDATA[Esta conexión fue bloqueada porque el <i>proxy</i> seleccionado para la aplicación no está configurado.<br><br> Para modificarlo, ve a <i>Proxy</i> desde la pantalla <i>Configurar</i>.]]></string>
     <string name="wireguard_disable_failure_relay" translatable="true">«Relay WireGuard» no se puede desactivar</string>
     <string name="console_log_title" translatable="true">Registros de la aplicación</string>

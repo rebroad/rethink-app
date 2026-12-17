@@ -998,7 +998,6 @@
     <string name="firewall_rule_private_dns_desc" translatable="true"><![CDATA[This connection is looking for a <i>Приватний DNS-сервер, якого не існує.]]></string>
     <string name="firewall_rule_bypass_proxy_desc" translatable="true"><![CDATA[This connection was allowed because the <i>Для програми-джерела</i> налаштовано <i>обхід правил проксі-сервера</i>.<br/><br/> Щоб змінити, перейдіть на екран <i>Брандмауер для конкретної програми</i>.]]></string>
     <string name="firewall_rule_paused_app_desc" translatable="true"><![CDATA[This connection was allowed because the <i>додаток перебуває у стані <i>призупиненого</i>.]]></string>
-    <string name="firewall_rule_lockdown_wg_desc" translatable="true"><![CDATA[This connection was blocked because WireGuard is in <i>режим блокування.<br/><br/> Щоб змінити, перейдіть на екран <i>WireGuard</i>.]]></string>
     <string name="wireguard_disable_failure_relay" translatable="true">\"Relay WireGuard\" не можна вимкнути</string>
     <string name="config_invalid_desc" translatable="true">Недійсна конфігурація WireGuard</string>
     <string name="console_log_title" translatable="true">Журнали програм</string>

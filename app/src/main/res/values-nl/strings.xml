@@ -846,7 +846,6 @@
     <string name="firewall_rule_private_dns_desc" translatable="true"><![CDATA[Deze verbinding zoekt naar een <i>Privé-DNS</i>-server die niet bestaat.]]></string>
     <string name="firewall_rule_bypass_proxy_desc" translatable="true"><![CDATA[Deze verbinding is toegestaan omdat de <i>bron-app</i> is ingesteld om de <i>proxyregels</i> te <i>omzeilen</i>.<br><br>Ga naar het scherm <i>App-specifieke firewall</i> om dit te wijzigen.]]></string>
     <string name="firewall_rule_paused_app_desc" translatable="true"><![CDATA[Deze verbinding is toegestaan omdat de <i>app</i> in de status <i>gepauzeerd</i> staat.]]></string>
-    <string name="firewall_rule_lockdown_wg_desc" translatable="true"><![CDATA[Deze verbinding is geblokkeerd omdat WireGuard in de <i>vergrendelingsmodus</i> staat.<br><br>Ga naar het scherm <i>WireGuard</i> om dit te wijzigen.]]></string>
     <string name="firewall_rule_proxy_error_desc" translatable="true"><![CDATA[Deze verbinding is geblokkeerd omdat de voor de <i>app</i> geselecteerde <i>proxy</i> niet is gekozen.<br><br>Ga naar <i>Proxy</i> via het scherm <i>Configureren</i> om dit te wijzigen.]]></string>
     <string name="notif_channed_desc_download" translatable="true">Melding over de downloadvoortgang van blokkeerlijsten op het apparaat</string>
     <string name="build_flavor_website_degoogled" translatable="true">Gede-Doogelde website</string>

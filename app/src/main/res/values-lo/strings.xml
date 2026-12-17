@@ -815,7 +815,6 @@
     <string name="firewall_rule_private_dns_desc" translatable="true"><![CDATA[ການເຊື່ອມຕໍ່ນີ້ກຳລັງຊອກຫາເຊີບເວີ <i>DNS ສ່ວນຕົວ</i> ທີ່ບໍ່ມີຢູ່ຈິງ.]]></string>
     <string name="firewall_rule_bypass_proxy_desc" translatable="true"><![CDATA[ການເຊື່ອມຕໍ່ນີ້ຖືກອະນຸຍາດເນື່ອງຈາກ <i>ແອັບຕົ້ນທາງ</i> ຖືກຕັ້ງຄ່າໃຫ້ <i>ຂ້າມກົດລະບຽບພຣັອກຊີ</i>.<br><br> ເພື່ອປ່ຽນແປງ ໃຫ້ໄປທີ່ໜ້າຈໍ <i>ໄຟວໍສະເພາະແອັບ</i>.]]></string>
     <string name="firewall_rule_paused_app_desc" translatable="true"><![CDATA[ການເຊື່ອມຕໍ່ນີ້ຖືກອະນຸຍາດເນື່ອງຈາກ <i>ແອັບ</i> ຢູ່ໃນສະຖານະ <i>ຢຸດຊົ່ວຄາວ</i>.]]></string>
-    <string name="firewall_rule_lockdown_wg_desc" translatable="true"><![CDATA[ການເຊື່ອມຕໍ່ນີ້ຖືກບລັອກເນື່ອງຈາກ WireGuard ຢູ່ໃນໂໝດ <i>ລັອກດາວ</i>.<br><br> ເພື່ອປ່ຽນແປງ ໃຫ້ໄປທີ່ໜ້າຈໍ <i>WireGuard</i>.]]></string>
     <string name="firewall_rule_proxy_error_desc" translatable="true"><![CDATA[ການເຊື່ອມຕໍ່ນີ້ຖືກບລັອກເນື່ອງຈາກ <i>ພຣັອກຊີ</i> ທີ່ເລືອກສຳລັບແອັບບໍ່ໄດ້ຖືກເລືອກໄວ້.<br><br> ເພື່ອປ່ຽນແປງ ໃຫ້ໄປທີ່ <i>ພຣັອກຊີ</i> ຈາກໜ້າຈໍ <i>ຕັ້ງຄ່າ</i>.]]></string>
     <string name="new_app_bulk_notification_title" translatable="true">ຂໍ້ຄວນລະວັງ</string>
     <string name="new_app_bulk_notification_content" translatable="true">Rethink ໄດ້ບລັອກແອັບໃໝ່ %1$s ແອັບ. ແຕະເພື່ອເບິ່ງ ຫຼື ແກ້ໄຂ.</string>

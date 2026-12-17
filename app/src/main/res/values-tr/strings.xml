@@ -1036,7 +1036,6 @@
     <string name="firewall_rule_private_dns_desc" translatable="true"><![CDATA[Bu bağlantı var olmayan bir <i>Özel DNS</i> sunucusu arıyor.]]></string>
     <string name="firewall_rule_bypass_proxy_desc" translatable="true"><![CDATA[Bu bağlantıya izin verildi çünkü <i>kaynak uygulama</i> <i>proxy\'yi atla</i> kuralları olarak ayarlandı. Değiştirmek için <i>Uygulamaya Özel Güvenlik Duvarı</i> ekranına gidin.]]></string>
     <string name="firewall_rule_paused_app_desc" translatable="true"><![CDATA[Bu bağlantıya izin verildi çünkü <i>uygulama</i> <i>duraklatılmış</i> durumda.]]></string>
-    <string name="firewall_rule_lockdown_wg_desc" translatable="true"><![CDATA[Bu bağlantı engellendi çünkü WireGuard <i>kilitleme</i> modunda. Değiştirmek için <i>WireGuard</i> ekranına gidin.]]></string>
     <string name="firewall_rule_proxy_error_desc" translatable="true"><![CDATA[Bu bağlantı engellendi çünkü uygulama için seçilen <i>proxy</i> belirlenmedi. Değiştirmek için <i>Yapılandır</i> ekranından <i>Proxy</i>\'ye gidin.]]></string>
     <string name="wireguard_disable_failure_relay" translatable="true">\"Relay WireGuard\" kapatılamaz</string>
     <string name="config_invalid_desc" translatable="true">Geçersiz WireGuard yapılandırması</string>

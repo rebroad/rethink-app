@@ -1064,7 +1064,6 @@
     <string name="lbl_criteria" translatable="true">筛选条件</string>
     <string name="settings_theme_dialog_themes_7" translatable="true">霜白</string>
     <string name="firewall_rule_paused_app_desc" translatable="true"><![CDATA[该连接被允许因 <i>应用</i> 处于 <i>暂停</i> 状态。]]></string>
-    <string name="firewall_rule_lockdown_wg_desc" translatable="true"><![CDATA[此连接被拦截因 WireGuard 处于 <i>锁定</i> 模式。<br><br>要更改请转到 <i>WireGuard</i> 屏。]]></string>
     <string name="firewall_rule_proxy_error_desc" translatable="true"><![CDATA[此连接被拦截因没有选择为应用所选的 <i>代理</i> 。<br><br> 要更改请从 <i>配置</i> 屏转到 <i>代理</i>。]]></string>
     <string name="wireguard_disable_failure_relay" translatable="true">哎，这个 WireGuard 中继功能关不掉啦~</string>
     <string name="endpoint_independent_mapping_title" translatable="true">不挑设备的端口映射</string>

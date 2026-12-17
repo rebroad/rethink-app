@@ -1129,6 +1129,15 @@ object TunFlowManager : KoinComponent {
         // this condition doesn't applicable for upstreamAnswer()
         val treatAsSplIp = isSystemDnsIpFromExpectedUid(ctx, connTracker.uid, connTracker.destIP)
         if (treatAsSplIp && !forUpstreamAnswer) {
+            if (persistentState.wgGlobalLockdown &&
+                !zeroTierManager.hasConfiguredDefaultRouteFor(connTracker.destIP)
+            ) {
+                connTracker.isBlocked = true
+                connTracker.blockedByRule = FirewallRuleset.RULE17.id
+                return persistAndConstructFlowResponse(
+                    ctx, connTracker, Backend.Block, connTracker.connId, connTracker.uid, forUpstreamAnswer
+                )
+            }
             logd("flow/upstream: sys-dns ip with uid: ${connTracker.uid}, return Exit")
             return persistAndConstructFlowResponse(ctx, connTracker, Backend.Exit, connTracker.connId, connTracker.uid, forUpstreamAnswer)
         }

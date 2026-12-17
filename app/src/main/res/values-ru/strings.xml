@@ -1026,7 +1026,6 @@
     <string name="firewall_rule_private_dns_desc" translatable="true"><![CDATA[Это соединение ищет <i>частный DNS-сервер</i>, которого не существует.]]></string>
     <string name="firewall_rule_bypass_proxy_desc" translatable="true"><![CDATA[Это соединение было разрешено, потому что <i>исходное приложение</i> настроено на <i>обход</i> правил<br/><br/> прокси. Чтобы внести изменения, перейдите на экран <i>брандмауэра для конкретного приложения</i>.]]></string>
     <string name="firewall_rule_paused_app_desc" translatable="true"><![CDATA[Это соединение было разрешено, потому что <i>приложение</i> находится в <i>приостановленном</i> состоянии.]]></string>
-    <string name="firewall_rule_lockdown_wg_desc" translatable="true"><![CDATA[Это соединение было заблокировано, потому что WireGuard находится в режиме <i>блокировки</i>.<br/><br/> Чтобы внести изменения, перейдите на экран <i>WireGuard</i>.]]></string>
     <string name="wireguard_disable_failure_relay" translatable="true">\"Relay WireGuard\" нельзя отключить</string>
     <string name="config_invalid_desc" translatable="true">Неверная конфигурация WireGuard</string>
     <string name="console_log_title" translatable="true">Журналы приложения</string>

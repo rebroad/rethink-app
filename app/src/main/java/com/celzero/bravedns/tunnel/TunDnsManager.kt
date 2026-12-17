@@ -439,7 +439,7 @@ object TunDnsManager: KoinComponent {
                 if (oneWgId != null) {
                     ID_WG_BASE + oneWgId
                 } else {
-                    defaultTid
+                    fallbackTid
                 }
             }
             return if (persistentState.splitDns) {
@@ -462,15 +462,15 @@ object TunDnsManager: KoinComponent {
                 return Pair(ID_WG_BASE + oneWgId, "")
             }
             if (!persistentState.splitDns) {
-                logd("(onQuery)no split dns, using $defaultTid")
-                return Pair(defaultTid, "")
+                logd("(onQuery)no split dns, using $fallbackTid")
+                return Pair(fallbackTid, "")
             }
             val usesCellularNw = isIfaceCellular
             // only when there is an uid, we need to calculate wireguard ids
             // gives all the possible wgs for the app regardless of usesMobileNetwork
             val ssid = ssid ?: ""
             val rpnIds = if (RpnProxyManager.isRpnActive()) RpnProxyManager.getAllPossibleConfigIdsForApp(uid, ip = "", port = 0, domain, usesCellularNw, ssid) else emptyList()
-            val defTid = if (rpnIds.isNotEmpty()) "" else defaultTid
+            val defTid = if (rpnIds.isNotEmpty()) "" else fallbackTid
             val wgIds = WireguardManager.getAllPossibleConfigIdsForApp(uid, ip = "", port = 0, domain, usesCellularNw, ssid, defTid)
             val updatedRpnIds = rpnIds.map { if (it == Backend.Block) Backend.BlockAll else it }.distinct()
             val updatedWgIds = wgIds.map { if (it == Backend.Block) Backend.BlockAll else it }.distinct()

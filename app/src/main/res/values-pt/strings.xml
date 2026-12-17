@@ -1054,7 +1054,6 @@
     <string name="firewall_rule_private_dns_desc" translatable="true"><![CDATA[Esta conexão procura um servidor de <i>DNS privado</i> que não existe.]]></string>
     <string name="console_log_title" translatable="true">Registos de Apps</string>
     <string name="config_delete_all_dialog_title" translatable="true">Apagar tudo</string>
-    <string name="firewall_rule_lockdown_wg_desc" translatable="true"><![CDATA[Esta conexão foi bloqueada porque o WireGuard está em modo de <i>lockdown</i>.<br><br> Para alterar, vá para o ecrã <i>WireGuard</i>.]]></string>
     <string name="univ_firewall_rule_11" translatable="true">Bloquear todas as conexões de host local</string>
     <string name="firewall_rule_private_dns" translatable="true">DNS privado</string>
     <string name="adv_set_dial_timeout_desc" translatable="true">Fechar conexões TCP e UDP inativas após este período.</string>

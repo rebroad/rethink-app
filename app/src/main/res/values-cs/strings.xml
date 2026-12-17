@@ -1036,7 +1036,6 @@
     <string name="firewall_rule_private_dns_desc" translatable="true"><![CDATA[Toto připojení hledá server <i>Private DNS</i>, který neexistuje.]]></string>
     <string name="firewall_rule_bypass_proxy_desc" translatable="true"><![CDATA[Toto připojení bylo povoleno, protože <i>zdrojová aplikace</i> má nastaveno <i>obejít pravidla proxy</i>.<br><br> Pro změnu přejděte na obrazovku <i>Brána firewall pro konkrétní aplikace</i>.]]></string>
     <string name="firewall_rule_paused_app_desc" translatable="true"><![CDATA[Toto připojení bylo povoleno, protože <i>aplikace</i> je ve stavu <i>pozastaveno</i>.]]></string>
-    <string name="firewall_rule_lockdown_wg_desc" translatable="true"><![CDATA[Toto připojení bylo zablokováno, protože WireGuard je v režimu <i>lockdown</i>.<br><br> Pro změnu přejděte na obrazovku <i>WireGuard</i>.]]></string>
     <string name="firewall_rule_proxy_error_desc" translatable="true"><![CDATA[Toto připojení bylo zablokováno, protože pro aplikaci není vybrána žádná <i>proxy</i>.<br><br> Pro změnu přejděte na <i>Proxy</i> na obrazovce <i>Konfigurace</i>.]]></string>
     <string name="build_flavor_website_degoogled" translatable="true">webová-degoogled</string>
     <string name="config_delete_all_dialog_desc" translatable="true">Opravdu chcete smazat VŠECHNY konfigurace WireGuard VPN? Tuto akci NELZE VRÁTIT ZPĚT.</string>

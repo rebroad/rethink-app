@@ -1084,7 +1084,6 @@
     <string name="firewall_rule_paused_app_desc" translatable="true"><![CDATA[Esta conexão foi permitida porque o <i>aplicativo</i> está em estado de <i>pausa</i>.]]></string>
     <string name="firewall_rule_private_dns_desc" translatable="true"><![CDATA[Esta conexão está procurando um servidor de <i>DNS privado</i> que não existe.]]></string>
     <string name="console_log_title" translatable="true">Registros de aplicativos</string>
-    <string name="firewall_rule_lockdown_wg_desc" translatable="true"><![CDATA[Esta conexão foi bloqueada porque o WireGuard está em modo de <i>lockdown</i>.<br><br> Para alterar, vá para a tela <i>WireGuard</i>.]]></string>
     <string name="firewall_rule_proxy_error_desc" translatable="true"><![CDATA[Esta conexão foi bloqueada porque o <i>proxy</i> selecionado para o aplicativo não foi escolhido.<br><br> Para alterar, vá em <i>Proxy</i> na tela <i>Configurar</i>.]]></string>
     <string name="adv_set_dial_timeout_desc" translatable="true">Feche conexões TCP e UDP inativas após este período.</string>
     <string name="close_conns_dialog_title" translatable="true">Fechar conexões</string>

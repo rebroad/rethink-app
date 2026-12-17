@@ -1007,7 +1007,6 @@
     <string name="firewall_rule_private_dns_desc" translatable="true"><![CDATA[Ez a kapcsolat egy <i>Privát DNS</i> kiszolgálót keres, amely nem létezik.]]></string>
     <string name="firewall_rule_bypass_proxy_desc" translatable="true"><![CDATA[Ez a kapcsolat engedélyezve lett, mert a <i>forrásalkalmazás</i> be van állítva úgy, hogy <i>megkerülje a proxy</i> szabályokat.<br/><br/> A módosításhoz lépjen a <i>Alkalmazásspecifikus tűzfal</i> képernyőre.]]></string>
     <string name="firewall_rule_paused_app_desc" translatable="true"><![CDATA[Ez a kapcsolat engedélyezve lett, mert az <i>alkalmazás</i> <i>szüneteltetett</i> állapotban van.]]></string>
-    <string name="firewall_rule_lockdown_wg_desc" translatable="true"><![CDATA[Ez a kapcsolat blokkolva lett, mert a WireGuard <i>zárolt</i> módban van.<br/><br/> A módosításhoz lépjen a <i>WireGuard</i> képernyőre.]]></string>
     <string name="wireguard_disable_failure_relay" translatable="true">A „Relay WireGuard” nem kapcsolható ki</string>
     <string name="config_invalid_desc" translatable="true">Érvénytelen WireGuard konfiguráció</string>
     <string name="console_log_title" translatable="true">Rendszernaplók</string>

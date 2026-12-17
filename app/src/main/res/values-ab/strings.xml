@@ -952,7 +952,6 @@
     <string name="firewall_rule_lockdown_wg" translatable="true">Шьпылра Пыраҧшь</string>
     <string name="firewall_rule_private_dns_desc" translatable="true"><![CDATA[Ари адганы <i>Ашәахәаҧш dwelt</i> асервер аҧшааит, уи иааиуам.]]></string>
     <string name="firewall_rule_paused_app_desc" translatable="true"><![CDATA[Ари ашәымҭа ахылаԥш аан ирыхәаԥшуеит, мамзаракь апликациа <i>ашәахәҟьаҵәаҟы иҟоуп</i>.]]></string>
-    <string name="firewall_rule_lockdown_wg_desc" translatable="true"><![CDATA[Ари ад присулра аах разреит, еикгьы Уаирггард <i>алагалра</i> амҩыԥш аҿы иҟоуп.<br/><br/> Анаԥсаразы, <i>Уаирггард</i> амҩыԥш иахьааиуа.]]></string>
     <string name="wireguard_disable_failure_relay" translatable="true">\"Ауило WireGuard\" аиах иааиымшәа шьаҟоуп</string>
     <string name="config_invalid_desc" translatable="true">Агәамхыраз Азымхыраз Агәамхыраз Апсуа Азымхыраз</string>
     <string name="console_log_title" translatable="true">"Апқәақәа  \"}}&gt;"</string>

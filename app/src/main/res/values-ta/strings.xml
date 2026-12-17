@@ -996,7 +996,6 @@
     <string name="firewall_rule_private_dns_desc" translatable="true"><![CDATA[இந்த இணைப்பு ஒரு <i> தனியார் டி.என்.எச் </i> சேவையகத்தைத் தேடுகிறது.]]></string>
     <string name="firewall_rule_bypass_proxy_desc" translatable="true"><![CDATA[<!]]></string>
     <string name="firewall_rule_paused_app_desc" translatable="true"><![CDATA[<!]]></string>
-    <string name="firewall_rule_lockdown_wg_desc" translatable="true"><![CDATA[<!]]></string>
     <string name="wireguard_disable_failure_relay" translatable="true">\"ரிலே வயர் கார்ட்\" அணைக்க முடியாது</string>
     <string name="config_invalid_desc" translatable="true">தவறான வயர்கார்ட் உள்ளமைவு</string>
     <string name="console_log_title" translatable="true">பயன்பாட்டு பதிவுகள்</string>
