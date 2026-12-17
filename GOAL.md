@@ -2,7 +2,7 @@ GOAL.md is for goals only; do not add status or implementation details here. Put
 
 Make Proxy Lockdown transport-neutral, allow eligible ZeroTier exit routes, and explain blocked traffic generically. [Progress: 75%]
 
-Route Flip7 internet traffic through Pi3 over the dedicated 192.168.194.0/24 ZeroTier exit network, with no direct underlay egress. [Progress: 0%]
+Route Flip7 internet traffic through Pi3 over the dedicated 192.168.194.0/24 ZeroTier exit network, with no direct underlay egress and Pi3 forwarding rules persisted in `/etc/iptables/rules.v{4,6}` or the nftables configuration. [Progress: 0%]
 
 Ensure ssh connectivity to flip7 remains operational, and ssh connectivity from flip7 to here also remains operational via the 192.168.192.0/24 subnet. [Progress: 100%]
 
