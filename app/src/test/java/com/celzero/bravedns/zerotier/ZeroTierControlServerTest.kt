@@ -22,6 +22,34 @@ class ZeroTierControlServerTest {
     private val networkId = "8056c2e21c000001"
 
     @Test
+    fun exposesRethinkBackendVersionAndCommit() {
+        val server = ZeroTierControlServer(
+            token = token,
+            snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
+            join = {},
+            leave = {},
+            port = 0,
+            rethinkVersion = "v-test",
+            rethinkCommit = "0123456789abcdef"
+        )
+        try {
+            server.start()
+            val backend = request(server.localPort, "GET", "/rethink/version")
+            assertEquals(200, backend.first)
+            assertTrue(backend.second.contains("\"app\":\"Rethink\""))
+            assertTrue(backend.second.contains("\"version\":\"v-test\""))
+            assertTrue(backend.second.contains("\"commit\":\"0123456789abcdef\""))
+
+            val status = request(server.localPort, "GET", "/status")
+            assertEquals(200, status.first)
+            assertTrue(status.second.contains("\"rethinkVersion\":\"v-test\""))
+            assertTrue(status.second.contains("\"rethinkCommit\":\"0123456789abcdef\""))
+        } finally {
+            server.close()
+        }
+    }
+
+    @Test
     fun servesStatusAndNetworkSnapshotsWithUpstreamShapes() {
         val network = ZeroTierControlNetwork(
             networkId = networkId,

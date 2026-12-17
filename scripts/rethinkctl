@@ -8,6 +8,7 @@ usage() {
   cat <<'EOF'
 Usage:
   rethinkctl token             Read the Rethink control token from stdin and save it
+  rethinkctl version            Show the Rethink backend version and source commit
   rethinkctl mode              Show the current mode
   rethinkctl mode <mode>       Set mode: dns, firewall, or dns-firewall
   rethinkctl ip-version        Show the selected internet protocol
@@ -60,6 +61,10 @@ request() {
 }
 
 case ${1:-} in
+  version)
+    [[ $# == 1 ]] || { usage >&2; exit 2; }
+    request "$BASE_URL/rethink/version"
+    ;;
   network)
     [[ $# == 3 && ( $2 == enable || $2 == disable ) ]] || { usage >&2; exit 2; }
     network_id=$3

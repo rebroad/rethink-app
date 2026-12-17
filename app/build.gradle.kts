@@ -112,6 +112,9 @@ val abiVersionCodes = mapOf(
 val gitVersion = providers.exec {
     commandLine("git", "describe", "--tags", "--always")
 }.standardOutput.asText.get().trim()
+val gitCommit = providers.exec {
+    commandLine("git", "rev-parse", "HEAD")
+}.standardOutput.asText.get().trim()
 
 fun getVersionCode(): Int {
     var code = 0
@@ -168,6 +171,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Defaults to false; the fdroid flavor overrides it via -PwebsiteDegoogled=true.
         buildConfigField("boolean", "IS_WEBSITE_DEGOOGLD_BUILD", "false")
+        buildConfigField("String", "SOURCE_COMMIT", "\"$gitCommit\"")
     }
 
     signingConfigs {

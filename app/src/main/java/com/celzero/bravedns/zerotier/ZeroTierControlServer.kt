@@ -4,6 +4,7 @@
  */
 package com.celzero.bravedns.zerotier
 
+import com.celzero.bravedns.BuildConfig
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -151,7 +152,9 @@ class ZeroTierControlServer(
     private val getConsoleLogs: ((String?, Int, Int) -> String)? = null,
     private val getVpnStatus: (() -> String)? = null,
     private val startVpn: (() -> String?)? = null,
-    private val stopVpn: (() -> String?)? = null
+    private val stopVpn: (() -> String?)? = null,
+    private val rethinkVersion: String = BuildConfig.VERSION_NAME,
+    private val rethinkCommit: String = BuildConfig.SOURCE_COMMIT
 ) : AutoCloseable {
     private val expectedToken = token.toByteArray(StandardCharsets.UTF_8)
     private val requestedPort = port
@@ -296,6 +299,16 @@ class ZeroTierControlServer(
             val limit = params["limit"]?.toIntOrNull() ?: if (params.containsKey("limit")) 0 else 50
             if (limit !in 1..200) return respond(socket, 400, "Bad Request", "{\"error\":\"limit must be between 1 and 200\"}")
             respond(socket, 200, "OK", read(packageName, blocked, limit))
+            return
+        }
+        if (path == "/rethink/version") {
+            if (method != "GET") return methodNotAllowed(socket, "GET")
+            respond(
+                socket,
+                200,
+                "OK",
+                "{\"app\":\"Rethink\",\"version\":${quote(rethinkVersion)},\"commit\":${quote(rethinkCommit)}}"
+            )
             return
         }
         if (path == "/rethink/mode") {
@@ -500,6 +513,8 @@ class ZeroTierControlServer(
                 "\"versionRev\":${versionParts.getOrElse(2) { 0 }}," +
                 "\"versionBuild\":0," +
                 "\"version\":${quote(state.version)}," +
+                "\"rethinkVersion\":${quote(rethinkVersion)}," +
+                "\"rethinkCommit\":${quote(rethinkCommit)}," +
                 "\"clock\":${state.clock}," +
                 "\"config\":{\"settings\":$settings}}"
             respond(socket, 200, "OK", json)
