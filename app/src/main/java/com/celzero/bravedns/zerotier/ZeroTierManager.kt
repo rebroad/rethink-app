@@ -73,6 +73,7 @@ interface ZeroTierPacketAdapter {
     fun localPort(): Int = 0
     fun boundPorts(): IntArray = intArrayOf(localPort()).filter { it > 0 }.toIntArray()
     fun portsForSocket(localSocket: Long): IntArray = boundPorts()
+    fun transportDiagnostics(): ZeroTierTransportDiagnostics = ZeroTierTransportDiagnostics()
     fun setSecondaryPortEnabled(enabled: Boolean) = Unit
     fun setNetworkRouteFilter(networkId: Long, allowed: ((String) -> Boolean)?) = Unit
     fun isNetworkConfigured(networkId: String): Boolean = false
@@ -95,6 +96,17 @@ interface ZeroTierTunnelApi {
 fun interface ZeroTierWirePacketReceiver {
     fun onWirePacket(localSocket: Long, localPort: Int, remote: InetSocketAddress, packet: ByteArray)
 }
+
+data class ZeroTierTransportDiagnostics(
+    val underlayNetworks: List<String> = emptyList(),
+    val udpSendAttempts: Long = 0,
+    val udpSendAccepted: Long = 0,
+    val udpReceived: Long = 0,
+    val udpSendErrors: Long = 0,
+    val udpReceiveErrors: Long = 0,
+    val lastUdpError: String? = null,
+    val attachError: String? = null
+)
 
 internal data class ZeroTierMulticastSubscription(val mac: Long, val adi: Long)
 
@@ -724,6 +736,7 @@ class ZeroTierManager(
 
     private fun controlSnapshot(): ZeroTierControlSnapshot {
         val current = mutableState.value
+        val transportDiagnostics = packetAdapter.transportDiagnostics().copy(attachError = current.transportError)
         return ZeroTierControlSnapshot(
             address = current.hostId,
             online = current.online,
@@ -737,6 +750,7 @@ class ZeroTierManager(
             allowMeteredWifi = current.allowMeteredWifi,
             allowSecondaryPort = current.allowSecondaryPort,
             mobileHotStandby = current.mobileHotStandby,
+            transportDiagnostics = transportDiagnostics,
             publicIdentity = current.publicIdentity,
             peers = current.controlPeers,
             moons = current.controlMoons,

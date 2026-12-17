@@ -13,6 +13,8 @@ import java.net.DatagramSocket
 import java.net.InetSocketAddress
 import java.net.SocketException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 
 /** Joins the ZeroTier SDK's packet callbacks to Android UDP and Firestack's per-network TUN NICs. */
 class AndroidZeroTierPacketAdapter(
@@ -65,6 +67,8 @@ class AndroidZeroTierPacketAdapter(
     override fun boundPorts(): IntArray = transport.boundPorts
 
     override fun portsForSocket(localSocket: Long): IntArray = transport.portsForSocket(localSocket)
+
+    override fun transportDiagnostics(): ZeroTierTransportDiagnostics = transport.diagnostics()
 
     override fun setSecondaryPortEnabled(enabled: Boolean) {
         transport.allowSecondaryPort = enabled
@@ -202,6 +206,23 @@ internal class ZeroTierUdpTransport(
     private val lock = Any()
     @Volatile private var sockets: Map<Int, DatagramSocket> = emptyMap()
     @Volatile private var receiver: ZeroTierWirePacketReceiver? = null
+    @Volatile private var underlayNetworks: List<String> = emptyList()
+    private val udpSendAttempts = AtomicLong()
+    private val udpSendAccepted = AtomicLong()
+    private val udpReceived = AtomicLong()
+    private val udpSendErrors = AtomicLong()
+    private val udpReceiveErrors = AtomicLong()
+    private val lastUdpError = AtomicReference<String?>(null)
+
+    fun diagnostics() = ZeroTierTransportDiagnostics(
+        underlayNetworks = underlayNetworks,
+        udpSendAttempts = udpSendAttempts.get(),
+        udpSendAccepted = udpSendAccepted.get(),
+        udpReceived = udpReceived.get(),
+        udpSendErrors = udpSendErrors.get(),
+        udpReceiveErrors = udpReceiveErrors.get(),
+        lastUdpError = lastUdpError.get()
+    )
 
     val localPort: Int
         get() = boundPorts.firstOrNull() ?: 0
@@ -221,6 +242,7 @@ internal class ZeroTierUdpTransport(
     fun attach(protect: (DatagramSocket) -> Boolean, networks: List<Network>): String? = synchronized(lock) {
         closeLocked()
         val opened = linkedMapOf<Int, DatagramSocket>()
+        underlayNetworks = networks.map { it.toString() }
         try {
             val primaryNetwork = networks.firstOrNull()
             val primary = bindSocket(9993, protect, primaryNetwork)
@@ -245,20 +267,35 @@ internal class ZeroTierUdpTransport(
         }
     }
 
-    fun detach() = synchronized(lock) { closeLocked() }
+    fun detach() = synchronized(lock) {
+        closeLocked()
+        underlayNetworks = emptyList()
+    }
 
     fun send(localSocket: Long, remote: InetSocketAddress, payload: ByteArray): Int {
+        udpSendAttempts.incrementAndGet()
         val bound = sockets
-        if (bound.isEmpty()) return -1
+        if (bound.isEmpty()) {
+            udpSendErrors.incrementAndGet()
+            lastUdpError.set("No ZeroTier UDP sockets are bound")
+            return -1
+        }
         val selected = bound[localSocket.toInt()]?.let(::listOf) ?: bound.values.toList()
         var sent = false
         selected.forEach { current ->
             try {
                 current.send(DatagramPacket(payload, payload.size, remote))
                 sent = true
-            } catch (_: Exception) { }
+            } catch (e: Exception) {
+                lastUdpError.set(e.message ?: e.javaClass.simpleName)
+            }
         }
-        return if (sent) 0 else -1
+        if (!sent) {
+            udpSendErrors.incrementAndGet()
+            return -1
+        }
+        udpSendAccepted.incrementAndGet()
+        return 0
     }
 
     private fun bindSocket(port: Int, protect: (DatagramSocket) -> Boolean, network: Network?): DatagramSocket {
@@ -307,6 +344,7 @@ internal class ZeroTierUdpTransport(
             try {
                 val packet = DatagramPacket(buffer, buffer.size)
                 bound.receive(packet)
+                udpReceived.incrementAndGet()
                 receiver?.onWirePacket(
                     socketId,
                     bound.localPort,
@@ -316,8 +354,10 @@ internal class ZeroTierUdpTransport(
             } catch (_: SocketException) {
                 if (!bound.isClosed) continue
                 return
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 if (bound.isClosed) return
+                udpReceiveErrors.incrementAndGet()
+                lastUdpError.set(e.message ?: e.javaClass.simpleName)
             }
         }
     }

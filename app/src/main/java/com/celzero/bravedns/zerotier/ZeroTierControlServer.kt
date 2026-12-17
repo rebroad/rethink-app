@@ -114,7 +114,8 @@ data class ZeroTierControlSnapshot(
     val mobileHotStandby: Boolean = false,
     val networks: List<ZeroTierControlNetwork> = emptyList(),
     val peers: List<ZeroTierControlPeer> = emptyList(),
-    val moons: List<ZeroTierControlMoon> = emptyList()
+    val moons: List<ZeroTierControlMoon> = emptyList(),
+    val transportDiagnostics: ZeroTierTransportDiagnostics = ZeroTierTransportDiagnostics()
 )
 
 /**
@@ -516,6 +517,7 @@ class ZeroTierControlServer(
                 "\"rethinkVersion\":${quote(rethinkVersion)}," +
                 "\"rethinkCommit\":${quote(rethinkCommit)}," +
                 "\"clock\":${state.clock}," +
+                "\"transport\":${transportDiagnosticsJson(state.transportDiagnostics)}," +
                 "\"config\":{\"settings\":$settings}}"
             respond(socket, 200, "OK", json)
             return
@@ -781,6 +783,16 @@ class ZeroTierControlServer(
 
     private fun transportSettingsJson(state: ZeroTierControlSnapshot): String =
         "{\"allowMobileData\":${state.allowMobileData},\"allowMeteredWifi\":${state.allowMeteredWifi},\"allowSecondaryPort\":${state.allowSecondaryPort},\"mobileHotStandby\":${state.mobileHotStandby}}"
+
+    private fun transportDiagnosticsJson(diagnostics: ZeroTierTransportDiagnostics): String =
+        "{\"underlayNetworks\":[${diagnostics.underlayNetworks.joinToString(",") { quote(it) }}]," +
+            "\"udpSendAttempts\":${diagnostics.udpSendAttempts}," +
+            "\"udpSendAccepted\":${diagnostics.udpSendAccepted}," +
+            "\"udpReceived\":${diagnostics.udpReceived}," +
+            "\"udpSendErrors\":${diagnostics.udpSendErrors}," +
+            "\"udpReceiveErrors\":${diagnostics.udpReceiveErrors}," +
+            "\"lastUdpError\":${diagnostics.lastUdpError?.let(::quote) ?: "null"}," +
+            "\"attachError\":${diagnostics.attachError?.let(::quote) ?: "null"}}"
 
     private fun parseBooleanSettings(body: String, allowed: Set<String>): Map<String, Boolean> {
         require(body.isNotBlank()) { "settings JSON is required" }

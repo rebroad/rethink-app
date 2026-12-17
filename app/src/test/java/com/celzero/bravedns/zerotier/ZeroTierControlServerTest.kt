@@ -70,7 +70,18 @@ class ZeroTierControlServerTest {
             authenticationExpiryTime = 1760000000000L,
             multicastSubscriptions = listOf(ZeroTierControlMulticastSubscription("ff:ff:ff:ff:ff:ff", 42))
         )
-        withServer(ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION, networks = listOf(network))) { server ->
+        withServer(ZeroTierControlSnapshot(
+            "abcdef1234", true, TEST_VERSION,
+            networks = listOf(network),
+            transportDiagnostics = ZeroTierTransportDiagnostics(
+                underlayNetworks = listOf("Network{123}"),
+                udpSendAttempts = 7,
+                udpSendAccepted = 6,
+                udpReceived = 3,
+                udpSendErrors = 1,
+                lastUdpError = "network unreachable"
+            )
+        )) { server ->
             val status = request(server.localPort, "GET", "/status")
             assertEquals(200, status.first)
             assertTrue(status.second.contains("\"address\":\"abcdef1234\""))
@@ -79,6 +90,12 @@ class ZeroTierControlServerTest {
             assertTrue(status.second.contains("\"versionMajor\":9"))
             assertTrue(status.second.contains("\"versionMinor\":8"))
             assertTrue(status.second.contains("\"versionRev\":7"))
+            assertTrue(status.second.contains("\"underlayNetworks\":[\"Network{123}\"]"))
+            assertTrue(status.second.contains("\"udpSendAttempts\":7"))
+            assertTrue(status.second.contains("\"udpSendAccepted\":6"))
+            assertTrue(status.second.contains("\"udpReceived\":3"))
+            assertTrue(status.second.contains("\"udpSendErrors\":1"))
+            assertTrue(status.second.contains("\"lastUdpError\":\"network unreachable\""))
 
             val list = request(server.localPort, "GET", "/network")
             assertEquals(200, list.first)
