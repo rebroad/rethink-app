@@ -137,6 +137,8 @@ The build also needs the Android SDK and NDK 28.2.13676358. ZeroTierOne stays in
 
 The ZeroTier SDK AAR contains JNI libraries for `arm64-v8a`, `armeabi-v7a`, `x86`, and `x86_64`. Run `./scripts/build-android.sh` with no arguments to prepare the external source if needed, build the SDK, cross-compile ZeroTier's CLI for Android arm64 using the shared builder in `ZeroTierOne/tools/build-android-cli.sh`, build the app, and run the focused ZeroTier and Stats endpoint unit tests. Use `./scripts/build-android.sh --install` with Flip7 connected through USB debugging to install the arm64 debug APK through host ADB and place the freshly built `zerotier-cli` in Termux's `$PREFIX/bin` through an ADB-forwarded USB SSH connection. If more than one USB ADB device is connected, set `ADB_SERIAL` to the intended device serial. Set `ZEROTIER_CLI_BINARY` only to override the generated CLI binary.
 
+The Termux `rethinkctl` companion controls Rethink's ZeroTier integration. `rethinkctl network settings <network-id>` shows the network's advertised routes and local route filters. Use `rethinkctl network allow-default <network-id> on|off` to persist whether that network may install an advertised default route; this is required before Rethink accepts a ZeroTier exit route. Network IDs are 16 hexadecimal characters.
+
 On first CLI use, copy the token from Rethink and enter it without echo:
 
 ```sh
