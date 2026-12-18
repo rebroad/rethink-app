@@ -84,11 +84,16 @@ interface ConnectionTrackerDAO {
     suspend fun getConnectionsInWindow(start: Long, end: Long, limit: Int): List<ConnectionTracker>
 
     @Query(
-        "select * from ConnectionTracker where packageName = :packageName " +
+        "select * from ConnectionTracker where (packageName = :packageName or (:uid >= 0 and uid = :uid)) " +
             "and (:blocked = 0 or (:blocked = 1 and isBlocked = 1) or (:blocked = 2 and isBlocked = 0)) " +
             "order by id desc limit :limit"
     )
-    suspend fun getRecentCliConnectionsForPackage(packageName: String, blocked: Int, limit: Int): List<ConnectionTracker>
+    suspend fun getRecentCliConnectionsForPackage(
+        packageName: String,
+        uid: Int,
+        blocked: Int,
+        limit: Int
+    ): List<ConnectionTracker>
 
     @Query(
         "select * from ConnectionTracker where " +

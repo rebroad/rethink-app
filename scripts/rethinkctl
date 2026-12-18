@@ -30,6 +30,7 @@ Usage:
   rethinkctl app metered <pkg>  Allow mobile and metered Wi-Fi
   rethinkctl app unmetered-only <pkg>  Allow only unmetered Wi-Fi
   rethinkctl logs [--package <pkg>] [--blocked | --allowed] [--limit <n>]
+    Package filters include traffic attributed to other packages sharing the same Android UID.
 EOF
 }
 
