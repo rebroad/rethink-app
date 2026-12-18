@@ -2,11 +2,11 @@ GOAL.md is for goals only; do not add status or implementation details here. Put
 
 Make Proxy Lockdown transport-neutral, allow eligible ZeroTier exit routes, and explain blocked traffic generically. [Progress: 75%]
 
-Install the latest Rethink version on both s6 and Flip7. [Progress: 0%]
+Install the latest Rethink version on both s6 and Flip7. [Progress: 50%]
 
 Route internet traffic from both s6 and Flip7 through Pi3 over the dedicated 192.168.194.0/24 ZeroTier exit network, with no direct underlay egress and Pi3 forwarding rules persisted in `/etc/iptables/rules.v{4,6}` or the nftables configuration. [Progress: 0%]
 
-Ensure ssh connectivity to flip7 and s6 remains operational, and ssh connectivity from flip7 and s6 to here also remains operational via the 192.168.192.0/24 subnet. [Progress: 100%]
+Ensure ssh connectivity to flip7 and s6 remains operational, and ssh connectivity from flip7 and s6 to here also remains operational via the 192.168.192.0/24 subnet. [Progress: 50%]
 
 The Termux companion CLI (`scripts/rethinkctl`) supports mode changes, reversible ZeroTier network enable/disable, per-app network policies, recent DNS/connection logs, and version queries that identify the CLI and Rethink backend source commits. Remaining: verify version reporting, use it in Firewall mode, keep persistent SSH/traceroute policies as needed, diagnose Facebook access, and resolve Android screencap on the scrcpy virtual display. [Progress: 80%]
 
