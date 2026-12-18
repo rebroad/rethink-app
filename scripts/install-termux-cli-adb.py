@@ -194,15 +194,11 @@ rm -f "$PREFIX/tmp/zerotier-cli" "$PREFIX/tmp/rethinkctl"
 
 
 def cache_token(args: argparse.Namespace, token: str, tag: str) -> str:
-    run_termux_command(
-        args,
-        path=f"/data/data/{TERMUX_PACKAGE}/files/usr/bin/rethinkctl",
-        arguments=["token"],
-        stdin=token + "\n",
-    )
-    script = f'''out=$("$PREFIX/bin/rethinkctl" version 2>&1)
+    script = f'''"$PREFIX/bin/rethinkctl" token
+token_rc=$?
+out=$("$PREFIX/bin/rethinkctl" version 2>&1)
 rc=$?
-/system/bin/log -t {tag} "API_RC=$rc $out"
+/system/bin/log -t {tag} "TOKEN_RC=$token_rc API_RC=$rc $out"
 out=$("$PREFIX/bin/zerotier-cli" -v 2>&1)
 rc=$?
 /system/bin/log -t {tag} "ZT_VERSION_RC=$rc $out"
@@ -214,7 +210,9 @@ rc=$?
         path=f"/data/data/{TERMUX_PACKAGE}/files/usr/bin/bash",
         arguments=["-c", script],
     )
-    result = wait_for_log_marker(args, tag, "API_RC=")
+    result = wait_for_log_marker(args, tag, "TOKEN_RC=")
+    if "TOKEN_RC=0" not in result:
+        raise RuntimeError("rethinkctl could not cache the control token in Termux.")
     if "API_RC=0" not in result:
         raise RuntimeError("The cached Rethink token did not authenticate with the control API.")
     version = wait_for_log_marker(args, tag, "ZT_VERSION_RC=")
