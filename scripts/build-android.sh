@@ -42,7 +42,7 @@ for arg in "$@"; do
     --install) INSTALL=1 ;;
     -h|--help)
       echo "Usage: $0 [--install]"
-      echo "Build and test the F-Droid debug APK; --install installs it via USB ADB and copies zerotier-cli to Termux through a USB-forwarded SSH connection."
+      echo "Build and test the F-Droid debug APK; --install installs it via USB ADB and installs the Termux CLIs over forwarded SSH or the Termux:Boot ADB relay."
       exit 0
       ;;
     *) echo "Unknown option: $arg" >&2; exit 2 ;;
@@ -239,13 +239,22 @@ if (( INSTALL )); then
     -o BatchMode=yes
     -o ConnectTimeout=10
   )
-  echo "Copying zerotier-cli and rethinkctl to Termux over the USB ADB tunnel..."
-  scp "${USB_SSH_OPTIONS[@]}" -P "$ADB_FORWARD_PORT" \
-    "$CLI_BINARY" "$ADB_SSH_TARGET:$REMOTE_CLI"
-  scp "${USB_SSH_OPTIONS[@]}" -P "$ADB_FORWARD_PORT" \
-    "$ROOT/scripts/rethinkctl" "$ADB_SSH_TARGET:$REMOTE_RETHINKCTL"
-  ssh "${USB_SSH_OPTIONS[@]}" -p "$ADB_FORWARD_PORT" "$ADB_SSH_TARGET" \
-    "install -Dm755 '$REMOTE_CLI' \"\$PREFIX/bin/zerotier-cli\" && install -Dm755 '$REMOTE_RETHINKCTL' \"\$PREFIX/bin/rethinkctl\" && \"\$PREFIX/bin/zerotier-cli\" -v && \"\$PREFIX/bin/rethinkctl\" --help"
+  if scp "${USB_SSH_OPTIONS[@]}" -P "$ADB_FORWARD_PORT" \
+      "$CLI_BINARY" "$ADB_SSH_TARGET:$REMOTE_CLI" &&
+    scp "${USB_SSH_OPTIONS[@]}" -P "$ADB_FORWARD_PORT" \
+      "$ROOT/scripts/rethinkctl" "$ADB_SSH_TARGET:$REMOTE_RETHINKCTL" &&
+    ssh "${USB_SSH_OPTIONS[@]}" -p "$ADB_FORWARD_PORT" "$ADB_SSH_TARGET" \
+      "install -Dm755 '$REMOTE_CLI' \"\$PREFIX/bin/zerotier-cli\" && install -Dm755 '$REMOTE_RETHINKCTL' \"\$PREFIX/bin/rethinkctl\" && \"\$PREFIX/bin/zerotier-cli\" -v && \"\$PREFIX/bin/rethinkctl\" --help"; then
+    echo "Installed zerotier-cli and rethinkctl over USB-forwarded SSH."
+  else
+    echo "USB-forwarded SSH is unavailable; installing the Termux CLIs through the USB ADB relay..."
+    python3 "$ROOT/scripts/install-termux-cli-adb.py" \
+      --adb "$ADB_BIN" \
+      --adb-server-port "$ADB_SERVER_PORT" \
+      --serial "$ADB_SERIAL" \
+      --zerotier-cli "$CLI_BINARY" \
+      --rethinkctl "$ROOT/scripts/rethinkctl"
+  fi
 fi
 
 exit "$TEST_STATUS"

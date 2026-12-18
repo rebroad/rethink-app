@@ -4,6 +4,8 @@ Make Proxy Lockdown transport-neutral, allow eligible ZeroTier exit routes, and 
 
 Install the latest Rethink version on both s6 and Flip7. [Progress: 100%]
 
+Keep USB ADB able to install Rethink and provision the Termux CLIs and token when SSH is unavailable. [Progress: 75%]
+
 Route internet traffic from both s6 and Flip7 through Pi3 over the dedicated 192.168.194.0/24 ZeroTier exit network, with no direct underlay egress and Pi3 forwarding rules persisted in `/etc/iptables/rules.v{4,6}` or the nftables configuration. [Progress: 50%]
 
 Ensure ssh connectivity to flip7 and s6 remains operational, and ssh connectivity from flip7 and s6 to here also remains operational via the 192.168.192.0/24 subnet. [Progress: 50%]
