@@ -384,23 +384,25 @@ class ZeroTierManager(
                 val dnsDao = checkNotNull(dnsLogDAO) { "Rethink DNS logs are unavailable" }
                 runBlocking {
                     val blockedFilter = when (blocked) { true -> 1; false -> 2; null -> 0 }
-                    // Android may attribute traffic to a sibling package when packages share a UID.
-                    // Include that UID so filtering by any member package does not hide those flows.
-                    val packageUid =
+                    // Android may attribute shared-UID traffic to a sibling package.
+                    // Expand the filter to all packages in the UID so those flows remain visible.
+                    val packagesForFilter =
                         packageName?.let { name ->
-                            runCatching {
-                                appContext.packageManager.getApplicationInfo(name, 0).uid
-                            }.getOrDefault(-1)
-                        } ?: -1
+                            val sharedPackages = runCatching {
+                                val uid = appContext.packageManager.getApplicationInfo(name, 0).uid
+                                appContext.packageManager.getPackagesForUid(uid)?.toList().orEmpty()
+                            }.getOrDefault(emptyList())
+                            (listOf(name) + sharedPackages).distinct()
+                        }.orEmpty()
                     val rows = if (packageName == null) {
                         dao.getRecentCliConnections(blockedFilter, limit)
                     } else {
-                        dao.getRecentCliConnectionsForPackage(packageName, packageUid, blockedFilter, limit)
+                        dao.getRecentCliConnectionsForPackages(packagesForFilter, blockedFilter, limit)
                     }
                     val dnsRows = if (packageName == null) {
                         dnsDao.getRecentCliLogs(blockedFilter, limit)
                     } else {
-                        dnsDao.getRecentCliLogsForPackage(packageName, packageUid, blockedFilter, limit)
+                        dnsDao.getRecentCliLogsForPackages(packagesForFilter, blockedFilter, limit)
                     }
                     val entries = mutableListOf<Pair<Long, JSONObject>>()
                     rows.forEach { row ->

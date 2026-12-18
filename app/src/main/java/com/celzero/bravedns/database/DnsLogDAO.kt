@@ -28,13 +28,12 @@ import com.celzero.bravedns.util.Constants.Companion.MAX_LOGS
 interface DnsLogDAO {
 
     @Query(
-        "select * from DNSLogs where (packageName = :packageName or (:uid >= 0 and uid = :uid)) " +
+        "select * from DNSLogs where packageName in (:packageNames) " +
             "and (:blocked = 0 or (:blocked = 1 and isBlocked = 1) or (:blocked = 2 and isBlocked = 0)) " +
             "order by id desc limit :limit"
     )
-    suspend fun getRecentCliLogsForPackage(
-        packageName: String,
-        uid: Int,
+    suspend fun getRecentCliLogsForPackages(
+        packageNames: List<String>,
         blocked: Int,
         limit: Int
     ): List<DnsLog>

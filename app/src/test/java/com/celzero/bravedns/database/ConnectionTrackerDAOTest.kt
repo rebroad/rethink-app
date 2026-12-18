@@ -91,44 +91,67 @@ class ConnectionTrackerDAOTest {
     }
 
     @Test
-    fun `CLI log queries filter by package and use package indexes`() = runBlocking {
+    fun `CLI log queries include shared-UID package names and use package indexes`() = runBlocking {
         val facebook = "com.facebook.katana"
+        val sharedPackage = "com.facebook.services"
         dao.insert(ConnectionTracker().apply {
             packageName = facebook
             appName = "Facebook"
+            uid = 10_713
             timeStamp = 1L
+        })
+        dao.insert(ConnectionTracker().apply {
+            packageName = sharedPackage
+            appName = "Facebook shared-UID service"
+            uid = 10_713
+            timeStamp = 2L
         })
         dao.insert(ConnectionTracker().apply {
             packageName = "com.android.chrome"
             appName = "Chrome"
-            timeStamp = 2L
+            uid = 10_294
+            timeStamp = 3L
         })
-        val connectionRows = dao.getRecentCliConnectionsForPackage(facebook, 0, 10)
-        assertEquals(listOf(facebook), connectionRows.map { it.packageName })
+        val packagesForFilter = listOf(facebook, sharedPackage)
+        val connectionRows = dao.getRecentCliConnectionsForPackages(packagesForFilter, 0, 10)
+        assertEquals(listOf(sharedPackage, facebook), connectionRows.map { it.packageName })
 
         val dnsDao = db.dnsLogDAO()
         dnsDao.insert(DnsLog().apply {
             packageName = facebook
             appName = "Facebook"
+            uid = 10_713
             queryStr = "facebook.com"
             time = 1L
         })
         dnsDao.insert(DnsLog().apply {
-            packageName = "com.android.chrome"
-            appName = "Chrome"
-            queryStr = "google.com"
+            packageName = sharedPackage
+            appName = "Facebook shared-UID service"
+            uid = 10_713
+            queryStr = "graph.facebook.com"
             time = 2L
         })
-        val dnsRows = dnsDao.getRecentCliLogsForPackage(facebook, 0, 10)
-        assertEquals(listOf(facebook), dnsRows.map { it.packageName })
+        dnsDao.insert(DnsLog().apply {
+            packageName = "com.android.chrome"
+            appName = "Chrome"
+            uid = 10_294
+            queryStr = "google.com"
+            time = 3L
+        })
+        val dnsRows = dnsDao.getRecentCliLogsForPackages(packagesForFilter, 0, 10)
+        assertEquals(listOf(sharedPackage, facebook), dnsRows.map { it.packageName })
 
         assertTrue(queryPlanUsesPackageIndex("ConnectionTracker", "index_ConnectionTracker_packageName_id"))
         assertTrue(queryPlanUsesPackageIndex("DnsLogs", "index_DnsLogs_packageName_id"))
     }
 
     private fun queryPlanUsesPackageIndex(table: String, index: String): Boolean {
+        val query =
+            "EXPLAIN QUERY PLAN SELECT * FROM `$table` " +
+                "WHERE packageName IN ('com.facebook.katana', 'com.facebook.services') " +
+                "ORDER BY id DESC LIMIT 10"
         val cursor = db.openHelper.writableDatabase.query(
-            "EXPLAIN QUERY PLAN SELECT * FROM `$table` WHERE packageName = 'com.facebook.katana' ORDER BY id DESC LIMIT 10"
+            query
         )
         return cursor.use {
             var usesIndex = false
