@@ -106,21 +106,26 @@ if ! cpto "$FIRESTACK_SOURCE" "$FIRESTACK_BUILD" >"$FIRESTACK_BUILD_LOG" 2>&1; t
   exit 1
 fi
 FIRESTACK_AAR_COMMIT_FILE="$FIRESTACK_AAR.firestack-commit"
-rm -f "$FIRESTACK_AAR" "$FIRESTACK_AAR_COMMIT_FILE" \
-  "$FIRESTACK_BUILD/bin/gomobile" "$FIRESTACK_BUILD/bin/go-patch-overlay" \
-  "$FIRESTACK_BUILD/build/overlay.json"
-if ! PATH="$FIRESTACK_GO_ROOT/bin:$PATH" GOTOOLCHAIN=local \
-  make -C "$FIRESTACK_BUILD" BUILDDIR="$FIRESTACK_BUILD/build" \
-  COMMIT_ID="${FIRESTACK_COMMIT:0:8}" intra >>"$FIRESTACK_BUILD_LOG" 2>&1; then
-  tail -n 100 "$FIRESTACK_BUILD_LOG" >&2
-  exit 1
+if [[ -s "$FIRESTACK_AAR" && -f "$FIRESTACK_AAR_COMMIT_FILE" && \
+      $(<"$FIRESTACK_AAR_COMMIT_FILE") == "$FIRESTACK_COMMIT" ]]; then
+  echo "Reusing Firestack AAR verified for origin/n2 $FIRESTACK_COMMIT"
+else
+  rm -f "$FIRESTACK_AAR" "$FIRESTACK_AAR_COMMIT_FILE" \
+    "$FIRESTACK_BUILD/bin/gomobile" "$FIRESTACK_BUILD/bin/go-patch-overlay" \
+    "$FIRESTACK_BUILD/build/overlay.json"
+  if ! PATH="$FIRESTACK_GO_ROOT/bin:$PATH" GOTOOLCHAIN=local \
+    make -C "$FIRESTACK_BUILD" BUILDDIR="$FIRESTACK_BUILD/build" \
+    COMMIT_ID="${FIRESTACK_COMMIT:0:8}" intra >>"$FIRESTACK_BUILD_LOG" 2>&1; then
+    tail -n 100 "$FIRESTACK_BUILD_LOG" >&2
+    exit 1
+  fi
+  if [[ ! -s "$FIRESTACK_AAR" ]]; then
+    echo "Firestack build did not produce an AAR: $FIRESTACK_AAR" >&2
+    exit 1
+  fi
+  printf '%s\n' "$FIRESTACK_COMMIT" >"$FIRESTACK_AAR_COMMIT_FILE"
+  echo "Built Firestack AAR from origin/n2 $FIRESTACK_COMMIT"
 fi
-if [[ ! -s "$FIRESTACK_AAR" ]]; then
-  echo "Firestack build did not produce an AAR: $FIRESTACK_AAR" >&2
-  exit 1
-fi
-printf '%s\n' "$FIRESTACK_COMMIT" >"$FIRESTACK_AAR_COMMIT_FILE"
-echo "Built Firestack AAR from origin/n2 $FIRESTACK_COMMIT"
 
 SDK_AAR="$ROOT/app/build/generated/zerotier-sdk/zerotier-sdk.aar"
 SDK_BUILD_LOG="$TMPDIR/zerotier-sdk-build.log"

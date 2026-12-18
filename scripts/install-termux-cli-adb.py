@@ -200,12 +200,15 @@ def cache_token(args: argparse.Namespace, token: str, tag: str) -> str:
         arguments=["token"],
         stdin=token + "\n",
     )
-    # RUN_COMMAND starts the Termux task asynchronously. Give `rethinkctl
-    # token` time to save its file before checking the API from a second task.
-    time.sleep(2)
     script = f'''set -o pipefail
-out=$("$PREFIX/bin/rethinkctl" version 2>&1)
-rc=$?
+attempt=0
+while [ "$attempt" -lt 30 ]; do
+  out=$("$PREFIX/bin/rethinkctl" version 2>&1)
+  rc=$?
+  [ "$rc" -eq 0 ] && break
+  attempt=$((attempt + 1))
+  sleep 1
+done
 /system/bin/log -t {tag} "API_RC=$rc $out"
 out=$("$PREFIX/bin/zerotier-cli" -v 2>&1 | tr '\n' ' ')
 rc=$?
@@ -240,6 +243,10 @@ def main() -> int:
     parser.add_argument("--zerotier-cli", required=True, type=Path)
     parser.add_argument("--rethinkctl", required=True, type=Path)
     args = parser.parse_args()
+
+    # APK replacement stops the app. Start it so its local control API is
+    # available before provisioning and validating the Termux CLIs.
+    run_command(build_adb_command(args, "shell", "monkey", "-p", RETHINK_PACKAGE, "1"))
 
     cli = args.zerotier_cli.read_bytes()
     rethinkctl = args.rethinkctl.read_bytes()
