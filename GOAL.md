@@ -10,7 +10,7 @@ Route internet traffic from both s6 and Flip7 through Pi3 over the dedicated 192
 
 Verify SSH access both directions over 192.168.192.0/24, with host-to-phone connections trying that subnet first and falling back to USB ADB. [Progress: 50%]
 
-Verify Termux:Boot starts sshd automatically on s6 after reboot without manually opening Termux. [Progress: 0%]
+Verify Termux:Boot starts sshd automatically on s6 after reboot without manually opening Termux. [Progress: 100%]
 
 The Termux companion CLI (`scripts/rethinkctl`) supports mode changes, reversible ZeroTier network enable/disable, per-app network policies, recent DNS/connection logs, and version queries that identify the CLI and Rethink backend source commits. Remaining: verify version reporting, use it in Firewall mode, diagnose and fix Facebook access on unmetered Wi-Fi using CLI logs, and resolve Android screencap on the scrcpy virtual display. [Progress: 80%]
 
