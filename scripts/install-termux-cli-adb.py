@@ -203,15 +203,16 @@ def cache_token(args: argparse.Namespace, token: str, tag: str) -> str:
     # RUN_COMMAND starts the Termux task asynchronously. Give `rethinkctl
     # token` time to save its file before checking the API from a second task.
     time.sleep(2)
-    script = f'''out=$("$PREFIX/bin/rethinkctl" version 2>&1)
+    script = f'''set -o pipefail
+out=$("$PREFIX/bin/rethinkctl" version 2>&1)
 rc=$?
 /system/bin/log -t {tag} "API_RC=$rc $out"
-out=$("$PREFIX/bin/zerotier-cli" -v 2>&1)
+out=$("$PREFIX/bin/zerotier-cli" -v 2>&1 | tr '\n' ' ')
 rc=$?
 /system/bin/log -t {tag} "ZT_VERSION_RC=$rc $out"
-out=$("$PREFIX/bin/zerotier-cli" listnetworks 2>&1)
+"$PREFIX/bin/zerotier-cli" listnetworks >/dev/null 2>&1
 rc=$?
-/system/bin/log -t {tag} "ZT_API_RC=$rc $out"'''
+/system/bin/log -t {tag} "ZT_API_RC=$rc"'''
     run_termux_command(
         args,
         path=f"/data/data/{TERMUX_PACKAGE}/files/usr/bin/bash",
