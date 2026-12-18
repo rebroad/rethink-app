@@ -5,7 +5,7 @@ TMPDIR=$(realpath -m "${TMPDIR:-/var/tmp/rethink-app-build-tmp}")
 mkdir -p "$TMPDIR"
 export TMPDIR
 
-ROOT=$(cd "$(dirname "$0")/.." && pwd)
+ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
 if [[ "$ROOT" == /mnt/kingston/@home/* ]] && command -v cpto >/dev/null 2>&1; then
   SOURCE_REL=${ROOT#/mnt/kingston/@home/}
   BUILD_ROOT=${BUILD_ROOT:-/var/tmp/builds/${SOURCE_REL}.build}
