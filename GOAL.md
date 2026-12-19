@@ -2,7 +2,7 @@ GOAL.md is for goals only; do not add status or implementation details here. Put
 
 Make Proxy Lockdown transport-neutral, allow eligible ZeroTier exit routes, and explain blocked traffic generically. [Progress: 75%]
 
-Install the latest Rethink version on both s6 and Flip7. [Progress: 100%]
+Install the latest Rethink version on both s6 and Flip7. [Progress: 50%]
 
 Keep USB ADB able to install Rethink and provision the Termux CLIs and token when SSH is unavailable. [Progress: 75%]
 
@@ -14,7 +14,7 @@ Verify Termux:Boot starts sshd automatically on s6 after reboot without manually
 
 The Termux companion CLI (`scripts/rethinkctl`) supports mode changes, reversible ZeroTier network enable/disable, per-app network policies, recent DNS/connection logs, and version queries that identify the CLI and Rethink backend source commits. Remaining: verify version reporting, use it in Firewall mode, diagnose and fix Facebook access on unmetered Wi-Fi using CLI logs, and resolve Android screencap on the scrcpy virtual display. [Progress: 80%]
 
-Keep the Termux control endpoint responsive while the Rethink VPN is stopped, so CLI queries and VPN start/stop commands remain available. [Progress: 50%]
+Keep the Termux control endpoint responsive while the Rethink VPN is stopped, so CLI queries and VPN start/stop commands remain available. [Progress: 75%]
 
 On both s6 and Flip7, with Rethink running in DNS mode, verify `traceroute 8.8.8.8` directly over Wi-Fi. [Progress: 50%]
 
