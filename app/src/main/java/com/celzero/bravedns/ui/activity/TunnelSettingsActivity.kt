@@ -62,6 +62,7 @@ import com.celzero.bravedns.util.Utilities.showToastUiCentered
 import com.celzero.bravedns.util.handleFrostEffectIfNeeded
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import java.util.concurrent.TimeUnit
@@ -124,6 +125,11 @@ class TunnelSettingsActivity : BaseActivity(R.layout.activity_tunnel_settings) {
 
         initView()
         setupClickListeners()
+        lifecycleScope.launch {
+            zeroTierManager.state.collect {
+                updateProxyLockdownAvailability()
+            }
+        }
     }
 
     /** Returns true when the system is in dark mode. */
@@ -135,7 +141,23 @@ class TunnelSettingsActivity : BaseActivity(R.layout.activity_tunnel_settings) {
     /** Re-evaluates lockdown-dependent row states when the screen returns to the foreground. */
     override fun onResume() {
         super.onResume()
+        updateProxyLockdownAvailability()
         handleLockdownModeIfNeeded()
+    }
+
+    /** Keeps Proxy Lockdown unavailable while an authorized ZeroTier default route is configured. */
+    private fun updateProxyLockdownAvailability() {
+        val exitRouteConfigured = zeroTierManager.hasConfiguredDefaultRouteForAnyAddressFamily()
+        val rowEnabled = !exitRouteConfigured
+        b.dvWgLockdownRl.isEnabled = rowEnabled
+        b.dvWgLockdownRl.isClickable = rowEnabled
+        b.dvWgLockdownRl.alpha = if (rowEnabled) ALPHA_ENABLED else ALPHA_DISABLED
+        b.dvWgLockdownSwitch.isEnabled = rowEnabled
+        b.dvWgLockdownSwitch.alpha = if (rowEnabled) ALPHA_ENABLED else ALPHA_DISABLED
+        b.dvWgLockdownDesc.setText(
+            if (exitRouteConfigured) R.string.settings_wireguard_lockdown_mode_zerotier_desc
+            else R.string.settings_wireguard_lockdown_mode_desc
+        )
     }
 
     /** Hydrates all tunnel-setting rows (switches, labels, visibility) from [persistentState]. */
@@ -532,6 +554,11 @@ class TunnelSettingsActivity : BaseActivity(R.layout.activity_tunnel_settings) {
 
         b.dvWgLockdownSwitch.setOnCheckedChangeListener { _, isChecked ->
             if (isChecked) {
+                if (zeroTierManager.hasConfiguredDefaultRouteForAnyAddressFamily()) {
+                    b.dvWgLockdownSwitch.isChecked = false
+                    updateProxyLockdownAvailability()
+                    return@setOnCheckedChangeListener
+                }
                 // do not flip the state yet; the compatibility dialog is responsible for
                 // committing the change (on Apply/Proceed) or reverting it (on Cancel).
                 showLockdownCheckDialog()
@@ -546,6 +573,10 @@ class TunnelSettingsActivity : BaseActivity(R.layout.activity_tunnel_settings) {
         }
 
         b.dvWgLockdownRl.setOnClickListener {
+            if (zeroTierManager.hasConfiguredDefaultRouteForAnyAddressFamily()) {
+                updateProxyLockdownAvailability()
+                return@setOnClickListener
+            }
             b.dvWgLockdownSwitch.isChecked = !b.dvWgLockdownSwitch.isChecked
         }
 

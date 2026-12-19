@@ -2254,6 +2254,7 @@
 
     <string name="settings_wireguard_lockdown_mode" translatable="false">Proxy Lockdown (experimental)</string>
     <string name="settings_wireguard_lockdown_mode_desc" translatable="false">When enabled, all traffic is forced through Proxy or blocked.</string>
+    <string name="settings_wireguard_lockdown_mode_zerotier_desc" translatable="false">Unavailable while a ZeroTier exit route is active.</string>
 
     <string name="lockdown_check_dialog_title" translatable="false">Proxy Lockdown Compatibility</string>
     <string name="lockdown_check_dialog_subtitle" translatable="false">Some settings may conflict with Proxy Lockdown mode. Review below.</string>
