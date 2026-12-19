@@ -6,9 +6,9 @@ Install the latest Rethink version on both s6 and Flip7. [Progress: 50%]
 
 Keep USB ADB able to install Rethink and provision the Termux CLIs and token when SSH is unavailable. [Progress: 75%]
 
-Route internet traffic from both s6 and Flip7 through Pi3 over the dedicated 192.168.194.0/24 ZeroTier exit network, with no direct underlay egress and Pi3 forwarding rules persisted in `/etc/iptables/rules.v{4,6}` or the nftables configuration. [Progress: 50%]
+Route internet traffic from both s6 and Flip7 through Pi3 over the dedicated 192.168.194.0/24 ZeroTier exit network, with no direct underlay egress and Pi3 forwarding rules persisted in `/etc/iptables/rules.v{4,6}` or the nftables configuration. [Progress: 75%]
 
-Verify SSH access both directions over 192.168.192.0/24 while Rethink's ZeroTier node is online, with host-to-phone connections trying that subnet first and falling back to USB ADB. [Progress: 100%]
+Verify SSH access both directions over 192.168.192.0/24 while Rethink's ZeroTier node is online, with host-to-phone connections trying that subnet first and falling back to USB ADB. [Progress: 50%]
 
 Verify Termux:Boot starts sshd automatically on s6 after reboot without manually opening Termux. [Progress: 100%]
 
