@@ -14,7 +14,7 @@
 - Android logged Facebook UID 10713 socket attempts to Meta IPs and app-level `Connection refused`; Rethink captured no matching flow despite UID 10713 being in the VPN range.
 - Booking.com UID 10413 produced allowed TUN flows and CLI rows under the same sleeping virtual-display/temporary-allowlist setup; this confirms logging works for another app, not that Booking's UI loaded.
 - No Facebook firewall denial or destination to allow has been identified. Do not add a guessed allow rule or attribute unrelated Meta-IP records to Facebook.
-- “Background data blocked” can mean Rethink’s Universal Firewall rule: when “block apps when in background” is enabled, it blocks any app not reported foreground by Rethink’s accessibility service. This differs from Android Doze/background restrictions. A live Rethink console-log query for that rule returned no matches, so it is not currently evidenced as Facebook’s cause. The Android temporary Doze allowlist test also did not restore Facebook traffic.
+- Rethink’s “background data blocked” rule is separate from Android Doze. Live logs have no such block for Facebook; instead, repeated accessibility-service failure warnings appear, and the failure handler disables Rethink’s background-block setting. Neither background mechanism explains the missing Facebook flow so far.
 - One virtual-display retry changed the feed and cleared the Stories error, but uncached content was not confirmed; treat it as inconclusive.
 
 ## Previous tests
