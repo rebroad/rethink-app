@@ -92,7 +92,6 @@ class RethinkControlServerFactory(
                     AppConfig.BraveMode.DNS -> "dns"
                     AppConfig.BraveMode.FIREWALL -> "firewall"
                     AppConfig.BraveMode.DNS_FIREWALL -> "dns-firewall"
-                    null -> "unavailable"
                 }
             },
             setRethinkMode = { mode ->
