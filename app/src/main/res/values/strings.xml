@@ -1,4 +1,7 @@
 <resources>
+    <string name="rethink_control_notification_channel" translatable="true">Rethink CLI control</string>
+    <string name="rethink_control_notification_title" translatable="true">Rethink CLI control is running</string>
+    <string name="rethink_control_notification_text" translatable="true">Termux can control Rethink while its VPN is stopped.</string>
     <string name="app_name" translatable="false">Rethink</string>
     <string name="app_name_small_case" translatable="false">rethink</string>
     <string name="app_name_alpha" translatable="false">RETHINK α</string>

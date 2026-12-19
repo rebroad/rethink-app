@@ -14,6 +14,8 @@ Verify Termux:Boot starts sshd automatically on s6 after reboot without manually
 
 The Termux companion CLI (`scripts/rethinkctl`) supports mode changes, reversible ZeroTier network enable/disable, per-app network policies, recent DNS/connection logs, and version queries that identify the CLI and Rethink backend source commits. Remaining: verify version reporting, use it in Firewall mode, diagnose and fix Facebook access on unmetered Wi-Fi using CLI logs, and resolve Android screencap on the scrcpy virtual display. [Progress: 80%]
 
+Keep the Termux control endpoint responsive while the Rethink VPN is stopped, so CLI queries and VPN start/stop commands remain available. [Progress: 50%]
+
 On both s6 and Flip7, with Rethink running in DNS mode, verify `traceroute 8.8.8.8` directly over Wi-Fi. [Progress: 50%]
 
 On both s6 and Flip7, with Rethink running in DNS+Firewall mode and Pi3 routing disabled (`modest_henry` disconnected), verify `traceroute 8.8.8.8` directly over Wi-Fi. [Progress: 50%]

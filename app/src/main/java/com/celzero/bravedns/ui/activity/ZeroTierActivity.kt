@@ -27,7 +27,7 @@ import com.celzero.bravedns.ui.BaseActivity
 import com.celzero.bravedns.util.Themes
 import com.celzero.bravedns.util.Themes.Companion.getCurrentTheme
 import com.celzero.bravedns.zerotier.ZeroTierManager
-import com.celzero.bravedns.control.RethinkControlService
+import com.celzero.bravedns.control.RethinkControlManager
 import com.celzero.bravedns.zerotier.ZeroTierNetworkState
 import com.celzero.bravedns.zerotier.ZeroTierQrCode
 import com.celzero.bravedns.zerotier.ZeroTierState
@@ -39,7 +39,7 @@ import org.koin.android.ext.android.inject
 
 class ZeroTierActivity : BaseActivity(R.layout.activity_zerotier) {
     private val manager by inject<ZeroTierManager>()
-    private val controlService by inject<RethinkControlService>()
+    private val controlService by inject<RethinkControlManager>()
     private val persistentState by inject<PersistentState>()
     private lateinit var networkId: EditText
     private lateinit var status: TextView

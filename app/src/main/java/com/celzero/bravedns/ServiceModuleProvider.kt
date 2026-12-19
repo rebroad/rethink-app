@@ -31,7 +31,7 @@ import com.celzero.bravedns.service.NoOpInAppMessageProvider
 import com.celzero.bravedns.service.ServiceModule
 import com.celzero.bravedns.zerotier.AndroidZeroTierPacketAdapter
 import com.celzero.bravedns.zerotier.ZeroTierManager
-import com.celzero.bravedns.control.RethinkControlService
+import com.celzero.bravedns.control.RethinkControlManager
 import com.celzero.bravedns.zerotier.ZeroTierPacketAdapter
 import com.celzero.bravedns.util.Constants
 import com.celzero.bravedns.util.OrbotHelper
@@ -79,7 +79,7 @@ private val zeroTierModule = module {
 
 private val controlModule = module {
     single {
-        RethinkControlService(androidContext()) { token ->
+        RethinkControlManager(androidContext()) { token ->
             get<ZeroTierManager>().createRethinkControlServer(token)
         }
     }

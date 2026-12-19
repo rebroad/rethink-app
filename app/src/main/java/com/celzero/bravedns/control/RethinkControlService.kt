@@ -4,55 +4,113 @@
  */
 package com.celzero.bravedns.control
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.Service
 import android.content.Context
-import android.util.Base64
-import java.security.SecureRandom
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import com.celzero.bravedns.R
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
 
-/** Owns the app-wide local control endpoint independently of the VPN and ZeroTier lifecycles. */
-class RethinkControlService(
-    context: Context,
-    private val serverFactory: (String) -> RethinkControlServer
-) {
-    private val appContext = context.applicationContext
-    private val preferences = appContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-    private val legacyPreferences = appContext.getSharedPreferences(LEGACY_PREFERENCES, Context.MODE_PRIVATE)
-    private var server: RethinkControlServer? = null
+/** Keeps the local Termux control endpoint responsive while Android backgrounds Rethink. */
+class RethinkControlService : Service(), KoinComponent {
+    private val controlManager by inject<RethinkControlManager>()
+    private var foregroundStarted = false
 
-    @Volatile
-    var error: String? = null
-        private set
-
-    @Synchronized
-    fun start() {
-        if (server != null) return
+    override fun onCreate() {
+        super.onCreate()
+        createNotificationChannel()
         try {
-            serverFactory(authToken()).also {
-                it.start()
-                server = it
+            if (!startForegroundService()) {
+                controlManager.reportStartError("Android refused to keep Rethink CLI control running in the background")
+                stopSelf()
+                return
             }
-            error = null
+            foregroundStarted = true
+            if (!controlManager.start()) {
+                stopForeground(true)
+                stopSelf()
+            }
         } catch (exception: Exception) {
-            error = exception.message ?: "Unable to start the local Rethink control endpoint"
+            controlManager.reportStartError(exception.message ?: "Unable to start the Rethink control service")
+            stopSelf()
         }
     }
 
-    fun authToken(): String = synchronized(this) {
-        preferences.getString(KEY_AUTH_TOKEN, null)?.takeIf(String::isNotBlank)?.let { return@synchronized it }
-        val token = legacyPreferences.getString(LEGACY_AUTH_TOKEN, null)?.takeIf(String::isNotBlank)
-            ?: ByteArray(TOKEN_BYTES).also(SecureRandom()::nextBytes).let {
-                Base64.encodeToString(it, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int =
+        if (foregroundStarted) START_STICKY else START_NOT_STICKY
+
+    override fun onDestroy() {
+        controlManager.stop()
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun notification(): Notification = NotificationCompat.Builder(this, CHANNEL_ID)
+        .setSmallIcon(R.drawable.ic_notification_icon)
+        .setContentTitle(getString(R.string.rethink_control_notification_title))
+        .setContentText(getString(R.string.rethink_control_notification_text))
+        .setCategory(NotificationCompat.CATEGORY_SERVICE)
+        .setPriority(NotificationCompat.PRIORITY_LOW)
+        .setOngoing(true)
+        .setOnlyAlertOnce(true)
+        .setSilent(true)
+        .build()
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_ID,
+                getString(R.string.rethink_control_notification_channel),
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = getString(R.string.rethink_control_notification_text)
+                setShowBadge(false)
             }
-        check(preferences.edit().putString(KEY_AUTH_TOKEN, token).commit()) {
-            "Unable to persist the Rethink CLI token"
+        )
+    }
+
+    private fun startForegroundService(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            return try {
+                startForeground(NOTIFICATION_ID, notification())
+                true
+            } catch (_: Exception) {
+                false
+            }
         }
-        token
+        return startForegroundWithType(ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED) ||
+            startForegroundWithType(ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+    }
+
+    private fun startForegroundWithType(type: Int): Boolean = try {
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(), type)
+        true
+    } catch (_: Exception) {
+        false
     }
 
     companion object {
-        private const val PREFERENCES = "rethink_control"
-        private const val KEY_AUTH_TOKEN = "auth_token"
-        private const val LEGACY_PREFERENCES = "zerotier"
-        private const val LEGACY_AUTH_TOKEN = "cli_control_token"
-        private const val TOKEN_BYTES = 32
+        private const val CHANNEL_ID = "rethink_control"
+        private const val NOTIFICATION_ID = 19
+
+        fun start(context: Context) {
+            ContextCompat.startForegroundService(
+                context,
+                Intent(context, RethinkControlService::class.java)
+            )
+        }
     }
 }

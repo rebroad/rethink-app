@@ -25,8 +25,9 @@ import com.celzero.bravedns.scheduler.ScheduleManager
 import com.celzero.bravedns.scheduler.WorkScheduler
 import com.celzero.bravedns.util.GlobalExceptionHandler
 import com.celzero.bravedns.util.GoReportingHandler
-import com.celzero.bravedns.zerotier.ZeroTierManager
+import com.celzero.bravedns.control.RethinkControlManager
 import com.celzero.bravedns.control.RethinkControlService
+import com.celzero.bravedns.zerotier.ZeroTierManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -63,8 +64,15 @@ class RethinkDnsApplication : Application() {
 
         turnOnStrictMode()
 
+        try {
+            RethinkControlService.start(this)
+        } catch (exception: Exception) {
+            get<RethinkControlManager>().reportStartError(
+                exception.message ?: "Unable to start the Rethink control service"
+            )
+        }
+
         appScope.launch {
-            get<RethinkControlService>().start()
             get<ZeroTierManager>().start()
             scheduleJobs()
         }
