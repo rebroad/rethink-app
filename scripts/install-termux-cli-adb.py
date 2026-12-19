@@ -19,8 +19,10 @@ from pathlib import Path
 RETHINK_PACKAGE = "com.celzero.bravedns"
 TERMUX_PACKAGE = "com.termux"
 TERMUX_BRIDGE_PACKAGE = "com.termux.boot"
-RETHINK_PREFS = f"/data/data/{RETHINK_PACKAGE}/shared_prefs/zerotier.xml"
-TOKEN_KEY = "cli_control_token"
+RETHINK_TOKEN_PREFS = (
+    (f"/data/data/{RETHINK_PACKAGE}/shared_prefs/rethink_control.xml", "auth_token"),
+    (f"/data/data/{RETHINK_PACKAGE}/shared_prefs/zerotier.xml", "cli_control_token"),
+)
 
 
 def run_command(command: list[str], *, capture: bool = True) -> subprocess.CompletedProcess:
@@ -45,34 +47,34 @@ def build_adb_command(args: argparse.Namespace, *command: str) -> list[str]:
 
 
 def read_control_token(args: argparse.Namespace) -> str:
-    try:
-        result = run_command(
-            build_adb_command(
-                args,
-                "shell",
-                "run-as",
-                RETHINK_PACKAGE,
-                "cat",
-                RETHINK_PREFS,
+    for preferences_path, token_key in RETHINK_TOKEN_PREFS:
+        try:
+            result = run_command(
+                build_adb_command(
+                    args,
+                    "shell",
+                    "run-as",
+                    RETHINK_PACKAGE,
+                    "cat",
+                    preferences_path,
+                )
             )
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            continue
+
+        try:
+            root = ET.fromstring(result.stdout)
+        except ET.ParseError as error:
+            raise RuntimeError("Rethink's control preferences are not valid XML.") from error
+
+        token = next(
+            (element.text for element in root.findall("string") if element.attrib.get("name") == token_key),
+            None,
         )
-    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
-        raise RuntimeError(
-            "Could not read the Rethink CLI token from the installed debug app."
-        ) from error
+        if token:
+            return token
 
-    try:
-        root = ET.fromstring(result.stdout)
-    except ET.ParseError as error:
-        raise RuntimeError("Rethink's ZeroTier preferences are not valid XML.") from error
-
-    token = next(
-        (element.text for element in root.findall("string") if element.attrib.get("name") == TOKEN_KEY),
-        None,
-    )
-    if not token:
-        raise RuntimeError("Rethink has no CLI control token yet; open its ZeroTier settings first.")
-    return token
+    raise RuntimeError("Rethink has not initialized its control API token yet.")
 
 
 def run_termux_command(
@@ -240,13 +242,19 @@ def main() -> int:
     parser.add_argument("--adb", required=True)
     parser.add_argument("--adb-server-port", type=int, required=True)
     parser.add_argument("--serial", required=True)
+    parser.add_argument(
+        "--skip-app-launch",
+        action="store_true",
+        help="Do not open Rethink; use this when its control API is already running.",
+    )
     parser.add_argument("--zerotier-cli", required=True, type=Path)
     parser.add_argument("--rethinkctl", required=True, type=Path)
     args = parser.parse_args()
 
-    # APK replacement stops the app. Start it so its local control API is
-    # available before provisioning and validating the Termux CLIs.
-    run_command(build_adb_command(args, "shell", "monkey", "-p", RETHINK_PACKAGE, "1"))
+    if not args.skip_app_launch:
+        # APK replacement may stop the app. Start it so the local control API
+        # is available before provisioning and validating the Termux CLIs.
+        run_command(build_adb_command(args, "shell", "monkey", "-p", RETHINK_PACKAGE, "1"))
 
     cli = args.zerotier_cli.read_bytes()
     rethinkctl = args.rethinkctl.read_bytes()
