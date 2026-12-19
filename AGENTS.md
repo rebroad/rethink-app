@@ -1,5 +1,6 @@
 # Flip7 Device Verification
 
+- Run every network-related command through an escalated shell, including SSH, ADB over TCP or localhost, ping, `nc`, HTTP, browser/CDP, and Git fetch/push. A sandboxed attempt can fail even when the network path works.
 - The user authorizes waking the Flip7 handset whenever needed for device verification. Do not pause or ask permission before waking it.
 - Use the custom headless scrcpy server from `~/src/scrcpy` for UI interaction; do not launch a local scrcpy client or window.
 - Keep UI interaction and screenshots scoped to the scrcpy virtual display whenever available.
