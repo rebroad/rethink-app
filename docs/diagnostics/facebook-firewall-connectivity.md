@@ -23,7 +23,7 @@
 | Firewall, refresh / force-stop and relaunch | Stalled; later Android logs showed socket failures. |
 | Unmetered-only policy; Proxy Lockdown off | Still stalled. |
 | Termux request to `graph.facebook.com` | HTTP 400; does not test Facebook's UID or required services. |
-| Virtual-display launch while Flip7 asleep (2026-12-19) | Facebook logged TCP `Connection refused`; Android marked UID 10713 `APP_BACKGROUND`-blocked and Rethink logged no flow. Inconclusive; does not explain awake failures. |
+| Virtual-display launch while Flip7 asleep (2026-12-19) | Android marked UID 10713 `APP_BACKGROUND`-blocked. A temporary Doze allowlist cleared that reason, but Facebook still failed and Rethink logged no UID 10713 flow. The allowlist was removed; this does not explain awake failures. |
 
 ## Next step
 
