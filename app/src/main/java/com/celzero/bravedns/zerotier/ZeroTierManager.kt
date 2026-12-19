@@ -4,7 +4,6 @@
  */
 package com.celzero.bravedns.zerotier
 
-import com.celzero.bravedns.control.RethinkControlServer
 import com.celzero.bravedns.data.AppConfig
 import com.celzero.bravedns.database.ConnectionTrackerDAO
 import com.celzero.bravedns.database.ConsoleLogDAO
@@ -252,205 +251,19 @@ internal object RethinkCliAppPolicy {
 /** A process-lifetime ZeroTier node whose identity and SDK data live in app-private files. */
 class ZeroTierManager(
     context: Context,
-    private val packetAdapter: ZeroTierPacketAdapter,
+    internal val packetAdapter: ZeroTierPacketAdapter,
     private val nodeFactory: (Long) -> Node = { Node(it) },
-    private val appConfig: AppConfig? = null,
-    private val connectionTrackerDAO: ConnectionTrackerDAO? = null,
-    private val dnsLogDAO: DnsLogDAO? = null,
-    private val persistentState: PersistentState? = null,
-    private val consoleLogDAO: ConsoleLogDAO? = null
+    internal val appConfig: AppConfig? = null,
+    internal val connectionTrackerDAO: ConnectionTrackerDAO? = null,
+    internal val dnsLogDAO: DnsLogDAO? = null,
+    internal val persistentState: PersistentState? = null,
+    internal val consoleLogDAO: ConsoleLogDAO? = null
 ) {
-    private val appContext = context.applicationContext
+    internal val appContext = context.applicationContext
     private val store = ZeroTierDataStore(File(appContext.filesDir, "zerotier"))
     private val preferences = appContext.getSharedPreferences("zerotier", Context.MODE_PRIVATE)
-    fun createRethinkControlServer(token: String): RethinkControlServer =
-        RethinkControlServer(
-            token = token,
-            snapshot = ::controlSnapshot,
-            join = { networkId -> runBlocking { join(networkId).getOrThrow() } },
-            leave = { networkId -> runBlocking { leave(networkId).getOrThrow() } },
-            orbit = { worldId, seed -> runBlocking { orbitMoon(worldId, seed).getOrThrow() } },
-            deorbit = { worldId -> runBlocking { deorbitMoon(worldId).getOrThrow() } },
-            setNetworkSettings = { networkId, settings ->
-                runBlocking { updateNetworkSettings(networkId, settings).getOrThrow() }
-            },
-            setNetworkEnabled = { networkId, enabled ->
-                runBlocking { setNetworkEnabled(networkId, enabled).getOrThrow() }
-            },
-            getGoLogLevel = { checkNotNull(persistentState) { "Go log level control is unavailable" }.goLoggerLevel.toInt() },
-            setGoLogLevel = { level ->
-                val state = checkNotNull(persistentState) { "Go log level control is unavailable" }
-                state.goLoggerLevel = level.toLong()
-                Logger.uiLogLevel = level.toLong()
-                GoVpnAdapter.setLogLevel(level, Logger.uiLogLevel.toInt(), state.includeFileTrace)
-                Logger.updateConfigLevel(state.goLoggerLevel)
-                level
-            },
-            getConsoleLogs = { contains, minLevel, limit ->
-                val dao = checkNotNull(consoleLogDAO) { "Console logs are unavailable" }
-                val input = contains?.let { "%$it%" } ?: "%"
-                runBlocking {
-                    JSONArray().apply {
-                        dao.getLogsForUi(input, minLevel, limit).forEach { log ->
-                            put(JSONObject().apply {
-                                put("source", "console")
-                                put("time", log.timestamp)
-                                put("level", log.level)
-                                put("message", log.message)
-                            })
-                        }
-                    }.toString()
-                }
-            },
-            getVpnStatus = {
-                val state = VpnController.state()
-                JSONObject().apply {
-                    put("requested", state.activationRequested)
-                    put("active", state.on)
-                    put("state", state.connectionState?.name?.lowercase() ?: "off")
-                }.toString()
-            },
-            startVpn = {
-                startVpnFromControl()
-            },
-            stopVpn = ::stopVpnFromControl,
-            setTransportSettings = ::setTransportSettings,
-            getRethinkMode = {
-                when (appConfig?.getBraveMode()) {
-                    AppConfig.BraveMode.DNS -> "dns"
-                    AppConfig.BraveMode.FIREWALL -> "firewall"
-                    AppConfig.BraveMode.DNS_FIREWALL -> "dns-firewall"
-                    null -> "unavailable"
-                }
-            },
-            setRethinkMode = { mode ->
-                val config = checkNotNull(appConfig) { "Rethink mode control is unavailable" }
-                val selected = when (mode) {
-                    "dns" -> AppConfig.BraveMode.DNS
-                    "firewall" -> AppConfig.BraveMode.FIREWALL
-                    "dns-firewall" -> AppConfig.BraveMode.DNS_FIREWALL
-                    else -> error("unsupported Rethink mode")
-                }
-                config.changeBraveMode(selected.mode)
-                mode
-            },
-            getInternetProtocol = {
-                when (persistentState?.internetProtocolType) {
-                    InternetProtocol.IPv4.id -> "ipv4"
-                    InternetProtocol.IPv6.id -> "ipv6"
-                    InternetProtocol.IPv46.id -> "auto"
-                    InternetProtocol.ALWAYSv46.id -> "always-dual"
-                    else -> "unavailable"
-                }
-            },
-            setInternetProtocol = { protocol ->
-                val state = checkNotNull(persistentState) { "IP version control is unavailable" }
-                val selected = when (protocol) {
-                    "ipv4" -> InternetProtocol.IPv4
-                    "ipv6" -> InternetProtocol.IPv6
-                    "auto" -> InternetProtocol.IPv46
-                    "always-dual" -> InternetProtocol.ALWAYSv46
-                    else -> error("unsupported IP version")
-                }
-                state.internetProtocolType = selected.id
-                protocol
-            },
-            getProxyLockdown = { checkNotNull(persistentState) { "Proxy lockdown control is unavailable" }.wgGlobalLockdown },
-            setProxyLockdown = { enabled ->
-                val state = checkNotNull(persistentState) { "Proxy lockdown control is unavailable" }
-                state.wgGlobalLockdown = enabled
-                state.wgGlobalLockdown
-            },
-            getAppFirewallPolicy = ::appFirewallPolicyJson,
-            setAppNetworkPolicy = ::setAppNetworkPolicy,
-            getConnectionLogs = { packageName, blocked, limit ->
-                val dao = checkNotNull(connectionTrackerDAO) { "Rethink connection logs are unavailable" }
-                val dnsDao = checkNotNull(dnsLogDAO) { "Rethink DNS logs are unavailable" }
-                runBlocking {
-                    val blockedFilter = when (blocked) { true -> 1; false -> 2; null -> 0 }
-                    // Android may attribute shared-UID traffic to a sibling package.
-                    // Expand the filter to all packages in the UID so those flows remain visible.
-                    val packagesForFilter =
-                        packageName?.let { name ->
-                            val sharedPackages = runCatching {
-                                val uid = appContext.packageManager.getApplicationInfo(name, 0).uid
-                                appContext.packageManager.getPackagesForUid(uid)?.toList().orEmpty()
-                            }.getOrDefault(emptyList())
-                            (listOf(name) + sharedPackages).distinct()
-                        }.orEmpty()
-                    val rows = if (packageName == null) {
-                        dao.getRecentCliConnections(blockedFilter, limit)
-                    } else {
-                        dao.getRecentCliConnectionsForPackages(packagesForFilter, blockedFilter, limit)
-                    }
-                    val dnsRows = if (packageName == null) {
-                        dnsDao.getRecentCliLogs(blockedFilter, limit)
-                    } else {
-                        dnsDao.getRecentCliLogsForPackages(packagesForFilter, blockedFilter, limit)
-                    }
-                    val entries = mutableListOf<Pair<Long, JSONObject>>()
-                    rows.forEach { row ->
-                        entries += row.timeStamp to JSONObject().apply {
-                            put("source", "connection")
-                            put("time", row.timeStamp)
-                            put("package", row.packageName)
-                            put("app", row.appName)
-                            put("uid", row.uid)
-                            put("ip", row.ipAddress)
-                            put("port", row.port)
-                            put("protocol", row.protocol)
-                            put("blocked", row.isBlocked)
-                            put("reason", row.blockedByRule)
-                            put("domain", row.dnsQuery ?: "")
-                        }
-                    }
-                    dnsRows.forEach { row ->
-                        entries += row.time to JSONObject().apply {
-                            put("source", "dns")
-                            put("time", row.time)
-                            put("package", row.packageName)
-                            put("app", row.appName)
-                            put("uid", row.uid)
-                            put("ip", row.responseIps)
-                            put("blocked", row.isBlocked)
-                            put("reason", row.blockedReason)
-                            put("blocklists", row.blockLists)
-                            put("domain", row.queryStr)
-                            put("response", row.response)
-                        }
-                    }
-                    JSONArray().apply {
-                        entries.sortedByDescending { it.first }.take(limit).forEach { put(it.second) }
-                    }.toString()
-                }
-            },
-            stats = {
-                runBlocking {
-                    mutex.withLock {
-                        val ports = packetAdapter.boundPorts()
-                        node?.statsJson(ports.getOrElse(0) { 0 }, ports.getOrElse(1) { 0 }, 0, ports)
-                    }
-                }
-            },
-            lookupOverlay = { type, value ->
-                runBlocking {
-                    mutex.withLock {
-                        node?.overlayLookupJson(type, value) ?: "{\"results\":[]}"
-                    }
-                }
-            },
-            bondPeerJson = { peerAddress ->
-                runBlocking { mutex.withLock { node?.bondPeerJson(peerAddress) } }
-            },
-            rotateBond = { peerAddress ->
-                runBlocking { mutex.withLock { node?.rotateBond(peerAddress) == true } }
-            },
-            setBondMtu = { mtu, interfaceName, address ->
-                runBlocking { mutex.withLock { node?.setBondMtu(mtu, interfaceName, address) == true } }
-            }
-        )
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val mutex = Mutex()
+    internal val mutex = Mutex()
     private val started = AtomicBoolean(false)
     private val mutableState = MutableStateFlow(ZeroTierState(
         allowMobileData = preferences.getBoolean(KEY_ALLOW_MOBILE_DATA, true),
@@ -486,7 +299,7 @@ class ZeroTierManager(
         return zeroTierHasConfiguredDefaultRouteForAnyAddressFamily(networks, configured)
     }
 
-    private var node: Node? = null
+    internal var node: Node? = null
     private var taskJob: Job? = null
     private val joined = linkedSetOf<Long>()
     private val disabled = linkedSetOf<Long>()
@@ -655,7 +468,7 @@ class ZeroTierManager(
 
     fun attachTunnel(tunnel: ZeroTierTunnelApi?) = packetAdapter.attachTunnel(tunnel)
 
-    private fun appFirewallPolicyJson(packageName: String): String? {
+    internal fun appFirewallPolicyJson(packageName: String): String? {
         val application = runCatching {
             appContext.packageManager.getApplicationInfo(packageName, 0)
         }.getOrNull() ?: return null
@@ -675,7 +488,7 @@ class ZeroTierManager(
             .toString()
     }
 
-    private fun setAppNetworkPolicy(packageName: String, policy: String): String? {
+    internal fun setAppNetworkPolicy(packageName: String, policy: String): String? {
         val application = runCatching {
             appContext.packageManager.getApplicationInfo(packageName, 0)
         }.getOrNull() ?: return null
@@ -688,7 +501,7 @@ class ZeroTierManager(
         return appFirewallPolicyJson(packageName)
     }
 
-    private fun startVpnFromControl(): String? {
+    internal fun startVpnFromControl(): String? {
         val permissionRequired = try {
             VpnService.prepare(appContext) != null
         } catch (error: Exception) {
@@ -704,14 +517,14 @@ class ZeroTierManager(
         else "Android did not accept the VPN start request; inspect Rethink logs"
     }
 
-    private fun stopVpnFromControl(): String? = try {
+    internal fun stopVpnFromControl(): String? = try {
         VpnController.stop("rethinkctl", appContext)
         null
     } catch (error: Exception) {
         error.message ?: "Unable to stop Rethink's VPN"
     }
 
-    private fun controlSnapshot(): ZeroTierControlSnapshot {
+    internal fun controlSnapshot(): ZeroTierControlSnapshot {
         val current = mutableState.value
         val transportDiagnostics = packetAdapter.transportDiagnostics().copy(attachError = current.transportError)
         return ZeroTierControlSnapshot(
@@ -792,7 +605,7 @@ class ZeroTierManager(
 
     suspend fun leave(networkId: String): Result<Unit> = removeMembership(networkId, remember = false)
 
-    private suspend fun updateNetworkSettings(
+    internal suspend fun updateNetworkSettings(
         networkId: String,
         updates: Map<String, Boolean>
     ): Result<Unit> {
