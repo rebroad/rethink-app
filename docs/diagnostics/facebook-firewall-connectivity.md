@@ -2,12 +2,12 @@
 
 ## Current state
 
-- Flip7, 2026-12-19: Rethink `firewall`, VPN working; unmetered `VILAGALE` Wi-Fi.
+- Flip7, 2026-12-19: Rethink `dns-firewall`, VPN working; unmetered `VILAGALE` Wi-Fi.
 - Facebook UID 10713 is allowed by its `unmetered-only` policy; Proxy Lockdown is off. Pi3 exit routing is not involved.
 - VPN network 353 routes the default through `tun1` and includes UID 10713; Facebook is not excluded by the VPN UID ranges.
-- Latest CLI check: Firewall mode; Facebook remains allowed on unmetered Wi-Fi; no app-attributed connection rows. VPN builder logs do not show `allowBypass` enabled.
+- Latest CLI check: VPN active; Facebook remains allowed on unmetered Wi-Fi; no app-attributed connection rows. VPN builder logs do not show `allowBypass` enabled.
 - Facebook still stalls in Firewall mode. DNS-only previously loaded content.
-- Installed Rethink: `v0.5.8-164-g57e306401`; Firestack AAR from `origin/n2` commit `5a24e027`.
+- Installed Rethink: `v0.5.8-164-g57e306401` (`57e306401852af76ff630c3b6c30114e9d3c14ac`); Firestack AAR from `origin/n2` commit `5a24e027`.
 - `rethinkctl` still has no Facebook-attributed flow/block records.
 
 ## What the evidence says
@@ -16,7 +16,7 @@
 - Booking.com UID 10413 produced allowed TUN flows and CLI rows under the same sleeping virtual-display/temporary-allowlist setup; this confirms logging works for another app, not that Booking's UI loaded.
 - No Facebook firewall denial or destination to allow has been identified. Do not add a guessed allow rule or attribute unrelated Meta-IP records to Facebook.
 - Rethink’s “background data blocked” rule is separate from Android Doze. Live logs have no such block for Facebook; instead, repeated accessibility-service failure warnings appear, and the failure handler disables Rethink’s background-block setting. Neither background mechanism explains the missing Facebook flow so far.
-- Termux SSH cannot read Android `dumpsys netpolicy` or `dumpsys connectivity` (`DUMP` permission denied); ADB reconnect still leaves both phone Wi-Fi transports offline. Android per-UID policy therefore remains unverified.
+- Termux SSH cannot read Android `dumpsys netpolicy` or `dumpsys connectivity` (`DUMP` permission denied); current ADB lists only s6 at `192.168.192.6:5555` and it is offline. Android per-UID policy therefore remains unverified.
 - One virtual-display retry changed the feed and cleared the Stories error, but uncached content was not confirmed; treat it as inconclusive.
 
 ## Previous tests
