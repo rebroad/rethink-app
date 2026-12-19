@@ -80,22 +80,3 @@ data class ZeroTierControlNetwork(
     val authenticationExpiryTime: Long = 0,
     val multicastSubscriptions: List<ZeroTierControlMulticastSubscription> = emptyList()
 )
-
-data class ZeroTierControlSnapshot(
-    val address: String,
-    val online: Boolean,
-    val version: String,
-    val publicIdentity: String = "",
-    val clock: Long = System.currentTimeMillis(),
-    val primaryPort: Int = 9993,
-    val secondaryPort: Int = 0,
-    val tertiaryPort: Int = 0,
-    val allowMobileData: Boolean = true,
-    val allowMeteredWifi: Boolean = true,
-    val allowSecondaryPort: Boolean = true,
-    val mobileHotStandby: Boolean = false,
-    val networks: List<ZeroTierControlNetwork> = emptyList(),
-    val peers: List<ZeroTierControlPeer> = emptyList(),
-    val moons: List<ZeroTierControlMoon> = emptyList(),
-    val transportDiagnostics: ZeroTierTransportDiagnostics = ZeroTierTransportDiagnostics()
-)

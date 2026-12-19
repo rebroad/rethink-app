@@ -8,7 +8,6 @@ import com.celzero.bravedns.BuildConfig
 import com.celzero.bravedns.zerotier.ZeroTierControlMoon
 import com.celzero.bravedns.zerotier.ZeroTierControlNetwork
 import com.celzero.bravedns.zerotier.ZeroTierControlPeer
-import com.celzero.bravedns.zerotier.ZeroTierControlSnapshot
 import com.celzero.bravedns.zerotier.ZeroTierTransportDiagnostics
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
@@ -37,7 +36,7 @@ import java.util.concurrent.ThreadPoolExecutor
  */
 class RethinkControlServer(
     token: String,
-    private val snapshot: () -> ZeroTierControlSnapshot,
+    private val snapshot: () -> RethinkControlSnapshot,
     private val join: (String) -> Unit,
     private val leave: (String) -> Unit,
     port: Int = DEFAULT_PORT,
@@ -708,7 +707,7 @@ class RethinkControlServer(
         }.filterKeys { it in allowed }
     }
 
-    private fun transportSettingsJson(state: ZeroTierControlSnapshot): String =
+    private fun transportSettingsJson(state: RethinkControlSnapshot): String =
         "{\"allowMobileData\":${state.allowMobileData},\"allowMeteredWifi\":${state.allowMeteredWifi},\"allowSecondaryPort\":${state.allowSecondaryPort},\"mobileHotStandby\":${state.mobileHotStandby}}"
 
     private fun transportDiagnosticsJson(diagnostics: ZeroTierTransportDiagnostics): String =

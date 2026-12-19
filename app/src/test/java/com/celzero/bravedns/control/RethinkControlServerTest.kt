@@ -10,7 +10,6 @@ import com.celzero.bravedns.zerotier.ZeroTierControlNetwork
 import com.celzero.bravedns.zerotier.ZeroTierControlPeer
 import com.celzero.bravedns.zerotier.ZeroTierControlPeerPath
 import com.celzero.bravedns.zerotier.ZeroTierControlRoute
-import com.celzero.bravedns.zerotier.ZeroTierControlSnapshot
 import com.celzero.bravedns.zerotier.ZeroTierTransportDiagnostics
 import java.net.HttpURLConnection
 import java.net.URL
@@ -37,7 +36,7 @@ class RethinkControlServerTest {
         val slowResult = AtomicReference<Pair<Int, String>?>()
         val server = RethinkControlServer(
             token = token,
-            snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
+            snapshot = { RethinkControlSnapshot("abcdef1234", true, TEST_VERSION) },
             join = {},
             leave = {},
             port = 0,
@@ -71,7 +70,7 @@ class RethinkControlServerTest {
     fun exposesRethinkBackendVersionAndCommit() {
         val server = RethinkControlServer(
             token = token,
-            snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
+            snapshot = { RethinkControlSnapshot("abcdef1234", true, TEST_VERSION) },
             join = {},
             leave = {},
             port = 0,
@@ -116,7 +115,7 @@ class RethinkControlServerTest {
             authenticationExpiryTime = 1760000000000L,
             multicastSubscriptions = listOf(ZeroTierControlMulticastSubscription("ff:ff:ff:ff:ff:ff", 42))
         )
-        withServer(ZeroTierControlSnapshot(
+        withServer(RethinkControlSnapshot(
             "abcdef1234", true, TEST_VERSION,
             networks = listOf(network),
             transportDiagnostics = ZeroTierTransportDiagnostics(
@@ -171,7 +170,7 @@ class RethinkControlServerTest {
 
     @Test
     fun requiresTokenForEveryEndpoint() {
-        withServer(ZeroTierControlSnapshot("abcdef1234", false, TEST_VERSION)) { server ->
+        withServer(RethinkControlSnapshot("abcdef1234", false, TEST_VERSION)) { server ->
             assertEquals(401, request(server.localPort, "GET", "/status", auth = null).first)
             assertEquals(401, request(server.localPort, "GET", "/network", auth = "wrong").first)
             assertEquals(200, request(server.localPort, "GET", "/status").first)
@@ -183,7 +182,7 @@ class RethinkControlServerTest {
         var currentMode = "dns"
         val server = RethinkControlServer(
             token = token,
-            snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
+            snapshot = { RethinkControlSnapshot("abcdef1234", true, TEST_VERSION) },
             join = {},
             leave = {},
             port = 0,
@@ -209,7 +208,7 @@ class RethinkControlServerTest {
         var currentProtocol = "always-dual"
         val server = RethinkControlServer(
             token = token,
-            snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
+            snapshot = { RethinkControlSnapshot("abcdef1234", true, TEST_VERSION) },
             join = {},
             leave = {},
             port = 0,
@@ -253,7 +252,7 @@ class RethinkControlServerTest {
         var startError: String? = null
         val server = RethinkControlServer(
             token = token,
-            snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
+            snapshot = { RethinkControlSnapshot("abcdef1234", true, TEST_VERSION) },
             join = {},
             leave = {},
             port = 0,
@@ -307,7 +306,7 @@ class RethinkControlServerTest {
         val release = CountDownLatch(1)
         val server = RethinkControlServer(
             token = token,
-            snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
+            snapshot = { RethinkControlSnapshot("abcdef1234", true, TEST_VERSION) },
             join = {},
             leave = {},
             port = 0,
@@ -341,7 +340,7 @@ class RethinkControlServerTest {
             "{\"package\":\"$packageName\",\"allowed\":${currentPolicy == "allow"},\"policy\":\"$currentPolicy\"}"
         val server = RethinkControlServer(
             token = token,
-            snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
+            snapshot = { RethinkControlSnapshot("abcdef1234", true, TEST_VERSION) },
             join = {},
             leave = {},
             port = 0,
@@ -389,7 +388,7 @@ class RethinkControlServerTest {
         val updates = CopyOnWriteArrayList<Pair<String, Boolean>>()
         val server = RethinkControlServer(
             token = token,
-            snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
+            snapshot = { RethinkControlSnapshot("abcdef1234", true, TEST_VERSION) },
             join = { throw AssertionError("enable toggle must not use join directly") },
             leave = { throw AssertionError("disable toggle must not forget membership") },
             port = 0,
@@ -432,7 +431,7 @@ class RethinkControlServerTest {
         var observed: Triple<String?, Boolean?, Int>? = null
         val server = RethinkControlServer(
             token = token,
-            snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
+            snapshot = { RethinkControlSnapshot("abcdef1234", true, TEST_VERSION) },
             join = {},
             leave = {},
             port = 0,
@@ -459,7 +458,7 @@ class RethinkControlServerTest {
 
     @Test
     fun globalConfigReadsAndPersistsTransportPolicyUpdates() {
-        var current = ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION)
+        var current = RethinkControlSnapshot("abcdef1234", true, TEST_VERSION)
         val server = RethinkControlServer(
             token = token,
             snapshot = { current },
@@ -505,7 +504,7 @@ class RethinkControlServerTest {
     fun postAndDeleteInvokeInjectedOperationsWithCanonicalIds() {
         val calls = CopyOnWriteArrayList<String>()
         withServer(
-            ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION),
+            RethinkControlSnapshot("abcdef1234", true, TEST_VERSION),
             join = { calls.add("join:$it") },
             leave = { calls.add("leave:$it") }
         ) { server ->
@@ -553,7 +552,7 @@ class RethinkControlServerTest {
             )
         )
         withServer(
-            ZeroTierControlSnapshot(
+            RethinkControlSnapshot(
                 "abcdef1234", true, TEST_VERSION,
                 peers = listOf(peer), moons = listOf(
                     ZeroTierControlMoon(
@@ -621,7 +620,7 @@ class RethinkControlServerTest {
     fun networkSettingsAndMoonActionsReachInjectedOperations() {
         val calls = CopyOnWriteArrayList<String>()
         withServer(
-            ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION),
+            RethinkControlSnapshot("abcdef1234", true, TEST_VERSION),
             setNetworkSettings = { id, settings -> calls.add("settings:$id:${settings["allowDNS"]}") },
             orbit = { id, seed -> calls.add("orbit:$id:$seed") },
             deorbit = { id -> calls.add("deorbit:$id") }
@@ -653,7 +652,7 @@ class RethinkControlServerTest {
     fun bondCommandsReachSdkOperationsAndReturnCliStatuses() {
         val calls = CopyOnWriteArrayList<String>()
         withServer(
-            ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION),
+            RethinkControlSnapshot("abcdef1234", true, TEST_VERSION),
             bondPeerJson = { peer -> calls.add("show:$peer"); "{\"address\":\"$peer\",\"isBonded\":true}" },
             rotateBond = { peer -> calls.add("rotate:$peer"); true },
             setBondMtu = { mtu, iface, address -> calls.add("mtu:$mtu:$iface:$address"); true }
@@ -676,7 +675,7 @@ class RethinkControlServerTest {
 
     @Test
     fun bondCommandsReportUnavailableOrInvalidOperations() {
-        withServer(ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION)) { server ->
+        withServer(RethinkControlSnapshot("abcdef1234", true, TEST_VERSION)) { server ->
             assertEquals(501, request(server.localPort, "GET", "/bond/show/0123456789").first)
             assertEquals(501, request(server.localPort, "POST", "/bond/rotate/0123456789", body = "{}").first)
             assertEquals(400, request(server.localPort, "POST", "/bond/setmtu/67/wlan0/192.0.2.1", body = "{}").first)
@@ -686,7 +685,7 @@ class RethinkControlServerTest {
 
     @Test
     fun unsupportedNetworkSettingsDoNotReportSuccess() {
-        withServer(ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION)) { server ->
+        withServer(RethinkControlSnapshot("abcdef1234", true, TEST_VERSION)) { server ->
             val response = request(
                 server.localPort,
                 "POST",
@@ -702,7 +701,7 @@ class RethinkControlServerTest {
     fun unknownNetworkPostDoesNotBecomeJoin() {
         val joined = CopyOnWriteArrayList<String>()
         withServer(
-            ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION),
+            RethinkControlSnapshot("abcdef1234", true, TEST_VERSION),
             join = { joined.add(it) }
         ) { server ->
             val response = request(
@@ -718,7 +717,7 @@ class RethinkControlServerTest {
 
     @Test
     fun missingNetworkAndMalformedPathsReturnNotFound() {
-        withServer(ZeroTierControlSnapshot("abcdef1234", false, TEST_VERSION)) { server ->
+        withServer(RethinkControlSnapshot("abcdef1234", false, TEST_VERSION)) { server ->
             assertEquals(404, request(server.localPort, "GET", "/network/$networkId").first)
             assertEquals(404, request(server.localPort, "GET", "/network/not-a-network").first)
         }
@@ -726,14 +725,14 @@ class RethinkControlServerTest {
 
     @Test
     fun bindsOnlyIpv4LoopbackAndSupportsTestPort() {
-        withServer(ZeroTierControlSnapshot("abcdef1234", false, TEST_VERSION), requestedPort = 0) { server ->
+        withServer(RethinkControlSnapshot("abcdef1234", false, TEST_VERSION), requestedPort = 0) { server ->
             assertTrue(server.localPort > 0)
             assertEquals(200, request(server.localPort, "GET", "/status").first)
         }
     }
 
     private fun withServer(
-        state: ZeroTierControlSnapshot,
+        state: RethinkControlSnapshot,
         requestedPort: Int = 0,
         join: (String) -> Unit = {},
         leave: (String) -> Unit = {},

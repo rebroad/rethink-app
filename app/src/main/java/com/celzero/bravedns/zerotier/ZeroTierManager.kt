@@ -6,7 +6,7 @@ package com.celzero.bravedns.zerotier
 
 import android.content.Context
 import android.net.Network
-import org.json.JSONArray
+import com.celzero.bravedns.control.RethinkControlSnapshot
 import com.zerotier.sdk.DataStoreGetListener
 import com.zerotier.sdk.DataStorePutListener
 import com.zerotier.sdk.EventListener
@@ -20,6 +20,7 @@ import com.zerotier.sdk.VirtualNetworkConfigOperation
 import com.zerotier.sdk.VirtualNetworkStatus
 import com.zerotier.sdk.VirtualNetworkFrameListener
 import com.zerotier.sdk.ResultCode
+import org.json.JSONArray
 import java.io.File
 import java.net.InetSocketAddress
 import java.net.Inet4Address
@@ -420,10 +421,10 @@ class ZeroTierManager(
 
     fun attachTunnel(tunnel: ZeroTierTunnelApi?) = packetAdapter.attachTunnel(tunnel)
 
-    internal fun controlSnapshot(): ZeroTierControlSnapshot {
+    internal fun controlSnapshot(): RethinkControlSnapshot {
         val current = mutableState.value
         val transportDiagnostics = packetAdapter.transportDiagnostics().copy(attachError = current.transportError)
-        return ZeroTierControlSnapshot(
+        return RethinkControlSnapshot(
             address = current.hostId,
             online = current.online,
             version = node?.getVersion()?.let {
