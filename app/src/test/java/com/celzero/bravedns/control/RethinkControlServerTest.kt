@@ -2,18 +2,27 @@
  * Copyright 2026 RethinkDNS and its authors
  * Licensed under the Apache License, Version 2.0
  */
-package com.celzero.bravedns.zerotier
+package com.celzero.bravedns.control
 
+import com.celzero.bravedns.zerotier.ZeroTierControlMoon
+import com.celzero.bravedns.zerotier.ZeroTierControlMulticastSubscription
+import com.celzero.bravedns.zerotier.ZeroTierControlNetwork
+import com.celzero.bravedns.zerotier.ZeroTierControlPeer
+import com.celzero.bravedns.zerotier.ZeroTierControlPeerPath
+import com.celzero.bravedns.zerotier.ZeroTierControlRoute
+import com.celzero.bravedns.zerotier.ZeroTierControlSnapshot
+import com.celzero.bravedns.zerotier.ZeroTierTransportDiagnostics
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class ZeroTierControlServerTest {
+class RethinkControlServerTest {
     private companion object {
         const val TEST_VERSION = "9.8.7"
     }
@@ -22,8 +31,45 @@ class ZeroTierControlServerTest {
     private val networkId = "8056c2e21c000001"
 
     @Test
+    fun slowRethinkHandlerDoesNotBlockOtherControlRequests() {
+        val handlerEntered = CountDownLatch(1)
+        val releaseHandler = CountDownLatch(1)
+        val slowResult = AtomicReference<Pair<Int, String>?>()
+        val server = RethinkControlServer(
+            token = token,
+            snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
+            join = {},
+            leave = {},
+            port = 0,
+            getRethinkMode = {
+                handlerEntered.countDown()
+                releaseHandler.await(5, TimeUnit.SECONDS)
+                "dns"
+            }
+        )
+        try {
+            server.start()
+            val slowRequest = Thread {
+                slowResult.set(request(server.localPort, "GET", "/rethink/mode"))
+            }.apply { start() }
+            assertTrue("slow handler did not start", handlerEntered.await(2, TimeUnit.SECONDS))
+
+            val version = request(server.localPort, "GET", "/rethink/version")
+            assertEquals(200, version.first)
+            assertTrue(version.second.contains("\"app\":\"Rethink\""))
+
+            releaseHandler.countDown()
+            slowRequest.join(2000)
+            assertEquals(200, slowResult.get()?.first)
+        } finally {
+            releaseHandler.countDown()
+            server.close()
+        }
+    }
+
+    @Test
     fun exposesRethinkBackendVersionAndCommit() {
-        val server = ZeroTierControlServer(
+        val server = RethinkControlServer(
             token = token,
             snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
             join = {},
@@ -135,7 +181,7 @@ class ZeroTierControlServerTest {
     @Test
     fun exposesAuthenticatedRethinkModeReadAndUpdate() {
         var currentMode = "dns"
-        val server = ZeroTierControlServer(
+        val server = RethinkControlServer(
             token = token,
             snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
             join = {},
@@ -161,7 +207,7 @@ class ZeroTierControlServerTest {
     @Test
     fun exposesAuthenticatedInternetProtocolReadAndUpdate() {
         var currentProtocol = "always-dual"
-        val server = ZeroTierControlServer(
+        val server = RethinkControlServer(
             token = token,
             snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
             join = {},
@@ -205,7 +251,7 @@ class ZeroTierControlServerTest {
         val actions = CopyOnWriteArrayList<String>()
         val actionsDone = CountDownLatch(2)
         var startError: String? = null
-        val server = ZeroTierControlServer(
+        val server = RethinkControlServer(
             token = token,
             snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
             join = {},
@@ -259,7 +305,7 @@ class ZeroTierControlServerTest {
     fun slowVpnStartDoesNotBlockControlServer() {
         val started = CountDownLatch(1)
         val release = CountDownLatch(1)
-        val server = ZeroTierControlServer(
+        val server = RethinkControlServer(
             token = token,
             snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
             join = {},
@@ -293,7 +339,7 @@ class ZeroTierControlServerTest {
         var currentPolicy = "metered"
         fun policy(packageName: String) =
             "{\"package\":\"$packageName\",\"allowed\":${currentPolicy == "allow"},\"policy\":\"$currentPolicy\"}"
-        val server = ZeroTierControlServer(
+        val server = RethinkControlServer(
             token = token,
             snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
             join = {},
@@ -341,7 +387,7 @@ class ZeroTierControlServerTest {
     @Test
     fun exposesReversibleNetworkEnableToggleSeparatelyFromLeave() {
         val updates = CopyOnWriteArrayList<Pair<String, Boolean>>()
-        val server = ZeroTierControlServer(
+        val server = RethinkControlServer(
             token = token,
             snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
             join = { throw AssertionError("enable toggle must not use join directly") },
@@ -384,7 +430,7 @@ class ZeroTierControlServerTest {
     @Test
     fun exposesFilteredBoundedConnectionLogs() {
         var observed: Triple<String?, Boolean?, Int>? = null
-        val server = ZeroTierControlServer(
+        val server = RethinkControlServer(
             token = token,
             snapshot = { ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION) },
             join = {},
@@ -414,7 +460,7 @@ class ZeroTierControlServerTest {
     @Test
     fun globalConfigReadsAndPersistsTransportPolicyUpdates() {
         var current = ZeroTierControlSnapshot("abcdef1234", true, TEST_VERSION)
-        val server = ZeroTierControlServer(
+        val server = RethinkControlServer(
             token = token,
             snapshot = { current },
             join = {},
@@ -699,9 +745,9 @@ class ZeroTierControlServerTest {
         bondPeerJson: ((String) -> String?)? = null,
         rotateBond: ((String) -> Boolean)? = null,
         setBondMtu: ((Int, String, String) -> Boolean)? = null,
-        test: (ZeroTierControlServer) -> Unit
+        test: (RethinkControlServer) -> Unit
     ) {
-        val server = ZeroTierControlServer(
+        val server = RethinkControlServer(
             token, { state }, join, leave, requestedPort, setNetworkSettings, orbit, deorbit, lookupOverlay, stats,
             bondPeerJson, rotateBond, setBondMtu
         )
@@ -724,7 +770,7 @@ class ZeroTierControlServerTest {
         connection.requestMethod = method
         connection.connectTimeout = 2000
         connection.readTimeout = 2000
-        if (auth != null) connection.setRequestProperty(ZeroTierControlServer.AUTH_HEADER, auth)
+        if (auth != null) connection.setRequestProperty(RethinkControlServer.AUTH_HEADER, auth)
         if (body != null) {
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json")

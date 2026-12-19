@@ -169,8 +169,8 @@
     <ID>CyclomaticComplexMethod:WireguardManager.kt:WireguardManager$suspend fun getAllPossibleConfigIdsForApp: List&lt;String&gt;</ID>
     <ID>CyclomaticComplexMethod:WireguardManager.kt:WireguardManager$suspend fun load: Int</ID>
     <ID>CyclomaticComplexMethod:WireguardManager.kt:WireguardManager$suspend fun performRestore</ID>
-    <ID>CyclomaticComplexMethod:ZeroTierControlServer.kt:ZeroTierControlServer$private fun dispatch</ID>
-    <ID>CyclomaticComplexMethod:ZeroTierControlServer.kt:ZeroTierControlServer$private fun handle</ID>
+    <ID>CyclomaticComplexMethod:RethinkControlServer.kt:RethinkControlServer$private fun dispatch</ID>
+    <ID>CyclomaticComplexMethod:RethinkControlServer.kt:RethinkControlServer$private fun handle</ID>
     <ID>CyclomaticComplexMethod:ZeroTierManager.kt:ZeroTierManager$suspend fun start</ID>
     <ID>EmptyElseBlock:RethinkListFragment.kt:RethinkListFragment${ }</ID>
     <ID>EmptyFunctionBlock:AdvancedSettingActivity.kt:AdvancedSettingActivity.&lt;no name provided&gt;${}</ID>
@@ -331,7 +331,7 @@
     <ID>LoopWithTooManyJumpStatements:TunnelImporter.kt:TunnelImporter$while</ID>
     <ID>LoopWithTooManyJumpStatements:WgProxyPingController.kt:WgProxyPingController$for</ID>
     <ID>LoopWithTooManyJumpStatements:WireguardManager.kt:WireguardManager$for</ID>
-    <ID>LoopWithTooManyJumpStatements:ZeroTierControlServer.kt:ZeroTierControlServer$while</ID>
+    <ID>LoopWithTooManyJumpStatements:RethinkControlServer.kt:RethinkControlServer$while</ID>
     <ID>LoopWithTooManyJumpStatements:ZeroTierManager.kt:ZeroTierDataStore$while</ID>
     <ID>MatchingDeclarationName:AppsScreen.kt:AppRow</ID>
     <ID>MatchingDeclarationName:NotificationActions.kt:NotificationActionType</ID>
@@ -409,8 +409,8 @@
     <ID>ThrowsCount:InetEndpoint.kt:InetEndpoint.Companion$@Throws(ParseException::class) fun parse: InetEndpoint</ID>
     <ID>ThrowsCount:SubscriptionStateMachineV2.kt:SubscriptionStateMachineV2$private suspend fun handlePaymentSuccessful</ID>
     <ID>ThrowsCount:SubscriptionStateMachineV2.kt:SubscriptionStateMachineV2$private suspend fun handleSubscriptionRestored</ID>
-    <ID>ThrowsCount:ZeroTierControlServer.kt:ZeroTierControlServer$private fun handle</ID>
-    <ID>ThrowsCount:ZeroTierControlServer.kt:ZeroTierControlServer$private fun parseNetworkSettings: Map&lt;String, Boolean&gt;</ID>
+    <ID>ThrowsCount:RethinkControlServer.kt:RethinkControlServer$private fun handle</ID>
+    <ID>ThrowsCount:RethinkControlServer.kt:RethinkControlServer$private fun parseNetworkSettings: Map&lt;String, Boolean&gt;</ID>
     <ID>ThrowsCount:build.gradle.kts:fun firestackDependency: Any</ID>
     <ID>TooGenericExceptionCaught:AppsScreen.kt:t: Throwable</ID>
     <ID>TooGenericExceptionCaught:ConnectionTracer.kt:ConnectionTracer$t: Throwable</ID>

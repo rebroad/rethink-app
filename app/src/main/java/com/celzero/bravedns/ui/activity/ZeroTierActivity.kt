@@ -27,6 +27,7 @@ import com.celzero.bravedns.ui.BaseActivity
 import com.celzero.bravedns.util.Themes
 import com.celzero.bravedns.util.Themes.Companion.getCurrentTheme
 import com.celzero.bravedns.zerotier.ZeroTierManager
+import com.celzero.bravedns.control.RethinkControlService
 import com.celzero.bravedns.zerotier.ZeroTierNetworkState
 import com.celzero.bravedns.zerotier.ZeroTierQrCode
 import com.celzero.bravedns.zerotier.ZeroTierState
@@ -38,6 +39,7 @@ import org.koin.android.ext.android.inject
 
 class ZeroTierActivity : BaseActivity(R.layout.activity_zerotier) {
     private val manager by inject<ZeroTierManager>()
+    private val controlService by inject<RethinkControlService>()
     private val persistentState by inject<PersistentState>()
     private lateinit var networkId: EditText
     private lateinit var status: TextView
@@ -86,7 +88,7 @@ class ZeroTierActivity : BaseActivity(R.layout.activity_zerotier) {
         findViewById<com.google.android.material.button.MaterialButton>(R.id.zerotier_copy_cli_token)
             .setOnClickListener {
                 val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-                val token = manager.controlAuthToken().replace("'", "'\\''")
+                val token = controlService.authToken().replace("'", "'\\''")
                 val command = "printf '%s\\n' '$token' | zerotier-cli -T-"
                 clipboard.setPrimaryClip(ClipData.newPlainText("ZeroTier CLI setup command", command))
                 Toast.makeText(this, R.string.zerotier_cli_token_copied, Toast.LENGTH_SHORT).show()
@@ -175,7 +177,7 @@ class ZeroTierActivity : BaseActivity(R.layout.activity_zerotier) {
         hostId.text = getString(R.string.zerotier_host_id, state.hostId.ifBlank { "—" })
         statusDetails.text = listOfNotNull(
             state.transportError?.let { "UDP underlay: $it" },
-            state.controlError?.let { "CLI control endpoint: $it" }
+            controlService.error?.let { "CLI control endpoint: $it" }
         ).joinToString("\n")
         error.text = state.error.orEmpty()
     }

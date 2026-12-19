@@ -4,6 +4,13 @@
  */
 package com.celzero.bravedns.zerotier
 
+import com.celzero.bravedns.control.RethinkControlServer
+import com.celzero.bravedns.control.ZeroTierControlMoon
+import com.celzero.bravedns.control.ZeroTierControlNetwork
+import com.celzero.bravedns.control.ZeroTierControlPeer
+import com.celzero.bravedns.control.ZeroTierControlRoute
+import com.celzero.bravedns.control.ZeroTierControlSnapshot
+import com.celzero.bravedns.control.ZeroTierControlMulticastSubscription
 import com.celzero.bravedns.data.AppConfig
 import com.celzero.bravedns.database.ConnectionTrackerDAO
 import com.celzero.bravedns.database.ConsoleLogDAO
@@ -20,7 +27,6 @@ import android.content.pm.PackageManager
 import android.net.Network
 import android.net.VpnService
 import android.os.Build
-import android.util.Base64
 import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
@@ -42,7 +48,6 @@ import java.net.InetSocketAddress
 import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.DatagramSocket
-import java.security.SecureRandom
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -154,7 +159,6 @@ data class ZeroTierState(
     val controlMoons: List<ZeroTierControlMoon> = emptyList(),
     val error: String? = null,
     val transportError: String? = null,
-    val controlError: String? = null,
     val allowMobileData: Boolean = true,
     val allowMeteredWifi: Boolean = true,
     val allowSecondaryPort: Boolean = true,
@@ -205,7 +209,6 @@ internal fun zeroTierState(
     controlPeers: List<ZeroTierControlPeer> = emptyList(),
     controlMoons: List<ZeroTierControlMoon> = emptyList(),
     transportError: String? = null,
-    controlError: String? = null,
     allowMobileData: Boolean = true,
     allowMeteredWifi: Boolean = true,
     allowSecondaryPort: Boolean = true,
@@ -219,7 +222,6 @@ internal fun zeroTierState(
     controlPeers = controlPeers,
     controlMoons = controlMoons,
     transportError = transportError,
-    controlError = controlError,
     allowMobileData = allowMobileData,
     allowMeteredWifi = allowMeteredWifi,
     allowSecondaryPort = allowSecondaryPort,
@@ -267,21 +269,9 @@ class ZeroTierManager(
     private val appContext = context.applicationContext
     private val store = ZeroTierDataStore(File(appContext.filesDir, "zerotier"))
     private val preferences = appContext.getSharedPreferences("zerotier", Context.MODE_PRIVATE)
-    private val controlToken: String by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        preferences.getString(KEY_CONTROL_TOKEN, null)?.takeIf(String::isNotBlank) ?: run {
-            val bytes = ByteArray(32).also(SecureRandom()::nextBytes)
-            val generated = Base64.encodeToString(
-                bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
-            )
-            check(preferences.edit().putString(KEY_CONTROL_TOKEN, generated).commit()) {
-                "Unable to persist ZeroTier CLI token"
-            }
-            generated
-        }
-    }
-    private val controlServer: ZeroTierControlServer by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        ZeroTierControlServer(
-            token = controlToken,
+    fun createRethinkControlServer(token: String): RethinkControlServer =
+        RethinkControlServer(
+            token = token,
             snapshot = ::controlSnapshot,
             join = { networkId -> runBlocking { join(networkId).getOrThrow() } },
             leave = { networkId -> runBlocking { leave(networkId).getOrThrow() } },
@@ -465,7 +455,6 @@ class ZeroTierManager(
                 runBlocking { mutex.withLock { node?.setBondMtu(mtu, interfaceName, address) == true } }
             }
         )
-    }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
     private val started = AtomicBoolean(false)
@@ -512,7 +501,6 @@ class ZeroTierManager(
 
     suspend fun start() = mutex.withLock {
         packetAdapter.setSecondaryPortEnabled(mutableState.value.allowSecondaryPort)
-        ensureControlServer()
         if (started.get()) return@withLock
         try {
             joined.clear()
@@ -673,9 +661,6 @@ class ZeroTierManager(
 
     fun attachTunnel(tunnel: ZeroTierTunnelApi?) = packetAdapter.attachTunnel(tunnel)
 
-    /** Token for clients running locally on this device against the loopback-only control endpoint. */
-    fun controlAuthToken(): String = controlToken
-
     private fun appFirewallPolicyJson(packageName: String): String? {
         val application = runCatching {
             appContext.packageManager.getApplicationInfo(packageName, 0)
@@ -707,19 +692,6 @@ class ZeroTierManager(
         val connection = RethinkCliAppPolicy.fromCli(policy) ?: return null
         runBlocking { FirewallManager.updateFirewallStatus(application.uid, firewall, connection) }
         return appFirewallPolicyJson(packageName)
-    }
-
-    private fun ensureControlServer() {
-        try {
-            controlServer.start()
-            if (mutableState.value.controlError != null) {
-                mutableState.value = mutableState.value.copy(controlError = null)
-            }
-        } catch (e: Exception) {
-            mutableState.value = mutableState.value.copy(
-                controlError = e.message ?: "Unable to start the local ZeroTier CLI endpoint"
-            )
-        }
     }
 
     private fun startVpnFromControl(): String? {
@@ -1113,7 +1085,6 @@ class ZeroTierManager(
                 controlPeers = peers,
                 controlMoons = moons,
                 transportError = mutableState.value.transportError,
-                controlError = mutableState.value.controlError,
                 allowMobileData = mutableState.value.allowMobileData,
                 allowMeteredWifi = mutableState.value.allowMeteredWifi,
                 allowSecondaryPort = mutableState.value.allowSecondaryPort,
@@ -1130,7 +1101,6 @@ class ZeroTierManager(
         private const val KEY_DISABLED_NETWORKS = "disabled_network_ids"
         private const val KEY_NETWORK_NAME_PREFIX = "network_name_"
         private const val KEY_NETWORK_SETTING_PREFIX = "network_setting_"
-        private const val KEY_CONTROL_TOKEN = "cli_control_token"
         private const val KEY_ALLOW_MOBILE_DATA = "allow_mobile_data"
         private const val KEY_ALLOW_METERED_WIFI = "allow_metered_wifi"
         private const val KEY_ALLOW_SECONDARY_PORT = "allow_secondary_port"

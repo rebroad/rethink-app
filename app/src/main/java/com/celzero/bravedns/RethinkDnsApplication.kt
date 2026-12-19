@@ -26,6 +26,7 @@ import com.celzero.bravedns.scheduler.WorkScheduler
 import com.celzero.bravedns.util.GlobalExceptionHandler
 import com.celzero.bravedns.util.GoReportingHandler
 import com.celzero.bravedns.zerotier.ZeroTierManager
+import com.celzero.bravedns.control.RethinkControlService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -63,6 +64,7 @@ class RethinkDnsApplication : Application() {
         turnOnStrictMode()
 
         appScope.launch {
+            get<RethinkControlService>().start()
             get<ZeroTierManager>().start()
             scheduleJobs()
         }

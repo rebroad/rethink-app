@@ -31,6 +31,7 @@ import com.celzero.bravedns.service.NoOpInAppMessageProvider
 import com.celzero.bravedns.service.ServiceModule
 import com.celzero.bravedns.zerotier.AndroidZeroTierPacketAdapter
 import com.celzero.bravedns.zerotier.ZeroTierManager
+import com.celzero.bravedns.control.RethinkControlService
 import com.celzero.bravedns.zerotier.ZeroTierPacketAdapter
 import com.celzero.bravedns.util.Constants
 import com.celzero.bravedns.util.OrbotHelper
@@ -76,6 +77,14 @@ private val zeroTierModule = module {
     }
 }
 
+private val controlModule = module {
+    single {
+        RethinkControlService(androidContext()) { token ->
+            get<ZeroTierManager>().createRethinkControlServer(token)
+        }
+    }
+}
+
 private val stateMachine = module {
     single { SubscriptionStateMachineV2() }
     single { StateMachineDatabaseSyncService() }
@@ -94,6 +103,7 @@ val AppModules: List<Module> by lazy {
         addAll(updaterModules)
         add(schedulerModule)
         add(zeroTierModule)
+        add(controlModule)
         add(workerModule)
         add(orbotHelperModule)
         add(appDownloadManagerModule)

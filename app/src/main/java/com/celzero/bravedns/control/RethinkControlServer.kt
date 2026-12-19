@@ -2,9 +2,14 @@
  * Copyright 2026 RethinkDNS and its authors
  * Licensed under the Apache License, Version 2.0
  */
-package com.celzero.bravedns.zerotier
+package com.celzero.bravedns.control
 
 import com.celzero.bravedns.BuildConfig
+import com.celzero.bravedns.zerotier.ZeroTierControlMoon
+import com.celzero.bravedns.zerotier.ZeroTierControlNetwork
+import com.celzero.bravedns.zerotier.ZeroTierControlPeer
+import com.celzero.bravedns.zerotier.ZeroTierControlSnapshot
+import com.celzero.bravedns.zerotier.ZeroTierTransportDiagnostics
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -21,109 +26,16 @@ import java.util.concurrent.ExecutionException
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
-
-/** One route supplied by the ZeroTier network controller. */
-data class ZeroTierControlRoute(
-    val target: String,
-    val via: String? = null,
-    val flags: Int = 0,
-    val metric: Int = 0
-)
-
-data class ZeroTierControlPeerPath(
-    val address: String,
-    val lastSend: Long = 0,
-    val lastReceive: Long = 0,
-    val preferred: Boolean = false,
-    val trustedPathId: Long = 0,
-    val active: Boolean = true,
-    val expired: Boolean = false,
-    val localSocket: Long = 0,
-    val localPort: Int = 0,
-    val interfaceName: String = "",
-    val latencyMean: Float = 0f,
-    val latencyVariance: Float = 0f,
-    val packetLossRatio: Float = 0f,
-    val packetErrorRatio: Float = 0f,
-    val assignedFlowCount: Int = 0,
-    val bonded: Boolean = false,
-    val eligible: Boolean = false,
-    val linkSpeed: Int = 0,
-    val relativeQuality: Float = 0f
-)
-
-data class ZeroTierControlPeer(
-    val address: String,
-    val versionMajor: Int = -1,
-    val versionMinor: Int = -1,
-    val versionRev: Int = -1,
-    val latency: Int = 0,
-    val role: String = "LEAF",
-    val paths: List<ZeroTierControlPeerPath> = emptyList(),
-    val isBonded: Boolean = false,
-    val bondingPolicyCode: Int = 0,
-    val numAliveLinks: Int = 0,
-    val numTotalLinks: Int = 0,
-    val tunneled: Boolean = false
-)
-
-data class ZeroTierControlMoon(val id: String, val waiting: Boolean = true, val json: String = "")
-
-data class ZeroTierControlMulticastSubscription(val mac: String, val adi: Long)
-
-/** Snapshot fields needed by upstream zerotier-cli's status and network endpoints. */
-data class ZeroTierControlNetwork(
-    val networkId: String,
-    val mac: String = "",
-    val name: String = "",
-    val status: String = "REQUESTING_CONFIGURATION",
-    val type: String = "PRIVATE",
-    val mtu: Int = 2800,
-    val dhcp: Boolean = false,
-    val bridge: Boolean = false,
-    val broadcastEnabled: Boolean = true,
-    val portError: Int = 0,
-    val netconfRevision: Long = 0,
-    val portDeviceName: String = "",
-    val allowManaged: Boolean = true,
-    val allowGlobal: Boolean = false,
-    val allowDefault: Boolean = false,
-    val allowDNS: Boolean = false,
-    val assignedAddresses: List<String> = emptyList(),
-    val routes: List<ZeroTierControlRoute> = emptyList(),
-    val dnsDomain: String = "",
-    val dnsServers: List<String> = emptyList(),
-    val ssoEnabled: Boolean = false,
-    val authenticationURL: String = "",
-    val authenticationExpiryTime: Long = 0,
-    val multicastSubscriptions: List<ZeroTierControlMulticastSubscription> = emptyList()
-)
-
-data class ZeroTierControlSnapshot(
-    val address: String,
-    val online: Boolean,
-    val version: String,
-    val publicIdentity: String = "",
-    val clock: Long = System.currentTimeMillis(),
-    val primaryPort: Int = 9993,
-    val secondaryPort: Int = 0,
-    val tertiaryPort: Int = 0,
-    val allowMobileData: Boolean = true,
-    val allowMeteredWifi: Boolean = true,
-    val allowSecondaryPort: Boolean = true,
-    val mobileHotStandby: Boolean = false,
-    val networks: List<ZeroTierControlNetwork> = emptyList(),
-    val peers: List<ZeroTierControlPeer> = emptyList(),
-    val moons: List<ZeroTierControlMoon> = emptyList(),
-    val transportDiagnostics: ZeroTierTransportDiagnostics = ZeroTierTransportDiagnostics()
-)
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.ThreadPoolExecutor
 
 /**
- * Small loopback-only HTTP/JSON control API understood by upstream zerotier-cli.
- * The owner supplies current state and serialized join/leave operations; this class owns no node
+ * Loopback-only Rethink control API with compatibility for upstream zerotier-cli.
+ * The owner supplies current state and join/leave operations; this class owns no VPN or node
  * lifecycle and can therefore be tested independently with fakes.
  */
-class ZeroTierControlServer(
+class RethinkControlServer(
     token: String,
     private val snapshot: () -> ZeroTierControlSnapshot,
     private val join: (String) -> Unit,
@@ -163,9 +75,10 @@ class ZeroTierControlServer(
     private val vpnActionInFlight = AtomicBoolean(false)
     @Volatile private var serverSocket: ServerSocket? = null
     @Volatile private var worker: Thread? = null
+    @Volatile private var requestWorkers: ThreadPoolExecutor? = null
 
     init {
-        require(token.isNotEmpty()) { "ZeroTier control token must not be empty" }
+        require(token.isNotEmpty()) { "Rethink control token must not be empty" }
         require(port in 0..65535) { "Port must be between 0 and 65535" }
     }
 
@@ -186,7 +99,16 @@ class ZeroTierControlServer(
         }
         serverSocket = socket
         running.set(true)
-        worker = Thread({ acceptLoop(socket) }, "zerotier-control-http").apply {
+        requestWorkers = ThreadPoolExecutor(
+            REQUEST_WORKER_COUNT,
+            REQUEST_WORKER_COUNT,
+            0L,
+            TimeUnit.MILLISECONDS,
+            ArrayBlockingQueue(REQUEST_QUEUE_CAPACITY),
+            { runnable -> Thread(runnable, "rethink-control-request").apply { isDaemon = true } },
+            ThreadPoolExecutor.AbortPolicy()
+        )
+        worker = Thread({ acceptLoop(socket) }, "rethink-control-http").apply {
             isDaemon = true
             start()
         }
@@ -197,6 +119,8 @@ class ZeroTierControlServer(
         if (!running.getAndSet(false)) return
         try { serverSocket?.close() } catch (_: IOException) { }
         serverSocket = null
+        requestWorkers?.shutdown()
+        requestWorkers = null
         worker?.interrupt()
         worker = null
     }
@@ -211,8 +135,11 @@ class ZeroTierControlServer(
                     client.close()
                     continue
                 }
-                // Requests are local and low-volume; handle serially to bound thread/resource use.
-                client.use { handle(it) }
+                try {
+                    requestWorkers?.execute { client.use { handle(it) } } ?: client.close()
+                } catch (_: RejectedExecutionException) {
+                    client.close()
+                }
             } catch (_: IOException) {
                 if (running.get() && serverSocket === listener) continue
                 return
@@ -373,7 +300,7 @@ class ZeroTierControlServer(
                         } finally {
                             vpnActionInFlight.set(false)
                         }
-                    }, "zerotier-control-vpn").apply {
+                    }, "rethink-control-vpn").apply {
                         isDaemon = true
                         start()
                     }
@@ -886,6 +813,8 @@ class ZeroTierControlServer(
         const val DEFAULT_PORT = 9993
         const val AUTH_HEADER = "X-ZT1-Auth"
         private const val IO_TIMEOUT_MILLIS = 3000
+        private const val REQUEST_WORKER_COUNT = 4
+        private const val REQUEST_QUEUE_CAPACITY = 16
         private const val VPN_ACTION_RESPONSE_WAIT_MILLIS = 500L
         private const val MAX_LINE_BYTES = 8192
         private const val MAX_HEADER_BYTES = 32768
