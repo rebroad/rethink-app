@@ -6,7 +6,7 @@
 - Facebook UID 10713 is allowed by its `unmetered-only` policy; Proxy Lockdown is off. Pi3 exit routing is not involved.
 - VPN network 353 routes the default through `tun1` and includes UID 10713; Facebook is not excluded by the VPN UID ranges.
 - Latest CLI check: VPN active; Facebook remains allowed on unmetered Wi-Fi; no app-attributed connection rows. VPN builder logs do not show `allowBypass` enabled.
-- Paired USB ADB is available through localhost server port `15038` (serial `R5CY92SPL0K`). Android assigns Facebook UID 10713 to VPN 353; both VPN 353 and Wi-Fi 319 report `NOT_METERED`, and VPN bypass is false. Android shows Facebook cached/background with `APP_BACKGROUND`; its separate per-UID `REJECT_METERED_BACKGROUND` policy is not applicable to these unmetered networks.
+- Wireless debugging is paired to `localhost` on Flip7 and is available both from Termux on Flip7 and from this host. Separately, the host ADB server on port `15038` exposes serial `R5CY92SPL0K` over USB; the default host ADB server misses it. Android assigns Facebook UID 10713 to VPN 353; both VPN 353 and Wi-Fi 319 report `NOT_METERED`, and VPN bypass is false. Android shows Facebook cached/background with `APP_BACKGROUND`; its separate per-UID `REJECT_METERED_BACKGROUND` policy is not applicable to these unmetered networks.
 - Facebook still stalls in Firewall mode. DNS-only previously loaded content.
 - Installed Rethink: `v0.5.8-164-g57e306401` (`57e306401852af76ff630c3b6c30114e9d3c14ac`); Firestack AAR from `origin/n2` commit `5a24e027`.
 - `rethinkctl` still has no Facebook-attributed flow/block records.
@@ -17,7 +17,7 @@
 - Booking.com UID 10413 produced allowed TUN flows and CLI rows under the same sleeping virtual-display/temporary-allowlist setup; this confirms logging works for another app, not that Booking's UI loaded.
 - No Facebook firewall denial or destination to allow has been identified. Do not add a guessed allow rule or attribute unrelated Meta-IP records to Facebook.
 - Rethink’s “background data blocked” rule is separate from Android Doze. Live logs have no such block for Facebook; instead, repeated accessibility-service failure warnings appear, and the failure handler disables Rethink’s background-block setting. Neither background mechanism explains the missing Facebook flow so far.
-- Host ADB’s default server misses Flip7; use `adb -P 15038 -s R5CY92SPL0K`. The phone is dozing, built-in displays are off, and virtual display 56 has no content; do not wake it to capture.
+- The latest filtered logcat had no Facebook UID socket attempts while the phone was dozing; this says nothing about a foreground refresh. The phone is dozing, built-in displays are off, and virtual display 56 has no content; do not wake it to capture.
 - One virtual-display retry changed the feed and cleared the Stories error, but uncached content was not confirmed; treat it as inconclusive.
 
 ## Previous tests
