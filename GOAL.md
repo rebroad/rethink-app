@@ -18,7 +18,7 @@ Use the Termux CLI to control Rethink in Firewall mode. [Progress: 50%]
 
 Diagnose and fix Facebook access on unmetered Wi-Fi using CLI policy and traffic logs. [Progress: 25%]
 
-Resolve Android screencap on the scrcpy virtual display. [Progress: 0%]
+Resolve Android screencap on the scrcpy virtual display. [Progress: 100%]
 
 Keep the Termux control endpoint responsive while the Rethink VPN is stopped, so CLI queries and VPN start/stop commands remain available. [Progress: 75%]
 
