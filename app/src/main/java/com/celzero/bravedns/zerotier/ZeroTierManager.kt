@@ -4,25 +4,9 @@
  */
 package com.celzero.bravedns.zerotier
 
-import com.celzero.bravedns.data.AppConfig
-import com.celzero.bravedns.database.ConnectionTrackerDAO
-import com.celzero.bravedns.database.ConsoleLogDAO
-import com.celzero.bravedns.database.DnsLogDAO
-import com.celzero.bravedns.service.FirewallManager
-import com.celzero.bravedns.service.PersistentState
-import com.celzero.bravedns.service.VpnController
-import com.celzero.bravedns.net.go.GoVpnAdapter
-import com.celzero.bravedns.util.InternetProtocol
-import com.celzero.bravedns.util.Logger
-import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.net.Network
-import android.net.VpnService
-import android.os.Build
-import androidx.core.content.ContextCompat
 import org.json.JSONArray
-import org.json.JSONObject
 import com.zerotier.sdk.DataStoreGetListener
 import com.zerotier.sdk.DataStorePutListener
 import com.zerotier.sdk.EventListener
@@ -221,43 +205,11 @@ internal fun zeroTierState(
     mobileHotStandby = mobileHotStandby
 )
 
-/** CLI names describe networks allowed; ConnectionStatus stores networks blocked. */
-internal object RethinkCliAppPolicy {
-    fun fromCli(policy: String): FirewallManager.ConnectionStatus? = when (policy) {
-        "allow" -> FirewallManager.ConnectionStatus.ALLOW
-        "block" -> FirewallManager.ConnectionStatus.BOTH
-        // METERED blocks metered networks, leaving unmetered Wi-Fi allowed.
-        "unmetered-only" -> FirewallManager.ConnectionStatus.METERED
-        // UNMETERED blocks unmetered Wi-Fi, leaving metered networks allowed.
-        "metered" -> FirewallManager.ConnectionStatus.UNMETERED
-        else -> null
-    }
-
-    fun toCli(status: FirewallManager.ConnectionStatus): String = when (status) {
-        FirewallManager.ConnectionStatus.ALLOW -> "allow"
-        FirewallManager.ConnectionStatus.BOTH -> "block"
-        FirewallManager.ConnectionStatus.METERED -> "unmetered-only"
-        FirewallManager.ConnectionStatus.UNMETERED -> "metered"
-    }
-
-    fun allowedNetwork(status: FirewallManager.ConnectionStatus): String = when (status) {
-        FirewallManager.ConnectionStatus.ALLOW -> "allow"
-        FirewallManager.ConnectionStatus.BOTH -> "block"
-        FirewallManager.ConnectionStatus.METERED -> "unmetered"
-        FirewallManager.ConnectionStatus.UNMETERED -> "metered"
-    }
-}
-
 /** A process-lifetime ZeroTier node whose identity and SDK data live in app-private files. */
 class ZeroTierManager(
     context: Context,
     internal val packetAdapter: ZeroTierPacketAdapter,
-    private val nodeFactory: (Long) -> Node = { Node(it) },
-    internal val appConfig: AppConfig? = null,
-    internal val connectionTrackerDAO: ConnectionTrackerDAO? = null,
-    internal val dnsLogDAO: DnsLogDAO? = null,
-    internal val persistentState: PersistentState? = null,
-    internal val consoleLogDAO: ConsoleLogDAO? = null
+    private val nodeFactory: (Long) -> Node = { Node(it) }
 ) {
     internal val appContext = context.applicationContext
     private val store = ZeroTierDataStore(File(appContext.filesDir, "zerotier"))
@@ -467,62 +419,6 @@ class ZeroTierManager(
     }
 
     fun attachTunnel(tunnel: ZeroTierTunnelApi?) = packetAdapter.attachTunnel(tunnel)
-
-    internal fun appFirewallPolicyJson(packageName: String): String? {
-        val application = runCatching {
-            appContext.packageManager.getApplicationInfo(packageName, 0)
-        }.getOrNull() ?: return null
-        val app = runBlocking {
-            FirewallManager.getAppInfoByUidAndPackage(application.uid, packageName)
-        } ?: return null
-        val connection = FirewallManager.ConnectionStatus.values()
-            .firstOrNull { it.id == app.connectionStatus } ?: FirewallManager.ConnectionStatus.ALLOW
-        val firewall = FirewallManager.FirewallStatus.getStatus(app.firewallStatus)
-        return JSONObject()
-            .put("package", packageName)
-            .put("uid", application.uid)
-            .put("allowed", connection != FirewallManager.ConnectionStatus.BOTH)
-            .put("network", RethinkCliAppPolicy.allowedNetwork(connection))
-            .put("policy", RethinkCliAppPolicy.toCli(connection))
-            .put("firewall", firewall.name.lowercase())
-            .toString()
-    }
-
-    internal fun setAppNetworkPolicy(packageName: String, policy: String): String? {
-        val application = runCatching {
-            appContext.packageManager.getApplicationInfo(packageName, 0)
-        }.getOrNull() ?: return null
-        val app = runBlocking {
-            FirewallManager.getAppInfoByUidAndPackage(application.uid, packageName)
-        } ?: return null
-        val firewall = FirewallManager.FirewallStatus.getStatus(app.firewallStatus)
-        val connection = RethinkCliAppPolicy.fromCli(policy) ?: return null
-        runBlocking { FirewallManager.updateFirewallStatus(application.uid, firewall, connection) }
-        return appFirewallPolicyJson(packageName)
-    }
-
-    internal fun startVpnFromControl(): String? {
-        val permissionRequired = try {
-            VpnService.prepare(appContext) != null
-        } catch (error: Exception) {
-            return error.message ?: "Android refused to prepare Rethink's VPN"
-        }
-        if (permissionRequired) return "VPN permission has not been granted to Rethink"
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN &&
-            ContextCompat.checkSelfPermission(appContext, Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED
-        ) {
-            return "Android local network permission has not been granted to Rethink"
-        }
-        return if (VpnController.start(appContext)) null
-        else "Android did not accept the VPN start request; inspect Rethink logs"
-    }
-
-    internal fun stopVpnFromControl(): String? = try {
-        VpnController.stop("rethinkctl", appContext)
-        null
-    } catch (error: Exception) {
-        error.message ?: "Unable to stop Rethink's VPN"
-    }
 
     internal fun controlSnapshot(): ZeroTierControlSnapshot {
         val current = mutableState.value

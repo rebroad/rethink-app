@@ -17,7 +17,11 @@ package com.celzero.bravedns
 
 import android.content.ContentResolver
 import com.celzero.bravedns.data.DataModule
+import com.celzero.bravedns.data.AppConfig
 import com.celzero.bravedns.database.DatabaseModule
+import com.celzero.bravedns.database.ConnectionTrackerDAO
+import com.celzero.bravedns.database.ConsoleLogDAO
+import com.celzero.bravedns.database.DnsLogDAO
 import com.celzero.bravedns.download.AppDownloadManager
 import com.celzero.bravedns.iab.BillingModule
 import com.celzero.bravedns.sponsor.SponsorModule
@@ -29,6 +33,7 @@ import com.celzero.bravedns.service.AppUpdater
 import com.celzero.bravedns.service.InAppMessageProvider
 import com.celzero.bravedns.service.NoOpInAppMessageProvider
 import com.celzero.bravedns.service.ServiceModule
+import com.celzero.bravedns.service.PersistentState
 import com.celzero.bravedns.zerotier.AndroidZeroTierPacketAdapter
 import com.celzero.bravedns.zerotier.ZeroTierManager
 import com.celzero.bravedns.control.RethinkControlManager
@@ -71,15 +76,17 @@ private val schedulerModule = module { single { ScheduleManager(androidContext()
 private val zeroTierModule = module {
     single<ZeroTierPacketAdapter> { AndroidZeroTierPacketAdapter() }
     single {
-        ZeroTierManager(
-            androidContext(), get(), appConfig = get(), connectionTrackerDAO = get(), dnsLogDAO = get(),
-            persistentState = get(), consoleLogDAO = get()
-        )
+        ZeroTierManager(androidContext(), get())
     }
 }
 
 private val controlModule = module {
-    single { RethinkControlServerFactory() }
+    single {
+        RethinkControlServerFactory(
+            androidContext(), get<AppConfig>(), get<ConnectionTrackerDAO>(), get<DnsLogDAO>(),
+            get<PersistentState>(), get<ConsoleLogDAO>()
+        )
+    }
     single {
         RethinkControlManager(androidContext()) { token ->
             get<RethinkControlServerFactory>().create(get<ZeroTierManager>(), token)

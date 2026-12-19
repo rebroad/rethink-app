@@ -1,5 +1,6 @@
 package com.celzero.bravedns.zerotier
 
+import com.celzero.bravedns.control.RethinkCliAppPolicy
 import java.net.InetSocketAddress
 import com.celzero.bravedns.service.FirewallManager
 import com.zerotier.sdk.NodeStatus
