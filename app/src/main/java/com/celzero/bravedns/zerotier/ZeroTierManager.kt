@@ -5,12 +5,6 @@
 package com.celzero.bravedns.zerotier
 
 import com.celzero.bravedns.control.RethinkControlServer
-import com.celzero.bravedns.control.ZeroTierControlMoon
-import com.celzero.bravedns.control.ZeroTierControlNetwork
-import com.celzero.bravedns.control.ZeroTierControlPeer
-import com.celzero.bravedns.control.ZeroTierControlRoute
-import com.celzero.bravedns.control.ZeroTierControlSnapshot
-import com.celzero.bravedns.control.ZeroTierControlMulticastSubscription
 import com.celzero.bravedns.data.AppConfig
 import com.celzero.bravedns.database.ConnectionTrackerDAO
 import com.celzero.bravedns.database.ConsoleLogDAO
