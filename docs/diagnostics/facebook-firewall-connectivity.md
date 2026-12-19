@@ -23,7 +23,8 @@
 | Firewall, refresh / force-stop and relaunch | Stalled; later Android logs showed socket failures. |
 | Unmetered-only policy; Proxy Lockdown off | Still stalled. |
 | Termux request to `graph.facebook.com` | HTTP 400; does not test Facebook's UID or required services. |
+| Virtual-display launch while Flip7 asleep (2026-12-19) | Facebook logged TCP `Connection refused`; no UID 10713 Rethink flow or CLI record. Inconclusive: no foreground refresh occurred. |
 
 ## Next step
 
-Capture a controlled Firewall-mode refresh and correlate verbose tuple IPs with Android UID 10713 socket logs. The headless virtual display must be started with `--new-display --keep-active` while Flip7 is awake; all checked displays share power group 0, so a targeted wake also lights the cover. Never wake Flip7 just to capture. Only consider a policy change once a blocked Facebook flow is identified. A pass requires repeated uncached loads in Firewall mode on unmetered Wi-Fi and a check that Facebook remains unavailable on mobile/metered networks.
+Capture a controlled Firewall-mode refresh while Flip7 is already awake and correlate verbose tuple IPs with Android UID 10713 socket logs. All checked displays share power group 0, so a targeted wake also lights the cover; never wake Flip7 just to capture. Only consider a policy change once a blocked Facebook flow is identified. A pass requires repeated uncached loads in Firewall mode on unmetered Wi-Fi and a check that Facebook remains unavailable on mobile/metered networks.
