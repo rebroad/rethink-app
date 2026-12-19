@@ -16,7 +16,7 @@
 - Booking.com UID 10413 produced allowed TUN flows and CLI rows under the same sleeping virtual-display/temporary-allowlist setup; this confirms logging works for another app, not that Booking's UI loaded.
 - No Facebook firewall denial or destination to allow has been identified. Do not add a guessed allow rule or attribute unrelated Meta-IP records to Facebook.
 - Rethink’s “background data blocked” rule is separate from Android Doze. Live logs have no such block for Facebook; instead, repeated accessibility-service failure warnings appear, and the failure handler disables Rethink’s background-block setting. Neither background mechanism explains the missing Facebook flow so far.
-- Termux SSH cannot read Android `dumpsys netpolicy` or `dumpsys connectivity` (`DUMP` permission denied); current ADB lists only s6 at `192.168.192.6:5555` and it is offline. Android per-UID policy therefore remains unverified.
+- Termux SSH cannot read Android `dumpsys netpolicy` or `dumpsys connectivity` (`DUMP` permission denied). Flip7 reports `adbd` running but TCP ADB port 0; host ADB has no Flip7 transport and mDNS advertises none. Android per-UID policy therefore remains unverified.
 - One virtual-display retry changed the feed and cleared the Stories error, but uncached content was not confirmed; treat it as inconclusive.
 
 ## Previous tests
