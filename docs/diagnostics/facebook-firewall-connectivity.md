@@ -10,7 +10,7 @@ traffic counters.
 
 | Check | Flip7 result |
 | --- | --- |
-| Installed Rethink | `v0.5.8-156-g5b151bec7` (`5b151bec7df3982df916f8df067fcbaa447c42f0`) |
+| Installed Rethink | `v0.5.8-161-g2763da99f` (`2763da99fc397795bad464e146f41608dbd94b73`) |
 | Mode / VPN | `firewall`; requested and active, state `working` |
 | Facebook policy | `unmetered-only`; `allowed: true`; firewall policy `none` |
 | Wi-Fi | `VILAGALE`, `10.1.20.72/22`; Android reports active, validated, and not metered |
@@ -33,6 +33,32 @@ the connection. Facebook's process did resolve one IP via the system resolver.
 The user did not separately confirm whether uncached content loaded during this
 specific capture.
 
+## Latest controlled refresh — 2026-12-19, about 19:43 WET
+
+Facebook was opened and refreshed by tapping its on-screen retry control on the
+scrcpy virtual display. Rethink was in `firewall` mode, the VPN was active and
+working, and the Facebook policy remained `unmetered-only` with firewall rule
+`none`. The phone was on the same unmetered `VILAGALE` Wi-Fi recorded above;
+ZeroTier exit routing was not enabled. The screenshot showed cached feed content
+and a persistent “Stories couldn't load” error after the retry.
+
+At 19:43:30, Android logcat for Facebook UID 10713 showed TCP connection attempts
+to `157.240.212.1:443`; Facebook's networking library later reported
+`SO_ERROR: Connection refused`. The app-filtered
+`rethinkctl logs --package com.facebook.katana` query was empty. Firestack's
+console log had separate Facebook flow records from 19:41–19:42 through `Exit`
+to `157.240.212.16`, `.60`, and `.61` on port 443. Two of those flows received
+2.3–3.4 KB before the remote side or an intermediary reset the TCP connection;
+the third reset without data. These records predate the tapped retry, so they
+show that some Facebook flows traverse Rethink but cannot be attributed to this
+specific refresh. No Facebook-specific firewall block or policy denial was
+found. The current refresh failure's rejecting layer is still unidentified.
+
+After the capture, the three-hour Android screen timeout was reduced to one
+minute and `cmd power sleep` turned off Flip7's physical displays. ADB confirmed
+both physical panels OFF. This also put the scrcpy virtual displays to sleep; it
+did not alter Rethink mode, Wi-Fi, or app policy.
+
 ## Previous experiments and observations
 
 These are reports from interactive sessions; exact timestamps, network
@@ -48,6 +74,7 @@ reproducible verification.
 | Proxy Lockdown disabled | Failure persisted in later reports | Proxy Lockdown is not established as the cause. Keep it off during diagnosis unless a controlled test explicitly varies it. |
 | Android logs inspected during an earlier attempt | Facebook UID DNS lookups included NODATA results (`isBlocked=false`); Tigon reported connection refused/network disconnected | Suggests DNS answers or connection setup may be involved, but without timestamps correlated to a controlled refresh it is not causal proof. |
 | Controlled refresh with Firewall mode on 2026-12-19; Android UID route and app logcat captured | Facebook connected toward `157.240.5.41` via the Rethink TUN route, then got connection-refused / no-route errors; Rethink's app-filtered traffic records stayed empty | Confirms an actual socket failure despite correct Wi-Fi classification and permissive app policy. Investigate VPN/TUN flow handling and logging before adding an allow rule: no blocked Rethink rule or destination was identified. |
+| Virtual-display refresh with Firewall mode on 2026-12-19 at about 19:43 WET | Android reported `SO_ERROR: Connection refused`; Firestack separately logged Facebook TCP flows that received data before peer resets; app-filtered traffic records remained empty | Shows some flows get through Rethink's app policy and reach remote endpoints. A blanket allow rule is not supported by this evidence; investigate why app-level sockets fail and improve attribution in the app-filtered log. |
 | Termux `curl` to `graph.facebook.com` through Rethink | Reached server and received HTTP 400 | Proves only that this Termux request reached that endpoint; it does not verify Facebook app UID policy or the app's required services. |
 | Earlier session showed increased Facebook UID network counters and Stories rendered | Some bytes/UI content appeared | Not a pass: cached or partial content can mask the connectivity failure. The user later confirmed Facebook remained unusable. |
 
