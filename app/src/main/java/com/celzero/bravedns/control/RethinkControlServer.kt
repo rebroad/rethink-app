@@ -5,9 +5,6 @@
 package com.celzero.bravedns.control
 
 import com.celzero.bravedns.BuildConfig
-import com.celzero.bravedns.zerotier.ZeroTierControlMoon
-import com.celzero.bravedns.zerotier.ZeroTierControlNetwork
-import com.celzero.bravedns.zerotier.ZeroTierControlPeer
 import com.celzero.bravedns.zerotier.ZeroTierTransportDiagnostics
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
@@ -553,7 +550,7 @@ class RethinkControlServer(
                     val seed = parseMoonSeed(body)
                         ?: return respond(socket, 400, "Bad Request", "{\"error\":\"moon seed is required\"}")
                     orbit(moonId, seed)
-                    respond(socket, 200, "OK", moonJson(ZeroTierControlMoon(moonId)))
+                    respond(socket, 200, "OK", moonJson(RethinkControlMoon(moonId)))
                 }
                 "DELETE" -> {
                     deorbit(moonId)
@@ -636,7 +633,7 @@ class RethinkControlServer(
 
     }
 
-    private fun networkJson(network: ZeroTierControlNetwork, id: String): String {
+    private fun networkJson(network: RethinkControlNetwork, id: String): String {
         val status = network.status.uppercase(Locale.ROOT).takeIf { STATUS.matches(it) } ?: "REQUESTING_CONFIGURATION"
         val type = network.type.uppercase(Locale.ROOT).takeIf { TYPE.matches(it) } ?: "PRIVATE"
         val addresses = network.assignedAddresses.joinToString(prefix = "[", postfix = "]", transform = ::quote)
@@ -666,7 +663,7 @@ class RethinkControlServer(
             "$sso}"
     }
 
-    private fun peerJson(peer: ZeroTierControlPeer): String {
+    private fun peerJson(peer: RethinkControlPeer): String {
         val paths = peer.paths.joinToString(prefix = "[", postfix = "]") { path ->
             "{\"address\":${quote(path.address)},\"lastSend\":${path.lastSend.coerceAtLeast(0)}," +
                 "\"lastReceive\":${path.lastReceive.coerceAtLeast(0)},\"trustedPathId\":${path.trustedPathId}," +
@@ -687,7 +684,7 @@ class RethinkControlServer(
             "\"tunneled\":${peer.tunneled},\"paths\":$paths}"
     }
 
-    private fun moonJson(moon: ZeroTierControlMoon): String =
+    private fun moonJson(moon: RethinkControlMoon): String =
         moon.json.takeIf(String::isNotBlank) ?: "{\"id\":${quote(moon.id.lowercase(Locale.ROOT).padStart(16, '0'))},\"timestamp\":0,\"signature\":\"\"," +
             "\"updatesMustBeSignedBy\":\"\",\"roots\":[],\"waiting\":${moon.waiting}}"
 

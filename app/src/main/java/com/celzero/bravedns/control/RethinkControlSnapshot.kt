@@ -4,9 +4,6 @@
  */
 package com.celzero.bravedns.control
 
-import com.celzero.bravedns.zerotier.ZeroTierControlMoon
-import com.celzero.bravedns.zerotier.ZeroTierControlNetwork
-import com.celzero.bravedns.zerotier.ZeroTierControlPeer
 import com.celzero.bravedns.zerotier.ZeroTierTransportDiagnostics
 
 /** App control API state, including the ZeroTier-compatible node and network endpoints. */
@@ -23,8 +20,8 @@ data class RethinkControlSnapshot(
     val allowMeteredWifi: Boolean = true,
     val allowSecondaryPort: Boolean = true,
     val mobileHotStandby: Boolean = false,
-    val networks: List<ZeroTierControlNetwork> = emptyList(),
-    val peers: List<ZeroTierControlPeer> = emptyList(),
-    val moons: List<ZeroTierControlMoon> = emptyList(),
+    val networks: List<RethinkControlNetwork> = emptyList(),
+    val peers: List<RethinkControlPeer> = emptyList(),
+    val moons: List<RethinkControlMoon> = emptyList(),
     val transportDiagnostics: ZeroTierTransportDiagnostics = ZeroTierTransportDiagnostics()
 )

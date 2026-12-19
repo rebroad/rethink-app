@@ -2,17 +2,17 @@
  * Copyright 2026 RethinkDNS and its authors
  * Licensed under the Apache License, Version 2.0
  */
-package com.celzero.bravedns.zerotier
+package com.celzero.bravedns.control
 
-/** One route supplied by the ZeroTier network controller. */
-data class ZeroTierControlRoute(
+/** One route exposed by the ZeroTier-compatible control API. */
+data class RethinkControlRoute(
     val target: String,
     val via: String? = null,
     val flags: Int = 0,
     val metric: Int = 0
 )
 
-data class ZeroTierControlPeerPath(
+data class RethinkControlPeerPath(
     val address: String,
     val lastSend: Long = 0,
     val lastReceive: Long = 0,
@@ -34,14 +34,14 @@ data class ZeroTierControlPeerPath(
     val relativeQuality: Float = 0f
 )
 
-data class ZeroTierControlPeer(
+data class RethinkControlPeer(
     val address: String,
     val versionMajor: Int = -1,
     val versionMinor: Int = -1,
     val versionRev: Int = -1,
     val latency: Int = 0,
     val role: String = "LEAF",
-    val paths: List<ZeroTierControlPeerPath> = emptyList(),
+    val paths: List<RethinkControlPeerPath> = emptyList(),
     val isBonded: Boolean = false,
     val bondingPolicyCode: Int = 0,
     val numAliveLinks: Int = 0,
@@ -49,12 +49,12 @@ data class ZeroTierControlPeer(
     val tunneled: Boolean = false
 )
 
-data class ZeroTierControlMoon(val id: String, val waiting: Boolean = true, val json: String = "")
+data class RethinkControlMoon(val id: String, val waiting: Boolean = true, val json: String = "")
 
-data class ZeroTierControlMulticastSubscription(val mac: String, val adi: Long)
+data class RethinkControlMulticastSubscription(val mac: String, val adi: Long)
 
-/** Snapshot fields needed by upstream zerotier-cli's status and network endpoints. */
-data class ZeroTierControlNetwork(
+/** Network fields needed by the ZeroTier-compatible control API. */
+data class RethinkControlNetwork(
     val networkId: String,
     val mac: String = "",
     val name: String = "",
@@ -72,11 +72,11 @@ data class ZeroTierControlNetwork(
     val allowDefault: Boolean = false,
     val allowDNS: Boolean = false,
     val assignedAddresses: List<String> = emptyList(),
-    val routes: List<ZeroTierControlRoute> = emptyList(),
+    val routes: List<RethinkControlRoute> = emptyList(),
     val dnsDomain: String = "",
     val dnsServers: List<String> = emptyList(),
     val ssoEnabled: Boolean = false,
     val authenticationURL: String = "",
     val authenticationExpiryTime: Long = 0,
-    val multicastSubscriptions: List<ZeroTierControlMulticastSubscription> = emptyList()
+    val multicastSubscriptions: List<RethinkControlMulticastSubscription> = emptyList()
 )

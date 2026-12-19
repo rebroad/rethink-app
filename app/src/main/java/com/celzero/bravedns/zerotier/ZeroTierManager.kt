@@ -6,6 +6,12 @@ package com.celzero.bravedns.zerotier
 
 import android.content.Context
 import android.net.Network
+import com.celzero.bravedns.control.RethinkControlMoon
+import com.celzero.bravedns.control.RethinkControlMulticastSubscription
+import com.celzero.bravedns.control.RethinkControlNetwork
+import com.celzero.bravedns.control.RethinkControlPeer
+import com.celzero.bravedns.control.RethinkControlPeerPath
+import com.celzero.bravedns.control.RethinkControlRoute
 import com.celzero.bravedns.control.RethinkControlSnapshot
 import com.zerotier.sdk.DataStoreGetListener
 import com.zerotier.sdk.DataStorePutListener
@@ -133,8 +139,8 @@ data class ZeroTierState(
     val hostId: String = "",
     val publicIdentity: String = "",
     val networks: List<ZeroTierNetworkState> = emptyList(),
-    val controlPeers: List<ZeroTierControlPeer> = emptyList(),
-    val controlMoons: List<ZeroTierControlMoon> = emptyList(),
+    val controlPeers: List<RethinkControlPeer> = emptyList(),
+    val controlMoons: List<RethinkControlMoon> = emptyList(),
     val error: String? = null,
     val transportError: String? = null,
     val allowMobileData: Boolean = true,
@@ -184,8 +190,8 @@ internal fun zeroTierNetworkStates(
 internal fun zeroTierState(
     status: NodeStatus,
     networks: List<ZeroTierNetworkState>,
-    controlPeers: List<ZeroTierControlPeer> = emptyList(),
-    controlMoons: List<ZeroTierControlMoon> = emptyList(),
+    controlPeers: List<RethinkControlPeer> = emptyList(),
+    controlMoons: List<RethinkControlMoon> = emptyList(),
     transportError: String? = null,
     allowMobileData: Boolean = true,
     allowMeteredWifi: Boolean = true,
@@ -443,7 +449,7 @@ class ZeroTierManager(
             moons = current.controlMoons,
             networks = current.networks.filter { it.enabled }.map { network ->
                 val networkId = parseNetworkId(network.networkId)
-                ZeroTierControlNetwork(
+                RethinkControlNetwork(
                     networkId = network.networkId,
                     mac = network.mac,
                     name = network.name,
@@ -470,7 +476,7 @@ class ZeroTierManager(
                     multicastSubscriptions = networkId?.let { id ->
                         synchronized(activeMulticast) {
                             activeMulticast[id].orEmpty().map { subscription ->
-                                ZeroTierControlMulticastSubscription(
+                                RethinkControlMulticastSubscription(
                                     AndroidZeroTierPacketAdapter.macAddress(subscription.mac), subscription.adi
                                 )
                             }
@@ -481,19 +487,19 @@ class ZeroTierManager(
         )
     }
 
-    private fun parseControlRoute(value: String): ZeroTierControlRoute {
+    private fun parseControlRoute(value: String): RethinkControlRoute {
         val metricSeparator = value.lastIndexOf('@')
         val metric = if (metricSeparator >= 0) value.substring(metricSeparator + 1).toIntOrNull() ?: 0 else 0
         val route = if (metricSeparator >= 0) value.substring(0, metricSeparator) else value
         val gatewaySeparator = route.indexOf('=')
         return if (gatewaySeparator >= 0) {
-            ZeroTierControlRoute(
+            RethinkControlRoute(
                 target = route.substring(0, gatewaySeparator),
                 via = route.substring(gatewaySeparator + 1),
                 metric = metric
             )
         } else {
-            ZeroTierControlRoute(target = route, metric = metric)
+            RethinkControlRoute(target = route, metric = metric)
         }
     }
 
@@ -729,7 +735,7 @@ class ZeroTierManager(
                 }
             }
             val peers = current.peers().orEmpty().map { peer ->
-                ZeroTierControlPeer(
+                RethinkControlPeer(
                     address = formatHostId(peer.address),
                     versionMajor = peer.versionMajor,
                     versionMinor = peer.versionMinor,
@@ -744,7 +750,7 @@ class ZeroTierManager(
                         val address = path.address
                         val host = address.hostString
                         val endpoint = if (host.contains(':')) "[$host]:${address.port}" else "$host:${address.port}"
-                        ZeroTierControlPeerPath(
+                        RethinkControlPeerPath(
                             endpoint,
                             path.lastSend,
                             path.lastReceive,
@@ -772,7 +778,7 @@ class ZeroTierManager(
             val moons = (0 until moonsArray.length()).mapNotNull { index ->
                 val moon = moonsArray.optJSONObject(index) ?: return@mapNotNull null
                 val id = moon.optString("id").takeIf(String::isNotBlank) ?: return@mapNotNull null
-                ZeroTierControlMoon(id, moon.optBoolean("waiting", false), moon.toString())
+                RethinkControlMoon(id, moon.optBoolean("waiting", false), moon.toString())
             }
             val networks = (activeNetworks + disabled.map {
                 val id = formatNetworkId(it)

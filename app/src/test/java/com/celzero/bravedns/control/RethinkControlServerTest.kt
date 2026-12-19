@@ -4,12 +4,6 @@
  */
 package com.celzero.bravedns.control
 
-import com.celzero.bravedns.zerotier.ZeroTierControlMoon
-import com.celzero.bravedns.zerotier.ZeroTierControlMulticastSubscription
-import com.celzero.bravedns.zerotier.ZeroTierControlNetwork
-import com.celzero.bravedns.zerotier.ZeroTierControlPeer
-import com.celzero.bravedns.zerotier.ZeroTierControlPeerPath
-import com.celzero.bravedns.zerotier.ZeroTierControlRoute
 import com.celzero.bravedns.zerotier.ZeroTierTransportDiagnostics
 import java.net.HttpURLConnection
 import java.net.URL
@@ -96,7 +90,7 @@ class RethinkControlServerTest {
 
     @Test
     fun servesStatusAndNetworkSnapshotsWithUpstreamShapes() {
-        val network = ZeroTierControlNetwork(
+        val network = RethinkControlNetwork(
             networkId = networkId,
             mac = "aa:bb:cc:dd:ee:ff",
             name = "office \"lan\"",
@@ -108,12 +102,12 @@ class RethinkControlServerTest {
             netconfRevision = 42,
             portDeviceName = "zt0",
             assignedAddresses = listOf("10.0.0.5/24"),
-            routes = listOf(ZeroTierControlRoute("10.0.0.0/24", "10.0.0.1")),
+            routes = listOf(RethinkControlRoute("10.0.0.0/24", "10.0.0.1")),
             dnsServers = listOf("10.0.0.1"),
             ssoEnabled = true,
             authenticationURL = "https://login.example.test/auth",
             authenticationExpiryTime = 1760000000000L,
-            multicastSubscriptions = listOf(ZeroTierControlMulticastSubscription("ff:ff:ff:ff:ff:ff", 42))
+            multicastSubscriptions = listOf(RethinkControlMulticastSubscription("ff:ff:ff:ff:ff:ff", 42))
         )
         withServer(RethinkControlSnapshot(
             "abcdef1234", true, TEST_VERSION,
@@ -521,7 +515,7 @@ class RethinkControlServerTest {
     @Test
     fun exposesSdkPeersAndMoonsInCliJsonShapes() {
         val lookups = CopyOnWriteArrayList<String>()
-        val peer = ZeroTierControlPeer(
+        val peer = RethinkControlPeer(
             address = "0123456789",
             versionMajor = 9,
             versionMinor = 8,
@@ -533,7 +527,7 @@ class RethinkControlServerTest {
             numAliveLinks = 2,
             numTotalLinks = 3,
             paths = listOf(
-                ZeroTierControlPeerPath(
+                RethinkControlPeerPath(
                     "192.0.2.1:9993", 100, 200, true,
                     trustedPathId = 42,
                     active = true,
@@ -555,7 +549,7 @@ class RethinkControlServerTest {
             RethinkControlSnapshot(
                 "abcdef1234", true, TEST_VERSION,
                 peers = listOf(peer), moons = listOf(
-                    ZeroTierControlMoon(
+                    RethinkControlMoon(
                         "0123456789abcdef",
                         waiting = false,
                         json = "{\"id\":\"0123456789abcdef\",\"timestamp\":123,\"roots\":[{\"identity\":\"root\"}],\"waiting\":false}"
