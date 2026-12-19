@@ -16,7 +16,7 @@ The Termux companion CLI (`scripts/rethinkctl`) supports mode changes, reversibl
 
 Use the Termux CLI to control Rethink in Firewall mode. [Progress: 100%]
 
-Diagnose and fix Facebook access on unmetered Wi-Fi using CLI policy and traffic logs. [Progress: 50%]
+Diagnose and fix Facebook access on unmetered Wi-Fi using CLI policy and traffic logs. [Progress: 0%]
 
 Resolve Android screencap on the scrcpy virtual display. [Progress: 100%]
 
