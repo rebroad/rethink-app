@@ -12,7 +12,7 @@ Verify SSH access both directions over 192.168.192.0/24, with host-to-phone conn
 
 Verify Termux:Boot starts sshd automatically on s6 after reboot without manually opening Termux. [Progress: 100%]
 
-The Termux companion CLI (`scripts/rethinkctl`) supports mode changes, reversible ZeroTier network enable/disable, per-app network policies, recent DNS/connection logs, and version queries that identify the CLI and Rethink backend source commits. Verify its commands and version reporting on both s6 and Flip7. [Progress: 100%]
+The Termux companion CLI (`scripts/rethinkctl`) supports mode changes, reversible ZeroTier network enable/disable, per-app network policies, recent DNS/connection logs, and version queries that identify the CLI and Rethink backend source commits. Verify CLI/backend version and source-commit reporting on s6 and Flip7. [Progress: 100%]
 
 Use the Termux CLI to control Rethink in Firewall mode. [Progress: 50%]
 
