@@ -264,7 +264,7 @@ class DnsProxyEndpointAdapter(
     }
 
     private fun isProxyLockdownConflict(endpoint: DnsProxyEndpoint): Boolean {
-        if (!persistentState.wgGlobalLockdown) return false
+        if (!persistentState.globalProxyLockdown) return false
         val app = endpoint.proxyAppName
         return !app.isNullOrBlank() &&
             app != context.getString(R.string.cd_custom_dns_proxy_default_app)

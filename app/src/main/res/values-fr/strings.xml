@@ -1040,7 +1040,7 @@
     <string name="firewall_rule_private_dns" translatable="true">DNS privé</string>
     <string name="firewall_rule_bypass_proxy" translatable="true">Proxy ignoré</string>
     <string name="firewall_rule_paused_app" translatable="true">Application en pause</string>
-    <string name="firewall_rule_lockdown_wg" translatable="true">Proxy de verrouillage</string>
+    <string name="firewall_rule_lockdown_proxy" translatable="true">Proxy de verrouillage</string>
     <string name="firewall_rule_proxy_error" translatable="true">Erreur de Proxy</string>
     <string name="firewall_rule_private_dns_desc" translatable="true"><![CDATA[Cette connexion recherche un serveur <i>DNS privé</i> qui n\'existe pas.]]></string>
     <string name="firewall_rule_bypass_proxy_desc" translatable="true"><![CDATA[Cette connexion a été autorisée car <i>l\'application source</i> est configurée pour <i>contourner les règles de proxy</i>.<br/><br/> Pour modifier ce paramètre, accédez à l\'écran Pare-feu spécifique à l\'application.]]></string>

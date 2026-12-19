@@ -992,7 +992,7 @@
     <string name="firewall_rule_private_dns" translatable="true">தனியார் டி.என்</string>
     <string name="firewall_rule_bypass_proxy" translatable="true">பைபாச் பதிலாள்</string>
     <string name="firewall_rule_paused_app" translatable="true">பயன்பாடு இடைநிறுத்தப்பட்டது</string>
-    <string name="firewall_rule_lockdown_wg" translatable="true">பூட்டுதல் பதிலாள்</string>
+    <string name="firewall_rule_lockdown_proxy" translatable="true">பூட்டுதல் பதிலாள்</string>
     <string name="firewall_rule_private_dns_desc" translatable="true"><![CDATA[இந்த இணைப்பு ஒரு <i> தனியார் டி.என்.எச் </i> சேவையகத்தைத் தேடுகிறது.]]></string>
     <string name="firewall_rule_bypass_proxy_desc" translatable="true"><![CDATA[<!]]></string>
     <string name="firewall_rule_paused_app_desc" translatable="true"><![CDATA[<!]]></string>

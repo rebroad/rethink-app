@@ -994,7 +994,7 @@
     <string name="firewall_rule_private_dns" translatable="true">Приватний DNS</string>
     <string name="firewall_rule_bypass_proxy" translatable="true">Обхід проксі-сервера</string>
     <string name="firewall_rule_paused_app" translatable="true">Додаток призупинено</string>
-    <string name="firewall_rule_lockdown_wg" translatable="true">Проксі-сервер блокування</string>
+    <string name="firewall_rule_lockdown_proxy" translatable="true">Проксі-сервер блокування</string>
     <string name="firewall_rule_private_dns_desc" translatable="true"><![CDATA[This connection is looking for a <i>Приватний DNS-сервер, якого не існує.]]></string>
     <string name="firewall_rule_bypass_proxy_desc" translatable="true"><![CDATA[This connection was allowed because the <i>Для програми-джерела</i> налаштовано <i>обхід правил проксі-сервера</i>.<br/><br/> Щоб змінити, перейдіть на екран <i>Брандмауер для конкретної програми</i>.]]></string>
     <string name="firewall_rule_paused_app_desc" translatable="true"><![CDATA[This connection was allowed because the <i>додаток перебуває у стані <i>призупиненого</i>.]]></string>

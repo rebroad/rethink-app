@@ -1031,7 +1031,7 @@
     <string name="firewall_rule_private_dns" translatable="true">Soukromé DNS</string>
     <string name="firewall_rule_bypass_proxy" translatable="true">Obcházet Proxy</string>
     <string name="firewall_rule_paused_app" translatable="true">Aplikace pozastavena</string>
-    <string name="firewall_rule_lockdown_wg" translatable="true">Lockdown Proxy</string>
+    <string name="firewall_rule_lockdown_proxy" translatable="true">Lockdown Proxy</string>
     <string name="firewall_rule_proxy_error" translatable="true">Chyba Proxy</string>
     <string name="firewall_rule_private_dns_desc" translatable="true"><![CDATA[Toto připojení hledá server <i>Private DNS</i>, který neexistuje.]]></string>
     <string name="firewall_rule_bypass_proxy_desc" translatable="true"><![CDATA[Toto připojení bylo povoleno, protože <i>zdrojová aplikace</i> má nastaveno <i>obejít pravidla proxy</i>.<br><br> Pro změnu přejděte na obrazovku <i>Brána firewall pro konkrétní aplikace</i>.]]></string>

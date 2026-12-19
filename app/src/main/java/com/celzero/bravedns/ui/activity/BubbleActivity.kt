@@ -427,9 +427,9 @@ class BubbleActivity : BaseActivity(R.layout.activity_bubble) {
         addQuickFixIcon(
             R.drawable.ic_firewall_lockdown_on,
             R.string.bubble_fix_proxy_lockdown,
-            persistentState.wgGlobalLockdown
+            persistentState.globalProxyLockdown
         ) {
-            persistentState.wgGlobalLockdown = !persistentState.wgGlobalLockdown
+            persistentState.globalProxyLockdown = !persistentState.globalProxyLockdown
             setupQuickFixes()
         }
 

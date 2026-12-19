@@ -1062,7 +1062,7 @@
     <string name="univ_firewall_rule_11" translatable="true">Bloquear todas las conexiones al host local</string>
     <string name="univ_delete_domain_dialog_message" translatable="true">Eliminar estas reglas permitiría que cualquier aplicación se conecte a los dominios que están bloqueados actualmente.</string>
     <string name="firewall_rule_bypass_proxy" translatable="true">Omitir proxy</string>
-    <string name="firewall_rule_lockdown_wg" translatable="true">Proxy en modo bloqueo</string>
+    <string name="firewall_rule_lockdown_proxy" translatable="true">Proxy en modo bloqueo</string>
     <string name="firewall_rule_proxy_error" translatable="true">Error de proxy</string>
     <string name="firewall_rule_private_dns_desc" translatable="true"><![CDATA[Esta conexión está buscando un servidor de <i>DNS privado</i> que no existe.]]></string>
     <string name="firewall_rule_bypass_proxy_desc" translatable="true"><![CDATA[Se permitió esta conexión porque la <i>aplicación de origen</i> está configurada para <i>omitir las reglas del proxy</i>.<br><br> Para modificarlo, ve a la pantalla <i>Cortafuegos específico de la aplicación</i>.]]></string>

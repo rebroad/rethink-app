@@ -994,7 +994,7 @@
     <string name="firewall_rule_private_dns" translatable="true">DNS privat</string>
     <string name="firewall_rule_bypass_proxy" translatable="true">Ocolire proxy</string>
     <string name="firewall_rule_paused_app" translatable="true">Aplicație în repaus</string>
-    <string name="firewall_rule_lockdown_wg" translatable="true">Proxy izolat</string>
+    <string name="firewall_rule_lockdown_proxy" translatable="true">Proxy izolat</string>
     <string name="firewall_rule_private_dns_desc" translatable="true"><![CDATA[Această conexiune caută un server <i>DNS privat</i> care nu există.]]></string>
     <string name="firewall_rule_bypass_proxy_desc" translatable="true"><![CDATA[Această conexiune a fost permisă pentru că <i>aplicația solicitantă</i> este setată să <i>ocolească regulile</i>.<br><br> Pentru a modifica, mergi la setările de <i>Firewall ale aplicației.</i>.]]></string>
     <string name="firewall_rule_paused_app_desc" translatable="true"><![CDATA[Această conexiune a fost permisă pentru că <i>aplicația</i>este în stare de <i>repaus</i>.]]></string>

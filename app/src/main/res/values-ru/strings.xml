@@ -1022,7 +1022,7 @@
     <string name="firewall_rule_private_dns" translatable="true">приватный DNS</string>
     <string name="firewall_rule_bypass_proxy" translatable="true">Обход прокси</string>
     <string name="firewall_rule_paused_app" translatable="true">Приложение поставлено на паузу</string>
-    <string name="firewall_rule_lockdown_wg" translatable="true">Блокировка прокси</string>
+    <string name="firewall_rule_lockdown_proxy" translatable="true">Блокировка прокси</string>
     <string name="firewall_rule_private_dns_desc" translatable="true"><![CDATA[Это соединение ищет <i>частный DNS-сервер</i>, которого не существует.]]></string>
     <string name="firewall_rule_bypass_proxy_desc" translatable="true"><![CDATA[Это соединение было разрешено, потому что <i>исходное приложение</i> настроено на <i>обход</i> правил<br/><br/> прокси. Чтобы внести изменения, перейдите на экран <i>брандмауэра для конкретного приложения</i>.]]></string>
     <string name="firewall_rule_paused_app_desc" translatable="true"><![CDATA[Это соединение было разрешено, потому что <i>приложение</i> находится в <i>приостановленном</i> состоянии.]]></string>

@@ -689,7 +689,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="@string/lockdown_wg_dialog_desc"
+                                android:text="@string/lockdown_proxy_dialog_desc"
                                 android:textColor="?attr/primaryLightColorText"
                                 android:textSize="13sp" />
 

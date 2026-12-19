@@ -124,10 +124,10 @@ class RethinkControlServerFactory(
                 persistentState.internetProtocolType = selected.id
                 protocol
             },
-            getProxyLockdown = { persistentState.wgGlobalLockdown },
+            getProxyLockdown = { persistentState.globalProxyLockdown },
             setProxyLockdown = { enabled ->
-                persistentState.wgGlobalLockdown = enabled
-                persistentState.wgGlobalLockdown
+                persistentState.globalProxyLockdown = enabled
+                persistentState.globalProxyLockdown
             },
             getAppFirewallPolicy = ::appFirewallPolicyJson,
             setAppNetworkPolicy = ::setAppNetworkPolicy,

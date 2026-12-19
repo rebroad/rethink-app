@@ -1021,7 +1021,7 @@
     <string name="firewall_rule_private_dns" translatable="true">DNS Pribadi</string>
     <string name="firewall_rule_bypass_proxy" translatable="true">Proksi Bypass</string>
     <string name="firewall_rule_paused_app" translatable="true">Aplikasi Dijeda</string>
-    <string name="firewall_rule_lockdown_wg" translatable="true">Proksi Penguncian</string>
+    <string name="firewall_rule_lockdown_proxy" translatable="true">Proksi Penguncian</string>
     <string name="firewall_rule_private_dns_desc" translatable="true"><![CDATA[Sambungan ini mencari <i>DNS Pribadi</i> server tidak tersedia.]]></string>
     <string name="firewall_rule_bypass_proxy_desc" translatable="true"><![CDATA[Sambungan ini diizinkan karena <i>aplikasi sumber</i> diatur ke aturan <i>proksi bypass</i>.<br/><br/> Untuk mengubahnya pergi ke layar <i>Aplikasi Firewall Spesifik</i>.]]></string>
     <string name="firewall_rule_paused_app_desc" translatable="true"><![CDATA[Sambungan ini diizinkan karena <i>aplikasi</i> sedang dalam kondisi <i>dijeda</i>.]]></string>

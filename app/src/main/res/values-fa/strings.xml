@@ -857,7 +857,7 @@
     <string name="firewall_rule_private_dns" translatable="true">DNS خصوصی</string>
     <string name="firewall_rule_bypass_proxy" translatable="true">دور زدن پراکسی</string>
     <string name="firewall_rule_paused_app" translatable="true">برنامه متوقف شد</string>
-    <string name="firewall_rule_lockdown_wg" translatable="true">پراکسی قرنطینه</string>
+    <string name="firewall_rule_lockdown_proxy" translatable="true">پراکسی قرنطینه</string>
     <string name="firewall_rule_proxy_error" translatable="true">خطای پراکسی</string>
     <string name="bsct_allow_reason" translatable="true">%1$s</string>
     <string name="firewall_rule_no_rule_desc" translatable="true">هیچ قانون دیوار آتشی با این اتصال مطابقت ندارد.</string>

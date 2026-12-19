@@ -405,7 +405,7 @@ object TunDnsManager: KoinComponent {
 
     private suspend fun determineDnsTransportIdForDFMode(uid: Int, domain: String, origin: String?, isLockdown: Boolean, isIfaceCellular: Boolean, ssid: String?): Pair<String, String> {
         val isOriginInternal = origin.equals(Backend.OriginInternal)
-        val globalProxyLockdown = persistentState.wgGlobalLockdown
+        val globalProxyLockdown = persistentState.globalProxyLockdown
         val zeroTierExitRouteReady = globalProxyLockdown &&
             zeroTierManager.hasConfiguredDefaultRouteForAnyAddressFamily()
         if (uid == rethinkUid && isOriginInternal) {
@@ -604,7 +604,7 @@ object TunDnsManager: KoinComponent {
 
         val defaultProxy = Backend.Base
 
-        val isGlobalProxyLockdown = persistentState.wgGlobalLockdown
+        val isGlobalProxyLockdown = persistentState.globalProxyLockdown
         val zeroTierExitRouteReady = isGlobalProxyLockdown &&
             zeroTierManager.hasConfiguredDefaultRouteForAnyAddressFamily()
         val fallbackProxy = if (isGlobalProxyLockdown && !zeroTierExitRouteReady) Backend.Block else defaultProxy

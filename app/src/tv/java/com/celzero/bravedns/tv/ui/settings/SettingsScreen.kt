@@ -169,9 +169,9 @@ fun SettingsScreen(navController: NavController? = null) {
                 title = "Global lockdown",
                 description = "Drop traffic when no WireGuard tunnel is active. Use with caution — there is no fall-back path.",
                 leadingIcon = Icons.Filled.PublicOff,
-                checked = remember { persistentState.wgGlobalLockdown },
+                checked = remember { persistentState.globalProxyLockdown },
                 onCheckedChange = { next ->
-                    ioScope.launch { persistentState.wgGlobalLockdown = next }
+                    ioScope.launch { persistentState.globalProxyLockdown = next }
                 },
             )
             SettingToggleRow(

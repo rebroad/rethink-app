@@ -495,8 +495,9 @@ class PersistentState(context: Context) : SimpleKrate(context), KoinComponent {
     // set vpn builder to metered/unmetered
     var setVpnBuilderToMetered by booleanPref("set_vpn_builder_to_metered").withDefault<Boolean>(false)
 
-    // global lockdown for wireguard proxy
-    var wgGlobalLockdown by booleanPref("wg_global_lockdown").withDefault<Boolean>(false)
+    // global lockdown for proxy routing
+    // Keep the legacy preference key so existing Proxy Lockdown settings survive upgrades.
+    var globalProxyLockdown by booleanPref("wg_global_lockdown").withDefault<Boolean>(false)
 
     // smart persistent keep alive for wireguard proxy
     var smartPersistentKeepalive by booleanPref("smart_persistent_keepalive").withDefault<Boolean>(false)
@@ -904,7 +905,7 @@ class PersistentState(context: Context) : SimpleKrate(context), KoinComponent {
         treatOnlyMobileNetworkAsMetered = false
         stallOnNoNetwork = false
         randomizeListenPort = true
-        wgGlobalLockdown = false
+        globalProxyLockdown = false
         floodWireGuard = false
         smartPersistentKeepalive = false
         endpointIndependence = false

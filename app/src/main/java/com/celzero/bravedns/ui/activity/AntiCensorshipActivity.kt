@@ -111,7 +111,7 @@ class AntiCensorshipActivity : BaseActivity(R.layout.activity_anti_censorship) {
      * functional guards in [handleAcMode] and [handleRetryMode] provide the actual enforcement.
      */
     private fun handleProxyLockdownRestrictions() {
-        val isLockdown = persistentState.wgGlobalLockdown
+        val isLockdown = persistentState.globalProxyLockdown
         val alpha = if (isLockdown) ALPHA_DISABLED else ALPHA_ENABLED
 
         // Incompatible dial strategy rows
@@ -229,7 +229,7 @@ class AntiCensorshipActivity : BaseActivity(R.layout.activity_anti_censorship) {
         }
 
         b.acSplitAutoRl.setOnClickListener {
-            if (persistentState.wgGlobalLockdown) {
+            if (persistentState.globalProxyLockdown) {
                 Utilities.showToastUiCentered(this, getString(R.string.lockdown_check_setting_disabled), Toast.LENGTH_SHORT)
                 return@setOnClickListener
             }
@@ -240,7 +240,7 @@ class AntiCensorshipActivity : BaseActivity(R.layout.activity_anti_censorship) {
         }
 
         b.acSplitTcpRl.setOnClickListener {
-            if (persistentState.wgGlobalLockdown) {
+            if (persistentState.globalProxyLockdown) {
                 Utilities.showToastUiCentered(this, getString(R.string.lockdown_check_setting_disabled), Toast.LENGTH_SHORT)
                 return@setOnClickListener
             }
@@ -251,7 +251,7 @@ class AntiCensorshipActivity : BaseActivity(R.layout.activity_anti_censorship) {
         }
 
         b.acSplitTlsRl.setOnClickListener {
-            if (persistentState.wgGlobalLockdown) {
+            if (persistentState.globalProxyLockdown) {
                 Utilities.showToastUiCentered(this, getString(R.string.lockdown_check_setting_disabled), Toast.LENGTH_SHORT)
                 return@setOnClickListener
             }
@@ -262,7 +262,7 @@ class AntiCensorshipActivity : BaseActivity(R.layout.activity_anti_censorship) {
         }
 
         b.acDesyncRl.setOnClickListener {
-            if (persistentState.wgGlobalLockdown) {
+            if (persistentState.globalProxyLockdown) {
                 Utilities.showToastUiCentered(this, getString(R.string.lockdown_check_setting_disabled), Toast.LENGTH_SHORT)
                 return@setOnClickListener
             }
@@ -285,7 +285,7 @@ class AntiCensorshipActivity : BaseActivity(R.layout.activity_anti_censorship) {
         }
 
         b.acRetryWithSplitRl.setOnClickListener {
-            if (persistentState.wgGlobalLockdown) {
+            if (persistentState.globalProxyLockdown) {
                 Utilities.showToastUiCentered(this, getString(R.string.lockdown_check_setting_disabled), Toast.LENGTH_SHORT)
                 return@setOnClickListener
             }
@@ -303,7 +303,7 @@ class AntiCensorshipActivity : BaseActivity(R.layout.activity_anti_censorship) {
         }
 
         b.acRetryAfterSplitRl.setOnClickListener {
-            if (persistentState.wgGlobalLockdown) {
+            if (persistentState.globalProxyLockdown) {
                 Utilities.showToastUiCentered(this, getString(R.string.lockdown_check_setting_disabled), Toast.LENGTH_SHORT)
                 return@setOnClickListener
             }
@@ -318,7 +318,7 @@ class AntiCensorshipActivity : BaseActivity(R.layout.activity_anti_censorship) {
         if (isSelected) {
             // proxy lockdown guard: only Never Split and Hybrid (TCP Proxy) are compatible.
             // block incompatible selections, show a toast, and revert the radio button.
-            if (persistentState.wgGlobalLockdown
+            if (persistentState.globalProxyLockdown
                 && ds != DialStrategies.TCP_PROXY && ds != DialStrategies.NEVER_SPLIT) {
                 Utilities.showToastUiCentered(
                     this,
@@ -338,7 +338,7 @@ class AntiCensorshipActivity : BaseActivity(R.layout.activity_anti_censorship) {
             } else if (ds == DialStrategies.SPLIT_AUTO || ds == DialStrategies.TCP_PROXY) {
                 // set retry to retry with split for split auto and tcp proxy by default;
                 // under proxy lockdown, hybrid (TCP_PROXY) must use never retry
-                val defaultRetry = if (persistentState.wgGlobalLockdown)
+                val defaultRetry = if (persistentState.globalProxyLockdown)
                     RetryStrategies.RETRY_NEVER.mode
                 else
                     RetryStrategies.RETRY_WITH_SPLIT.mode
@@ -353,7 +353,7 @@ class AntiCensorshipActivity : BaseActivity(R.layout.activity_anti_censorship) {
     private fun handleRetryMode(isSelected: Boolean, mode: Int, showToast: Boolean = true) {
         // proxy lockdown guard: only Never Retry is compatible. Block incompatible selections,
         // show a toast and revert.
-        if (isSelected && persistentState.wgGlobalLockdown
+        if (isSelected && persistentState.globalProxyLockdown
             && mode != RetryStrategies.RETRY_NEVER.mode) {
             if (showToast) {
                 Utilities.showToastUiCentered(

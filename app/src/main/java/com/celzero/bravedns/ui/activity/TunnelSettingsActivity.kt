@@ -170,7 +170,7 @@ class TunnelSettingsActivity : BaseActivity(R.layout.activity_tunnel_settings) {
 
         b.dvWgListenPortSwitch.isChecked = !persistentState.randomizeListenPort
 
-        b.dvWgLockdownSwitch.isChecked = persistentState.wgGlobalLockdown
+        b.dvWgLockdownSwitch.isChecked = persistentState.globalProxyLockdown
 
         b.dvFloodWgSwitch.isChecked = persistentState.floodWireGuard
 
@@ -312,7 +312,7 @@ class TunnelSettingsActivity : BaseActivity(R.layout.activity_tunnel_settings) {
         }
 
         b.settingsActivityExcludeProxyAppsRl.setOnClickListener {
-            if (persistentState.wgGlobalLockdown) {
+            if (persistentState.globalProxyLockdown) {
                 showToastUiCentered(
                     this,
                     getString(R.string.lockdown_check_setting_disabled),
@@ -536,7 +536,7 @@ class TunnelSettingsActivity : BaseActivity(R.layout.activity_tunnel_settings) {
                 // committing the change (on Apply/Proceed) or reverting it (on Cancel).
                 showLockdownCheckDialog()
             } else {
-                persistentState.wgGlobalLockdown = false
+                persistentState.globalProxyLockdown = false
                 logEvent(
                     "proxy global lockdown",
                     "proxy global lockdown mode set to: false"
@@ -724,7 +724,7 @@ class TunnelSettingsActivity : BaseActivity(R.layout.activity_tunnel_settings) {
         // dns cannot be proxied through wireguard. exclude it from the list entirely so it can
         // neither be pre-selected (when the saved url is empty/unknown, the old "?: 0" fallback
         // picked index 0 = System) nor clicked
-        val dnsList = if (persistentState.wgGlobalLockdown) {
+        val dnsList = if (persistentState.globalProxyLockdown) {
             Constants.DEFAULT_DNS_LIST.filter { it.url.isNotEmpty() }
         } else {
             Constants.DEFAULT_DNS_LIST
@@ -1125,7 +1125,7 @@ class TunnelSettingsActivity : BaseActivity(R.layout.activity_tunnel_settings) {
                         if (hasConflicts && disableSwitch.isChecked) {
                             disableConflictingOptions(checks)
                         }
-                        persistentState.wgGlobalLockdown = true
+                        persistentState.globalProxyLockdown = true
                         logEvent(
                             "proxy global lockdown",
                             "proxy global lockdown mode set to: true"
@@ -1134,7 +1134,7 @@ class TunnelSettingsActivity : BaseActivity(R.layout.activity_tunnel_settings) {
                         d.dismiss()
                     }
                     .setNeutralButton(getString(R.string.lbl_proceed)) { d, _ ->
-                        persistentState.wgGlobalLockdown = true
+                        persistentState.globalProxyLockdown = true
                         logEvent(
                             "proxy global lockdown",
                             "proxy global lockdown mode set to: true (forced)"
@@ -1144,7 +1144,7 @@ class TunnelSettingsActivity : BaseActivity(R.layout.activity_tunnel_settings) {
                     }
                     .setNegativeButton(getString(R.string.lockdown_check_cancel)) { d, _ ->
                         b.dvWgLockdownSwitch.isChecked = false
-                        persistentState.wgGlobalLockdown = false
+                        persistentState.globalProxyLockdown = false
                         d.dismiss()
                     }
                     .setCancelable(false)
@@ -1395,7 +1395,7 @@ class TunnelSettingsActivity : BaseActivity(R.layout.activity_tunnel_settings) {
 
     private fun handleLockdownModeIfNeeded() {
         val isSystemLockdown = VpnController.isVpnLockdown()
-        val isProxyLockdown = persistentState.wgGlobalLockdown
+        val isProxyLockdown = persistentState.globalProxyLockdown
 
         b.settingsActivityVpnLockdownDesc.visibility = if (isSystemLockdown) View.VISIBLE else View.GONE
 

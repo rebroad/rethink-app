@@ -1031,7 +1031,7 @@
     <string name="firewall_rule_private_dns" translatable="true">Gizli DNS</string>
     <string name="firewall_rule_bypass_proxy" translatable="true">Proxy\'yi Atla</string>
     <string name="firewall_rule_paused_app" translatable="true">Uygulama Duraklatıldı</string>
-    <string name="firewall_rule_lockdown_wg" translatable="true">Proxy Kilidi</string>
+    <string name="firewall_rule_lockdown_proxy" translatable="true">Proxy Kilidi</string>
     <string name="firewall_rule_proxy_error" translatable="true">Proxy Hatası</string>
     <string name="firewall_rule_private_dns_desc" translatable="true"><![CDATA[Bu bağlantı var olmayan bir <i>Özel DNS</i> sunucusu arıyor.]]></string>
     <string name="firewall_rule_bypass_proxy_desc" translatable="true"><![CDATA[Bu bağlantıya izin verildi çünkü <i>kaynak uygulama</i> <i>proxy\'yi atla</i> kuralları olarak ayarlandı. Değiştirmek için <i>Uygulamaya Özel Güvenlik Duvarı</i> ekranına gidin.]]></string>

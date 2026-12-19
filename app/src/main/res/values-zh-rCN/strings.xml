@@ -1020,7 +1020,7 @@
     <string name="firewall_rule_private_dns" translatable="true">私人 DNS</string>
     <string name="firewall_rule_bypass_proxy" translatable="true">绕行代理</string>
     <string name="firewall_rule_paused_app" translatable="true">应用已暂停</string>
-    <string name="firewall_rule_lockdown_wg" translatable="true">闭关代理</string>
+    <string name="firewall_rule_lockdown_proxy" translatable="true">闭关代理</string>
     <string name="lbl_protos" translatable="true">协议</string>
     <string name="lbl_hop" translatable="true">中继</string>
     <string name="lbl_manual" translatable="true">手动</string>

@@ -3336,7 +3336,7 @@ class HomeScreenFragment : Fragment(R.layout.fragment_home_screen) {
         val appInfo = FirewallManager.getAppInfoByUid(rethinkUid) ?: return false
 
         val isProxyExcluded = appInfo.isProxyExcluded
-        val isProxyLockdown = persistentState.wgGlobalLockdown
+        val isProxyLockdown = persistentState.globalProxyLockdown
         // TODO: check if rethink is part of any active proxies, if not then we need to show
         // the warning (in case of Proxy lockdown) regardless of proxyExcluded.
         // val isAnyProxyActive = appConfig.isProxyEnabled() || RpnProxyManager.isRpnActive()
@@ -3619,7 +3619,7 @@ class HomeScreenFragment : Fragment(R.layout.fragment_home_screen) {
             }
         }
 
-        if (persistentState.wgGlobalLockdown) {
+        if (persistentState.globalProxyLockdown) {
             val stat = getString(statusId).lowercase()
             val s  = stat.replaceFirst(getString(R.string.status_protected), getString(R.string.firewall_rule_global_lockdown), true).capitalizeWords()
             b.fhsProtectionLevelTxt.setTextColor(colorId)

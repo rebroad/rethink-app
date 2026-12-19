@@ -1129,7 +1129,7 @@ object TunFlowManager : KoinComponent {
         // this condition doesn't applicable for upstreamAnswer()
         val treatAsSplIp = isSystemDnsIpFromExpectedUid(ctx, connTracker.uid, connTracker.destIP)
         if (treatAsSplIp && !forUpstreamAnswer) {
-            if (persistentState.wgGlobalLockdown &&
+            if (persistentState.globalProxyLockdown &&
                 !zeroTierManager.hasConfiguredDefaultRouteFor(connTracker.destIP)
             ) {
                 connTracker.isBlocked = true
@@ -1184,7 +1184,7 @@ object TunFlowManager : KoinComponent {
             return persistAndConstructFlowResponse(ctx, connTracker, baseOrAutoOrExit, connId, uid, forUpstreamAnswer)
         }
 
-        val isGlobalLockdown = persistentState.wgGlobalLockdown
+        val isGlobalLockdown = persistentState.globalProxyLockdown
         val zeroTierExitRouteReady = isGlobalLockdown &&
             zeroTierManager.hasConfiguredDefaultRouteFor(connTracker.destIP)
         // treat the forwarder apps as spl apps and use auto/exit based on the below setting

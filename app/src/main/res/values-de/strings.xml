@@ -1026,7 +1026,7 @@
     <string name="univ_firewall_rule_11" translatable="true">Alle lokalen Host-Verbindungen blockieren</string>
     <string name="firewall_rule_bypass_proxy" translatable="true">Proxy umgehen</string>
     <string name="firewall_rule_paused_app" translatable="true">App angehalten</string>
-    <string name="firewall_rule_lockdown_wg" translatable="true">Lockdown-Proxy</string>
+    <string name="firewall_rule_lockdown_proxy" translatable="true">Lockdown-Proxy</string>
     <string name="firewall_rule_private_dns_desc" translatable="true"><![CDATA[Diese Verbindung sucht nach einem <i>privaten DNS</i>-Server, der nicht existiert.]]></string>
     <string name="firewall_rule_bypass_proxy_desc" translatable="true"><![CDATA[Diese Verbindung wurde zugelassen, da für die <i>Quell-App</i> die Regel <i>Proxy umgehen</i> festgelegt ist.<br><br> Um dies zu ändern, rufe den Bildschirm <i>App-spezifische Firewall</i> auf.]]></string>
     <string name="firewall_rule_paused_app_desc" translatable="true"><![CDATA[Diese Verbindung wurde zugelassen, da die <i>App</i> im <i>Pausiert</i>-Status ist.]]></string>

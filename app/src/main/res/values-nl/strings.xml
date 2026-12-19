@@ -818,7 +818,7 @@
     <string name="firewall_rule_private_dns" translatable="true">Privé-DNS</string>
     <string name="firewall_rule_bypass_proxy" translatable="true">Proxy omzeilen</string>
     <string name="firewall_rule_paused_app" translatable="true">App gepauzeerd</string>
-    <string name="firewall_rule_lockdown_wg" translatable="true">Proxy-vergrendeling</string>
+    <string name="firewall_rule_lockdown_proxy" translatable="true">Proxy-vergrendeling</string>
     <string name="firewall_rule_proxy_error" translatable="true">Proxyfout</string>
     <string name="firewall_rule_block_app_unmetered_desc" translatable="true"><![CDATA[Een door de gebruiker ingestelde firewallregel blokkeerde deze <i>app</i> wanneer hij probeerde verbinding te maken op <i>Ongemeten</i> netwerk.<br><br> Om te wijzigen ga naar <i>All Apps</i> tab.]]></string>
     <string name="firewall_rule_block_app_mobile_desc" translatable="true"><![CDATA[Een door de gebruiker ingestelde firewallregel heeft deze <i>app</i> geblokkeerd bij het verbinden via een <i>netwerk met datalimiet</i>.<br><br>Ga naar het tabblad <i>Alle apps</i> om dit te wijzigen.]]></string>

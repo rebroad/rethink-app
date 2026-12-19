@@ -1409,7 +1409,7 @@
     <string name="firewall_rule_private_dns" translatable="true">Private DNS</string>
     <string name="firewall_rule_bypass_proxy" translatable="true">Bypass Proxy</string>
     <string name="firewall_rule_paused_app" translatable="true">App Paused</string>
-    <string name="firewall_rule_lockdown_wg" translatable="true">Lockdown Proxy</string>
+    <string name="firewall_rule_lockdown_proxy" translatable="true">Lockdown Proxy</string>
     <string name="firewall_rule_proxy_error" translatable="true">Proxy Error</string>
     <string name="firewall_rule_temp_allow" translatable="false">Temporary Allow</string>
     <string name="bsct_allow_reason" translatable="true">%1$s</string>
@@ -1814,7 +1814,7 @@
     <string name="catch_all_wg_dialog_title" translatable="true">Always-on</string>
     <string name="catch_all_wg_dialog_desc" translatable="true">All connections and apps not routed by other WireGuard VPNs will be routed by this one.</string>
 
-    <string name="lockdown_wg_dialog_desc" translatable="false">Selected apps will only be routed through this WireGuard VPN, regardless of whether the VPN is active or disabled.</string>
+    <string name="lockdown_proxy_dialog_desc" translatable="false">Selected apps can use only this proxy route. If it is unavailable, their traffic is blocked.</string>
     <string name="relay_rpn_desc" translatable="false">Relay this client through an automatically selected server. This adds an extra hop to your connection and may increase latency or reduce speed.</string>
 
     <string name="one_wg_error_toast" translatable="true">To switch to Advanced, stop WireGuard in Simple mode</string>

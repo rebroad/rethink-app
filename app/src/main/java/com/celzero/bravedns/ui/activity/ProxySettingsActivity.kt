@@ -390,7 +390,7 @@ class ProxySettingsActivity : BaseActivity(R.layout.fragment_proxy_configure) {
 
     private fun handleOrbotUiEvent() {
         // Proxy lockdown: Orbot cannot be used. Inform instead of silently ignoring.
-        if (persistentState.wgGlobalLockdown) {
+        if (persistentState.globalProxyLockdown) {
             showToastUiCentered(
                 this,
                 getString(R.string.lockdown_check_setting_disabled),
@@ -873,7 +873,7 @@ class ProxySettingsActivity : BaseActivity(R.layout.fragment_proxy_configure) {
         headerTxt.text = getString(R.string.settings_dns_proxy_dialog_header)
         headerDesc.text = getString(R.string.settings_dns_proxy_dialog_app_desc)
 
-        if (persistentState.wgGlobalLockdown) {
+        if (persistentState.globalProxyLockdown) {
             appNameSpinner.setSelection(0)
             appNameSpinner.alpha = 0.5f
             appNameSpinner.setOnTouchListener { _, event ->
@@ -985,7 +985,7 @@ class ProxySettingsActivity : BaseActivity(R.layout.fragment_proxy_configure) {
 
     private fun handleProxyUi() {
         val canEnableProxy = appConfig.canEnableProxy()
-        val isProxyLockdown = persistentState.wgGlobalLockdown
+        val isProxyLockdown = persistentState.globalProxyLockdown
 
         if (!canEnableProxy) {
             b.settingsActivityVpnLockdownDesc.visibility = View.VISIBLE
@@ -1111,7 +1111,7 @@ class ProxySettingsActivity : BaseActivity(R.layout.fragment_proxy_configure) {
 
         // Proxy lockdown: app selection is not allowed, force "None" (index 0) and
         // inform the user if they attempt to change it.
-        if (persistentState.wgGlobalLockdown) {
+        if (persistentState.globalProxyLockdown) {
             appNameSpinner.setSelection(0)
             appNameSpinner.alpha = 0.5f
             appNameSpinner.setOnTouchListener { _, event ->

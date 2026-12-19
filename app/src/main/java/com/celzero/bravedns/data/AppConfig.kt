@@ -1294,7 +1294,7 @@ internal constructor(
         sb.append("   conn policy: ${persistentState.vpnBuilderPolicy}\n")
         sb.append("   loopback proxy fwdr apps: ${!persistentState.excludeAppsInProxy}\n")
         sb.append("   randomize wg port: ${persistentState.randomizeListenPort}\n")
-        sb.append("   global proxy lockdown: ${persistentState.wgGlobalLockdown}\n")
+        sb.append("   global proxy lockdown: ${persistentState.globalProxyLockdown}\n")
         sb.append("   flood wg: ${persistentState.floodWireGuard}\n")
         sb.append("   persistent keepalive: ${persistentState.smartPersistentKeepalive}\n")
         sb.append("   shorter TCP keepalive: ${persistentState.tcpKeepAlive}\n")

@@ -949,7 +949,7 @@
     <string name="firewall_rule_private_dns" translatable="true">Апачәы DNS</string>
     <string name="firewall_rule_bypass_proxy" translatable="true">ПшьэрыгъэмылIэ Апхъыжь</string>
     <string name="firewall_rule_paused_app" translatable="true">Аҧсуа А kebijakan ҧсы</string>
-    <string name="firewall_rule_lockdown_wg" translatable="true">Шьпылра Пыраҧшь</string>
+    <string name="firewall_rule_lockdown_proxy" translatable="true">Шьпылра Пыраҧшь</string>
     <string name="firewall_rule_private_dns_desc" translatable="true"><![CDATA[Ари адганы <i>Ашәахәаҧш dwelt</i> асервер аҧшааит, уи иааиуам.]]></string>
     <string name="firewall_rule_paused_app_desc" translatable="true"><![CDATA[Ари ашәымҭа ахылаԥш аан ирыхәаԥшуеит, мамзаракь апликациа <i>ашәахәҟьаҵәаҟы иҟоуп</i>.]]></string>
     <string name="wireguard_disable_failure_relay" translatable="true">\"Ауило WireGuard\" аиах иааиымшәа шьаҟоуп</string>

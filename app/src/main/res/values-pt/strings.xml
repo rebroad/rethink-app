@@ -1071,7 +1071,7 @@
     <string name="settings_firebase_error_reporting_desc" translatable="true">Capturar registos de erros para ajudar a melhorar a estabilidade.</string>
     <string name="lbl_plan" translatable="true">Plano</string>
     <string name="settings_mobile_metered_desc" translatable="true">Trate apenas as redes móveis como medidas e as demais como não medidas.</string>
-    <string name="firewall_rule_lockdown_wg" translatable="true">Proxy de bloqueio</string>
+    <string name="firewall_rule_lockdown_proxy" translatable="true">Proxy de bloqueio</string>
     <string name="wireguard_title" translatable="true">Internet segura com WireGuard</string>
     <string name="lbl_grace_period" translatable="true">Período de tolerância</string>
     <string name="ac_retry_options_never_desc" translatable="true">Em caso de falha, nunca tente novamente técnicas anticensura.</string>
