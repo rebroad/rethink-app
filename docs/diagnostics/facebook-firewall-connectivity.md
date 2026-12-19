@@ -18,7 +18,7 @@
 - Booking.com UID 10413 produced allowed TUN flows and CLI rows under the same sleeping virtual-display/temporary-allowlist setup; this confirms logging works for another app, not that Booking's UI loaded.
 - No Facebook firewall denial or destination to allow has been identified. Do not add a guessed allow rule or attribute unrelated Meta-IP records to Facebook.
 - Rethink's `block_udp_traffic_other_than_dns` preference is absent from the app's preferences; the current source defaults it to `false`, so the universal UDP/QUIC block is not enabled.
-- Rethink’s “background data blocked” rule is separate from Android Doze. Live logs have no such block for Facebook; instead, repeated accessibility-service failure warnings appear, and the failure handler disables Rethink’s background-block setting. Neither background mechanism explains the missing Facebook flow so far.
+- Rethink’s “background data blocked” rule requires its setting to be on, the accessibility service to be functional, and the app UID not to be tracked as foreground. If the service is nonfunctional, the firewall callback disables this rule. The latest console query found no such block; Android Doze is a separate restriction and does not explain an awake foreground failure.
 - A prior filtered logcat had no Facebook UID socket attempts while the phone was dozing; this says nothing about a foreground refresh. Flip7 is now asleep, with both physical displays and virtual displays 56 and 71 off. Do not wake it solely to capture.
 
 ## Previous tests
