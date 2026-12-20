@@ -12,12 +12,13 @@
 - `rethinkctl` still has no Facebook-attributed flow/block records.
 - 2026-12-20: Facebook UID 10713 was foreground on virtual display 79 in DNS+Firewall; Android reported effective network policy `NONE` on unmetered Wi-Fi. Feed/Stories remained stale/failed and exact-UID Rethink logs stayed empty at level 0 during foreground retries, including with temporary IPv4-only selected (`auto` restored). This rules out Android's foreground policy as the cause but does not identify a denied flow.
 - Android's two-hour UID byte bucket updated asynchronously: it rose after DNS-only had already been restored to Firewall mode. The observed delta cannot be assigned to either mode; do not use short-interval bucket changes as proof.
+- In DNS+Firewall, Termux UID 10486 got HTTP 400 from `graph.facebook.com` over both HTTPS/TCP and `curl --http3-only`/UDP; `example.com` returned HTTP 200. This proves those paths work for Termux, not for Facebook UID 10713.
 - Do not attribute the repeated TUN tuple `10.111.222.1:51627 -> 57.144.62.145:443` to Facebook UID 10713: the matching flow metadata identifies UID 10409 (`com.facebook.stella`) and an older long-lived UDP flow.
 - Session-created virtual displays 78 and 79 were removed; Flip7 is asleep. Pre-existing virtual display 77 was left untouched.
 
 ## What the evidence says
 
-- The latest Facebook package log query and console filter for UID 10713 returned no flows. Console matches for `facebook` were Instagram UID 10399 (`com.instagram.android`), not Facebook UID 10713.
+- The latest Facebook package log query and console filter for UID 10713 returned no flows. A UDP/443 flow to `graph.facebook.com` was Instagram UID 10399, unblocked with small bidirectional traffic before an I/O timeout; it is not Facebook UID 10713.
 - During the 2026-12-20 cold-launch/foreground test, Facebook UID 10713 stayed absent from Rethink connection records and Android network accounting. Messenger UID 10627 produced allowed Meta flows in the same VPN session. No Facebook block was identified.
 - `err=115` is `EINPROGRESS`, normal for a nonblocking connect, not a refusal. Wi-Fi 319 is the VPN's underlying network; route lookup for Facebook UID 10713 selects `tun0`, so the TCP metrics alone do not prove VPN bypass. Rethink UID 10723 also logged refused localhost `127.0.0.1:5555` connects; these are unrelated to Facebook.
 - Booking.com UID 10413 produced allowed TUN flows and CLI rows under the same sleeping virtual-display/temporary-allowlist setup; this confirms logging works for another app, not that Booking's UI loaded.
@@ -41,7 +42,8 @@
 | Facebook cold launch and Messenger comparison (2026-12-20) | Facebook UID 10713 produced no flow or new byte-counter delta. Messenger UID 10627 produced allowed Meta DNS and TCP/UDP flows. Facebook feed freshness remains unverified. |
 | Rethink foreground/lock settings (2026-12-20) | Neither preference is stored; both source defaults are false, ruling out these two global firewall rules as the cause of the virtual-display result. |
 | Foreground refresh and IPv4-only retry in Firewall mode (2026-12-20) | Android policy was `effective=NONE`; Facebook UI remained stale and exact UID 10713 Rethink rows stayed empty. Netstats timing was too delayed to attribute the later byte increase to either mode. |
+| Termux TCP/HTTP3 controls in DNS+Firewall (2026-12-20) | `graph.facebook.com` returned HTTP 400 over TCP and HTTP/3; `example.com` returned HTTP 200. The generic tunnel and UDP/443 path work for Termux, but this does not verify Facebook UID 10713. |
 
 ## Next step
 
-Investigate why Facebook UID 10713 produces no flow records despite an active VPN, allowed unmetered-only policy, and disabled background/lock rules. Correlate a controlled refresh with TUN/Firestack ingest logs; do not infer bypass from `netId=319` or infer Facebook traffic from Instagram UID 10399. A populated screen alone does not prove a fresh load. Only add a policy after identifying a relevant blocked Facebook flow. A pass requires repeated uncached loads in Firewall mode on unmetered Wi-Fi and a check that Facebook remains unavailable on mobile/metered networks.
+Investigate why Facebook UID 10713 produces no flow records even though Android foreground policy is clear and Termux TCP/HTTP3 controls work. Correlate Facebook’s own request path with TUN/Firestack logs; do not infer bypass from `netId=319` or infer Facebook traffic from Instagram UID 10399. Only add a policy after identifying a relevant blocked Facebook flow. A pass requires repeated uncached loads in Firewall mode on unmetered Wi-Fi and a check that Facebook remains unavailable on mobile/metered networks.
