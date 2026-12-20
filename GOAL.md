@@ -1,6 +1,6 @@
 GOAL.md is for goals only; do not add status or implementation details here. Put that information in the relevant documentation.
 
-Make Proxy Lockdown transport-neutral, allow eligible ZeroTier exit routes, and explain blocked traffic generically. [Progress: 75%]
+Make Proxy Lockdown transport-neutral, allow eligible ZeroTier exit routes, and explain blocked traffic generically. [Progress: 90%]
 
 Install the latest Rethink version on both s6 and Flip7. [Progress: 100%]
 
