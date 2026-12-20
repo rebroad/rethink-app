@@ -13,7 +13,7 @@
 - Same-session positive control: Termux resolves `www.facebook.com`, gets HTTP/2 200, and Rethink records its DNS and connection. Meta AI also produces successful DNS/TCP records. Thus Wi-Fi and the shared Rethink DNS+Firewall path work. Earlier Android `BLOCKED 10713 ...:40` records were while Facebook was cached/background after the scrcpy client crash; they do not explain this foreground failure.
 - DNS-only fresh launches also showed resolver errors. With Rethink stopped, a fresh Facebook launch showed no matching errors in a 12-second capture; the visible feed changed to older posts, so that did not prove a fresh server response.
 - Messenger UID 10627 and Instagram UID 10399 produce their own Meta DNS/flow records. Do not attribute these to Facebook.
-- Current Rethink is `v0.5.8-197-gdc5fc57ac` (`dc5fc57ac85ae405fa36197314c2220cb88409da`). Host paired-wireless ADB works; the currently selected ADB server does not expose USB.
+- Both phones report Rethink `v0.5.8-197-gdc5fc57ac` (`dc5fc57ac85ae405fa36197314c2220cb88409da`). Current source differs from that revision only in `GOAL.md` and diagnostics docs, so the installed Rethink code is current. Host paired-wireless ADB works; the currently selected ADB server does not expose USB.
 
 ## Next step
 
