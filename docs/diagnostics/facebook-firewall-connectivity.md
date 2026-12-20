@@ -4,7 +4,7 @@
 
 - Flip7 is on validated, unmetered `VILAGALE`. Rethink is in DNS+Firewall mode with VPN active, Proxy Lockdown off, IP version `auto`, and no Pi3 route.
 - Facebook UID 10713 is allowed, `unmetered-only`, and has no per-app firewall rule. **Block any app not in use** is off (count 0). Android routes UID 10713 through `tun1`; the VPN is non-bypassable and its UID ranges include both Facebook (10713) and Termux (10486).
-- Android's tracked default for Facebook remains Rethink's VPN. Facebook also registers Wi-Fi/`NOT_VPN` listeners, but those listener records do not prove its sockets bypass the VPN.
+- Android's tracked default for Facebook remains Rethink's VPN. The current connectivity dump shows Wi-Fi/`NOT_VPN` listeners but no explicit active network request; the listeners do not prove socket bypass.
 - Rethink's stored `allow_bypass` preference is `false`. Restarting the VPN and launching Facebook again did not help: Android logcat reports system DNS `No address associated with hostname` and Tigon TCP `Connection refused` (`errno 111`), while Rethink still records no DNS or connection flow for UID 10713.
 - Facebook attempts Meta addresses including `57.144.62.8` on ports 80, 443, and 5222. The Android connectivity dump shows the VPN active as default and Facebook UID 10713 included in its ranges; its Wi-Fi/`NOT_VPN` listeners do not prove socket bypass.
 - Positive control after the VPN restart: Termux's `curl -I https://www.facebook.com` returns HTTP/2 200, and Rethink records its DNS and allowed connection. Earlier, Termux also established TCP to `57.144.62.8` on 80, 443, and 5222; HTTP/TLS on `.8` closed without a response, so that proves TCP reachability, not a valid web service there.
