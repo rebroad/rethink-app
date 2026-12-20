@@ -2,7 +2,7 @@ GOAL.md is for goals only; do not add status or implementation details here. Put
 
 Make Proxy Lockdown transport-neutral, allow eligible ZeroTier exit routes, and explain blocked traffic generically. [Progress: 75%]
 
-Install the latest Rethink version on both s6 and Flip7. [Progress: 100%]
+Install the latest Rethink version on both s6 and Flip7. [Progress: 50%]
 
 Keep USB ADB able to install Rethink and provision the Termux CLIs and token when SSH is unavailable. [Progress: 75%]
 
