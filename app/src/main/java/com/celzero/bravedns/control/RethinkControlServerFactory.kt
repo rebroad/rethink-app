@@ -40,7 +40,7 @@ class RethinkControlServerFactory(
     private val appContext = context.applicationContext
 
     fun create(manager: ZeroTierManager, token: String): RethinkControlServer {
-        RethinkControlServer(
+        return RethinkControlServer(
             token = token,
             snapshot = manager::controlSnapshot,
             join = { networkId -> runBlocking { manager.join(networkId).getOrThrow() } },
