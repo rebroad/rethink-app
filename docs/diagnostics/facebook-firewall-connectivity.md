@@ -2,11 +2,12 @@
 
 ## Current evidence (2026-12-20)
 
-- At the start of the retest Rethink was stopped. `rethinkctl vpn start` restored active DNS+Firewall. Facebook remains allowed on unmetered Wi-Fi; Flip7's connected Wi-Fi reports `NOT_METERED`, and VPN UID ranges include Facebook UID 10713. Proxy Lockdown is off.
-- On the same Wi-Fi, DNS-only refresh updated a story row. After restoring DNS+Firewall, a refresh advanced the feed and a clean app relaunch displayed post images; a second refresh left the same post. That shows partial data, but repeated fresh loading is unproven.
-- Rethink's local DNS/connection logging was off and has now been enabled. A short TUN PCAP captured DNS for `graph.facebook.com` resolving to `57.144.62.141` and bidirectional Meta UDP/443 packets. The capture proves some Meta traffic reaches the Rethink TUN; it does not identify the UID. CLI logs show Termux traffic but no Facebook UID 10713 rows.
-- Android reports Facebook UID 10713 DNS `NODATA` with `isBlocked=false`; TCP metrics and Tigon still report connection failures. These events do not identify a Rethink firewall rule, so the exact failing Facebook request remains unknown.
+- Flip7 has Rethink `3d5d79c95` installed, built with Firestack `origin/n2` commit `8c67cc0420fc66836e6bd25c138325bc2f3334de`. Rethink is running in DNS+Firewall; local logging is on; Facebook UID 10713 is `unmetered-only`. The current Wi-Fi and VPN both report unmetered.
+- Android Always-on VPN and lockdown are currently unset/off. Rethink's active VPN is non-bypassable and includes UID 10713. Android also has `REJECT_METERED_BACKGROUND` for Facebook, but the current VPN is unmetered.
+- Refreshing Facebook on the scrcpy virtual display changed feed content and showed an image once; another refresh left a video area black. Repeated uncached loading is unproven.
+- A short TUN PCAP captured `graph.facebook.com` and Instagram DNS answers plus bidirectional TCP and UDP/443 traffic to Meta `57.144.62.141`. It did not capture packets to `157.240.212.1`. The PCAP has no UID attribution. Rethink logs show allowed Meta AI package `com.facebook.stella` (UID 10409) to `57.144.62.141`, but no rows for Facebook UID 10713. Android logs show Facebook DNS `NODATA` with `isBlocked=false` and TCP connect attempts; they do not prove a Rethink firewall block.
+- Packet capture is off again. The new `rethinkctl logging` control is installed and verified on Flip7.
 
 ## Next step
 
-Capture the Facebook DNS hostname/type and first failing packet layer. Use a short targeted capture through Rethink's TUN or Android resolver diagnostics; keep mode and app policy unchanged. Facebook remains at 0% until uncached content repeatedly loads in DNS+Firewall and its unmetered-only policy is verified.
+Correlate a fresh, uncached Facebook request from UID 10713 with the first failing packet layer; determine why that UID has no Rethink log rows and why its TCP attempts are absent from the TUN capture. Keep DNS+Firewall and the unmetered-only policy unchanged. Facebook remains at 0% until repeated uncached loading works in that state.
