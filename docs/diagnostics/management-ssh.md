@@ -3,4 +3,5 @@
 - Both phones are in Rethink DNS+Firewall mode with the VPN active and `insane_puskas` online: s6 `.192.6`, Flip7 `.192.7`. The host is `.192.5`; its route to both addresses uses `ztr2qtj67m`.
 - Direct SSH handshakes to both phones on port 8022 succeed. Rethink records host-to-phone flows as unblocked (`No Rule`). Both phones also SSH to hpenvy over `.192` (`.6 -> .5:22`, `.7 -> .5:22`).
 - Host aliases use `s6-ssh-proxy` / `flip7-ssh-proxy`: each tries a real SSH handshake over `.192` first, then uses USB ADB forwarding if that handshake fails.
-- USB ADB fallback has not been exercised; no USB ADB device is currently connected. Flip7's paired wireless ADB works separately and is not the USB fallback.
+- s6's USB ADB fallback was exercised via ADB server `15040` when the `.192` SSH handshake temporarily failed. Flip7 USB fallback remains untested; its paired wireless ADB is separate.
+- From s6, `ssh hpenvy` succeeds over `.192` using its configured `id_mldsa44_ed25519_hpenvy` identity. A diagnostic with `-F /dev/null` bypassed that config and failed authentication; no key change was needed.
