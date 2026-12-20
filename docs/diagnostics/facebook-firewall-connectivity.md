@@ -2,18 +2,18 @@
 
 ## Current state
 
-- Flip7, 2026-12-19: Rethink `dns-firewall`, VPN working; unmetered `VILAGALE` Wi-Fi.
-- Facebook UID 10713 is allowed by its `unmetered-only` policy; Proxy Lockdown is off. Pi3 exit routing is not involved.
-- VPN network 353 routes the default through `tun1` and includes UID 10713; Facebook is not excluded by the VPN UID ranges.
-- Latest CLI check: VPN active; Facebook remains allowed on unmetered Wi-Fi; no Facebook-attributed connection rows. VPN builder logs do not show `allowBypass` enabled.
-- Wireless debugging works from both Termux and the host using its current TLS port `41235`: `adb connect localhost:41235` in Termux and `adb connect 10.1.20.72:41235` on the host. USB remains available as fallback. Android assigns Facebook UID 10713 to VPN 353; both VPN 353 and Wi-Fi 319 report `NOT_METERED`, VPN bypass is false, and route lookup for UID 10713 selects `tun0`. During the latest foreground test Facebook was resumed on display 72. `REJECT_METERED_BACKGROUND` does not apply to these unmetered networks.
-- A DNS+Firewall refresh on fresh scrcpy display 72 showed a populated feed, but freshness is unverified. Rethink logged no Facebook UID flow; Android logged repeated UID 10713 TCP connect attempts to Meta IPs with `netId=319`, `err=115`. DNS-only previously loaded content.
+- Flip7, 2026-12-20: Rethink `dns-firewall`, VPN active; unmetered `VILAGALE` Wi-Fi. Pi3 routing is not involved.
+- Facebook UID 10713 is allowed by `unmetered-only`; its Rethink firewall state is `none`. Proxy Lockdown is off. Android’s VPN includes UID 10713, bypass is false, and its route lookup selects `tun0`.
+- A fresh virtual-display session force-stopped and relaunched Facebook, then exercised the feed and Messenger shortcut. Facebook’s feed remained visible, but freshness was unverified. No Facebook UID 10713 connection records appeared and its Android Wi-Fi byte counter did not change across the test.
+- Opening Messenger generated current Rethink DNS and allowed TCP/UDP connection records under UID 10627 to Meta domains and CDN addresses. This confirms the active VPN can carry Meta traffic; it does not prove Facebook’s feed loaded.
+- Host wireless ADB is paired and working at `10.1.20.72:41235`; USB remains available as fallback. The temporary virtual display was stopped and Flip7 returned to sleep.
 - Installed Rethink: `v0.5.8-164-g57e306401` (`57e306401852af76ff630c3b6c30114e9d3c14ac`); Firestack AAR from `origin/n2` commit `5a24e027`.
 - `rethinkctl` still has no Facebook-attributed flow/block records.
 
 ## What the evidence says
 
 - The latest Facebook package log query and console filter for UID 10713 returned no flows. Console matches for `facebook` were Instagram UID 10399 (`com.instagram.android`), not Facebook UID 10713.
+- During the 2026-12-20 cold-launch/foreground test, Facebook UID 10713 stayed absent from Rethink connection records and Android network accounting. Messenger UID 10627 produced allowed Meta flows in the same VPN session. No Facebook block was identified.
 - `err=115` is `EINPROGRESS`, normal for a nonblocking connect, not a refusal. Wi-Fi 319 is the VPN's underlying network; route lookup for Facebook UID 10713 selects `tun0`, so the TCP metrics alone do not prove VPN bypass. Rethink UID 10723 also logged refused localhost `127.0.0.1:5555` connects; these are unrelated to Facebook.
 - Booking.com UID 10413 produced allowed TUN flows and CLI rows under the same sleeping virtual-display/temporary-allowlist setup; this confirms logging works for another app, not that Booking's UI loaded.
 - No Facebook firewall denial or destination to allow has been identified. Do not add a guessed allow rule or attribute unrelated Meta-IP records to Facebook.
@@ -33,6 +33,7 @@
 | Termux request to `graph.facebook.com` | HTTP 400; does not test Facebook's UID or required services. |
 | Virtual-display launch while Flip7 asleep (2026-12-19) | Android marked UID 10713 `APP_BACKGROUND`-blocked. A temporary Doze allowlist cleared that reason, but Facebook still failed and Rethink logged no UID 10713 flow. The allowlist was removed; this does not explain awake failures. |
 | Booking.com control under the same sleeping conditions | UID 10413 generated allowed Rethink TUN flows and CLI rows; no Facebook-equivalent flow appeared. UI loading was not tested. |
+| Facebook cold launch and Messenger comparison (2026-12-20) | Facebook UID 10713 produced no flow or new byte-counter delta. Messenger UID 10627 produced allowed Meta DNS and TCP/UDP flows. Facebook feed freshness remains unverified. |
 
 ## Next step
 
