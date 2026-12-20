@@ -10,9 +10,10 @@
 - Host wireless ADB is paired and working at `10.1.20.72:41235`; USB remains available as fallback. The temporary virtual display was stopped and Flip7 returned to sleep.
 - Installed Rethink: `v0.5.8-164-g57e306401` (`57e306401852af76ff630c3b6c30114e9d3c14ac`); Firestack AAR from `origin/n2` commit `5a24e027`.
 - `rethinkctl` still has no Facebook-attributed flow/block records.
-- 2026-12-20 controlled virtual-display refreshes in DNS+Firewall: a feed pull and the visible Stories retry left the feed cached / Stories unavailable. Facebook UID 10713 had no new Rethink rows and its active unmetered-Wi-Fi byte bucket stayed unchanged at 40,641 RX / 38,513 TX. The app is allowed and its policy remains `unmetered-only`.
+- 2026-12-20: Facebook UID 10713 was foreground on virtual display 79 in DNS+Firewall; Android reported effective network policy `NONE` on unmetered Wi-Fi. Feed/Stories remained stale/failed and exact-UID Rethink logs stayed empty at level 0 during foreground retries, including with temporary IPv4-only selected (`auto` restored). This rules out Android's foreground policy as the cause but does not identify a denied flow.
+- Android's two-hour UID byte bucket updated asynchronously: it rose after DNS-only had already been restored to Firewall mode. The observed delta cannot be assigned to either mode; do not use short-interval bucket changes as proof.
 - Do not attribute the repeated TUN tuple `10.111.222.1:51627 -> 57.144.62.145:443` to Facebook UID 10713: the matching flow metadata identifies UID 10409 (`com.facebook.stella`) and an older long-lived UDP flow.
-- The session-created virtual display 78 was removed; Flip7 is asleep. A pre-existing virtual display 77 was left untouched.
+- Session-created virtual displays 78 and 79 were removed; Flip7 is asleep. Pre-existing virtual display 77 was left untouched.
 
 ## What the evidence says
 
@@ -39,7 +40,7 @@
 | Booking.com control under the same sleeping conditions | UID 10413 generated allowed Rethink TUN flows and CLI rows; no Facebook-equivalent flow appeared. UI loading was not tested. |
 | Facebook cold launch and Messenger comparison (2026-12-20) | Facebook UID 10713 produced no flow or new byte-counter delta. Messenger UID 10627 produced allowed Meta DNS and TCP/UDP flows. Facebook feed freshness remains unverified. |
 | Rethink foreground/lock settings (2026-12-20) | Neither preference is stored; both source defaults are false, ruling out these two global firewall rules as the cause of the virtual-display result. |
-| Firewall-mode feed pull and Stories retry on a fresh virtual display (2026-12-20) | UI remained stale / Stories failed; no UID 10713 Rethink row or change in its current Wi-Fi byte bucket. This still does not identify a denied destination. |
+| Foreground refresh and IPv4-only retry in Firewall mode (2026-12-20) | Android policy was `effective=NONE`; Facebook UI remained stale and exact UID 10713 Rethink rows stayed empty. Netstats timing was too delayed to attribute the later byte increase to either mode. |
 
 ## Next step
 
