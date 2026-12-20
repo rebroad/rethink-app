@@ -9,5 +9,6 @@
 - Proxy Lockdown remained off throughout; the ZeroTier exit route works without enabling it.
 - After reinstall, s6 reported Rethink IP mode `ipv4`; an IPv6 HTTPS egress check failed to connect while the Pi3 route was active. This check is s6-only.
 - Updated s6 over USB with Rethink `v0.5.8-244-ga712dbf42` and the Termux CLIs. Build provenance is Firestack `origin/n2` `8c67cc0420fc66836e6bd25c138325bc2f3334de`; ZeroTier CLI reports commit `44391674f62d2f2cea61e2be5cfa3034b039c1eb`. Rethink logging is enabled; package-filtered and blocked-only CLI log queries returned records.
+- Current `zerotier-cli stats` shows the spider-web marker only for `.192`/`.194` network addresses; public destinations are associated with their originating peer, not Pi3.
 
 Flip7 route verification remains pending; it is currently in use and was switched to DNS mode.
