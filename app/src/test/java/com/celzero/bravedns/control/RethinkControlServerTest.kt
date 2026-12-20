@@ -378,6 +378,48 @@ class RethinkControlServerTest {
     }
 
     @Test
+    fun exposesAuthenticatedLocalLoggingToggle() {
+        var enabled = false
+        val server = RethinkControlServer(
+            token = token,
+            snapshot = { RethinkControlSnapshot("abcdef1234", true, TEST_VERSION) },
+            join = {},
+            leave = {},
+            port = 0,
+            getLocalLogging = { enabled },
+            setLocalLogging = { enabled = it; enabled }
+        )
+        try {
+            server.start()
+            val initial = request(server.localPort, "GET", "/rethink/logging")
+            assertEquals(200, initial.first)
+            assertTrue(initial.second.contains("\"enabled\":false"))
+
+            val changed = request(
+                server.localPort,
+                "PUT",
+                "/rethink/logging",
+                body = "{\"enabled\":true}"
+            )
+            assertEquals(200, changed.first)
+            assertTrue(changed.second.contains("\"enabled\":true"))
+            assertTrue(enabled)
+            assertEquals(
+                400,
+                request(
+                    server.localPort,
+                    "PUT",
+                    "/rethink/logging",
+                    body = "{\"enabled\":\"true\"}"
+                ).first
+            )
+            assertEquals(401, request(server.localPort, "GET", "/rethink/logging", auth = null).first)
+        } finally {
+            server.close()
+        }
+    }
+
+    @Test
     fun exposesReversibleNetworkEnableToggleSeparatelyFromLeave() {
         val updates = CopyOnWriteArrayList<Pair<String, Boolean>>()
         val server = RethinkControlServer(

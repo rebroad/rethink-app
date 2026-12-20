@@ -52,6 +52,8 @@ class RethinkControlServer(
     private val setInternetProtocol: ((String) -> String)? = null,
     private val getProxyLockdown: (() -> Boolean)? = null,
     private val setProxyLockdown: ((Boolean) -> Boolean)? = null,
+    private val getLocalLogging: (() -> Boolean)? = null,
+    private val setLocalLogging: ((Boolean) -> Boolean)? = null,
     private val getAppFirewallPolicy: ((String) -> String?)? = null,
     private val setAppNetworkPolicy: ((String, String) -> String?)? = null,
     private val getConnectionLogs: ((String?, Boolean?, Int) -> String)? = null,
@@ -334,6 +336,25 @@ class RethinkControlServer(
                         ?: return respond(socket, 400, "Bad Request", "{\"error\":\"enabled must be true or false\"}")
                     val update = setProxyLockdown
                         ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"proxy lockdown control is unavailable\"}")
+                    respond(socket, 200, "OK", "{\"enabled\":${update(enabled)}}")
+                }
+                else -> methodNotAllowed(socket, "GET, PUT")
+            }
+            return
+        }
+        if (path == "/rethink/logging") {
+            when (method) {
+                "GET" -> {
+                    val read = getLocalLogging
+                        ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"local logging control is unavailable\"}")
+                    respond(socket, 200, "OK", "{\"enabled\":${read()}}")
+                }
+                "PUT", "POST" -> {
+                    val enabled = Regex("\\\"enabled\\\"\\s*:\\s*(true|false)")
+                        .find(body)?.groupValues?.get(1)?.toBooleanStrictOrNull()
+                        ?: return respond(socket, 400, "Bad Request", "{\"error\":\"enabled must be true or false\"}")
+                    val update = setLocalLogging
+                        ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"local logging control is unavailable\"}")
                     respond(socket, 200, "OK", "{\"enabled\":${update(enabled)}}")
                 }
                 else -> methodNotAllowed(socket, "GET, PUT")

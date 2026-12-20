@@ -2,10 +2,10 @@
 
 ## Current evidence (2026-12-20)
 
-- Flip7 is on validated, unmetered `VILAGALE`; Rethink is active in `dns-firewall`, Proxy Lockdown is off, and Facebook UID 10713 is allowed by its `unmetered-only` policy. Android's active, non-bypassable VPN has an IPv4 default route and includes UID 10713. Wi-Fi netId 319 is the VPN's underlying network, so TCP metrics naming 319 do not prove bypass.
-- DNS-only loaded Facebook story images; DNS+Firewall reproduces the stall. Chrome and a pinned Termux request to Facebook work in DNS+Firewall. A fresh Facebook refresh continues to show cached content and Tigon `errno=111 (Connection refused)` / `getaddrinfo(): No address associated with hostname`.
-- Android logs Facebook UID 10713 DNS results as unblocked `NODATA` on VPN netId 367. Rethink has no Facebook DNS or connection rows. Its `onQuery` logger is live (it records Termux UID 10486 resolving `example.com`), but no Facebook query entry appears, even during a brief level-0 capture. The query hostname/type is unknown; cached resolver results remain possible.
-- Android Always-on VPN lockdown is enabled with an empty allowlist. It is separate from Rethink Proxy Lockdown. No evidence currently ties Android lockdown to the Facebook failure.
+- At the start of the retest Rethink was stopped. `rethinkctl vpn start` restored active DNS+Firewall. Facebook remains allowed on unmetered Wi-Fi; Flip7's connected Wi-Fi reports `NOT_METERED`, and VPN UID ranges include Facebook UID 10713. Proxy Lockdown is off.
+- On the same Wi-Fi, DNS-only refresh updated a story row. After restoring DNS+Firewall, a refresh advanced the feed and a clean app relaunch displayed post images; a second refresh left the same post. That shows partial data, but repeated fresh loading is unproven.
+- Rethink's local DNS/connection logging was off and has now been enabled. A short TUN PCAP captured DNS for `graph.facebook.com` resolving to `57.144.62.141` and bidirectional Meta UDP/443 packets. The capture proves some Meta traffic reaches the Rethink TUN; it does not identify the UID. CLI logs show Termux traffic but no Facebook UID 10713 rows.
+- Android reports Facebook UID 10713 DNS `NODATA` with `isBlocked=false`; TCP metrics and Tigon still report connection failures. These events do not identify a Rethink firewall rule, so the exact failing Facebook request remains unknown.
 
 ## Next step
 

@@ -129,6 +129,11 @@ class RethinkControlServerFactory(
                 persistentState.globalProxyLockdown = enabled
                 persistentState.globalProxyLockdown
             },
+            getLocalLogging = { persistentState.logsEnabled },
+            setLocalLogging = { enabled ->
+                persistentState.logsEnabled = enabled
+                persistentState.logsEnabled
+            },
             getAppFirewallPolicy = ::appFirewallPolicyJson,
             setAppNetworkPolicy = ::setAppNetworkPolicy,
             getConnectionLogs = { packageName, blocked, limit ->
