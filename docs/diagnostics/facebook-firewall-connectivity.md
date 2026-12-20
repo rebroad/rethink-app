@@ -8,6 +8,7 @@
 - On 2026-12-20, a fresh Facebook process with DNS+Firewall active reproduced repeated resolver errors and Tigon `Connection refused`; its feed did not load new content. With Rethink stopped, a fresh launch produced no matching Tigon/resolver errors during the 12-second capture. Pull-to-refresh while stopped changed the visible feed, but the items were hours old, so that alone does not prove an uncached fetch.
 - Rethink recorded DNS requests for Facebook domains from Messenger UID 10627 (`com.facebook.orca`) and Instagram UID 10399, but none from Facebook UID 10713. No Facebook UID connection or DNS flow was recorded. Do not attribute other Meta app traffic to Facebook.
 - Android routes UID 10713 through `tun1`; its Rethink policy is `unmetered-only`, allowed, with no app rule. The background-data-block log is empty. This rules out a missing VPN route and gives no evidence that Rethink's background rule blocked Facebook, but the absent UID 10713 records remain unexplained.
+- During a virtual-display pull-to-refresh in DNS+Firewall mode, Facebook logged resolver failures and TCP connection refusals to `57.144.62.1:443` and `163.70.151.41:80`. Rethink still had no UID 10713 connection or DNS records, while the CLI confirmed the app policy and mode. Raising Rethink logging verbosity did not expose a Facebook flow.
 - Messenger UID 10627 DNS resolves `chat-e2ee-mini.facebook.com` through Rethink. Its UDP/443 flow is allowed by firewall policy (`No Rule`) but later closes with `connection was refused`; this is Messenger traffic, not proof about Facebook UID 10713.
 - Earlier supposed DNS-only refreshes used an upward swipe and only scrolled cached feed items; they are not evidence of fresh access. Fresh app startup itself still fails in DNS-only mode.
 - Termux HTTPS to `www.facebook.com` returned HTTP 200 at `57.144.62.1`. A Termux request to `chat-e2ee-mini.facebook.com` pinned to `57.144.62.8` reached that IP but received an empty HTTP reply / TLS EOF. These are not Facebook UID tests.
@@ -21,6 +22,7 @@
 | Fresh launch, DNS-only, IP `auto` | Resolver errors persist. |
 | Fresh launch, DNS+Firewall, IPv4-only, Private DNS off | Resolver and connection errors persist; no UID 10713 Rethink flow. |
 | Fresh launch and pull-to-refresh, DNS+Firewall vs VPN stopped | With VPN active, Facebook resolver/Tigon errors recur and no UID 10713 Rethink record appears. VPN-stopped control had no matching errors in 12 seconds; changed feed content is not enough to prove a fresh server response. |
+| Virtual-display refresh, DNS+Firewall, 2026-12-20 | Android logs resolver failures and refused TCP connects to Meta IPs; route lookup is `tun1`, but Rethink records no UID 10713 flow. |
 | Messenger / Instagram DNS | Other Meta apps generated DNS records; not proof for Facebook. |
 | Termux HTTPS | Generic Facebook site reached; not a Facebook UID test. |
 
