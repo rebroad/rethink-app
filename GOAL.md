@@ -28,13 +28,13 @@ On both s6 and Flip7, with Rethink running in DNS mode, verify `traceroute 8.8.8
 
 On both s6 and Flip7, with Rethink running in DNS+Firewall mode and Pi3 routing disabled (`modest_henry` disconnected), verify `traceroute 8.8.8.8` directly over Wi-Fi. [Progress: 100%]
 
-On both s6 and Flip7, with Rethink running in DNS and DNS+Firewall modes, verify `traceroute 8.8.8.8` via Pi3. [Progress: 100%]
+On both s6 and Flip7, with Rethink running in DNS and DNS+Firewall modes, verify `traceroute 8.8.8.8` via Pi3. [Progress: 50%]
 
 Verify Signal Detector's built-in traceroute on Flip7 with Rethink in DNS mode. [Progress: 100%]
 
 Verify Signal Detector's built-in traceroute on Flip7 with Rethink in DNS+Firewall mode. [Progress: 100%]
 
-Add persistent SSH or traceroute policies if required. [Progress: 0%]
+Add persistent SSH or traceroute policies if required. [Progress: 50%]
 
 Verify the CLI exposes recent blocked DNS and connection logs filterable by app. [Progress: 100%]
 
