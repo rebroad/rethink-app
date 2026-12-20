@@ -11,4 +11,6 @@
 
 ## Next step
 
+Current hold: Flip7 was switched to DNS-only while the user needed Facebook. Treat the firewall diagnosis as pending until DNS+Firewall is restored for a controlled capture.
+
 Capture a Facebook refresh on `tun1` and correlate packets with Android’s socket errors. Keep DNS+Firewall and unmetered-only unchanged. Facebook remains at 0% until repeated uncached loading works in that state.
