@@ -2,30 +2,14 @@
 
 ## Current evidence (2026-12-20)
 
-- Flip7 is on validated, unmetered `VILAGALE` Wi-Fi. Rethink is restored to `dns-firewall`, VPN active, Proxy Lockdown off, IP version `auto`, and Pi3 routing is not involved.
-- Facebook UID 10713 is allowed with `unmetered-only` policy and no app firewall rule. Android assigns its default network to Rethink’s VPN; the VPN includes UID 10713, reports `bypassable=false`, and has no excluded apps.
-- Fresh Facebook launches logged `getaddrinfo(): No address associated with hostname` in both DNS-only/`auto` and DNS+Firewall/IPv4-only modes. A fresh DNS+Firewall/IPv4 launch with Android Private DNS explicitly off produced the same errors and Tigon `Connection refused` to `57.144.62.8` on ports 5222, 443, and 80. Settings were restored.
-- On 2026-12-20, a fresh Facebook process with DNS+Firewall active reproduced repeated resolver errors and Tigon `Connection refused`; its feed did not load new content. With Rethink stopped, a fresh launch produced no matching Tigon/resolver errors during the 12-second capture. Pull-to-refresh while stopped changed the visible feed, but the items were hours old, so that alone does not prove an uncached fetch.
-- Rethink recorded DNS requests for Facebook domains from Messenger UID 10627 (`com.facebook.orca`) and Instagram UID 10399, but none from Facebook UID 10713. No Facebook UID connection or DNS flow was recorded. Do not attribute other Meta app traffic to Facebook.
-- Android routes UID 10713 through `tun1`; its Rethink policy is `unmetered-only`, allowed, with no app rule. The Universal firewall UI confirms **Block any app not in use** is off (count 0), and no background-block event was logged. Background blocking is ruled out; the absent UID 10713 records remain unexplained.
-- During a virtual-display pull-to-refresh in DNS+Firewall mode, Facebook logged resolver failures and TCP connection refusals to `57.144.62.1:443` and `163.70.151.41:80`. Rethink still had no UID 10713 connection or DNS records, while the CLI confirmed the app policy and mode. Raising Rethink logging verbosity did not expose a Facebook flow.
-- Messenger UID 10627 DNS resolves `chat-e2ee-mini.facebook.com` through Rethink. Its UDP/443 flow is allowed by firewall policy (`No Rule`) but later closes with `connection was refused`; this is Messenger traffic, not proof about Facebook UID 10713.
-- Earlier supposed DNS-only refreshes used an upward swipe and only scrolled cached feed items; they are not evidence of fresh access. Fresh app startup itself still fails in DNS-only mode.
-- Termux HTTPS to `www.facebook.com` returned HTTP 200 at `57.144.62.1`. A Termux request to `chat-e2ee-mini.facebook.com` pinned to `57.144.62.8` reached that IP but received an empty HTTP reply / TLS EOF. These are not Facebook UID tests.
-- Host ADB works over USB (`R5CY92SPL0K`) and paired wireless (`10.1.20.72:41235`). The user reports paired localhost ADB also works on Flip7.
-- Flip7 runs `v0.5.8-197-gdc5fc57ac` (backend commit `dc5fc57ac85ae405fa36197314c2220cb88409da`). No guessed allow rule has been added.
-
-## Test history
-
-| Test | Result |
-| --- | --- |
-| Fresh launch, DNS-only, IP `auto` | Resolver errors persist. |
-| Fresh launch, DNS+Firewall, IPv4-only, Private DNS off | Resolver and connection errors persist; no UID 10713 Rethink flow. |
-| Fresh launch and pull-to-refresh, DNS+Firewall vs VPN stopped | With VPN active, Facebook resolver/Tigon errors recur and no UID 10713 Rethink record appears. VPN-stopped control had no matching errors in 12 seconds; changed feed content is not enough to prove a fresh server response. |
-| Virtual-display refresh, DNS+Firewall, 2026-12-20 | Android logs resolver failures and refused TCP connects to Meta IPs; route lookup is `tun1`, but Rethink records no UID 10713 flow. |
-| Messenger / Instagram DNS | Other Meta apps generated DNS records; not proof for Facebook. |
-| Termux HTTPS | Generic Facebook site reached; not a Facebook UID test. |
+- Flip7 is on validated, unmetered `VILAGALE`. Rethink is in DNS+Firewall mode with VPN active, Proxy Lockdown off, IP version `auto`, and no Pi3 route.
+- Facebook UID 10713 is allowed, `unmetered-only`, and has no per-app firewall rule. **Block any app not in use** is off (count 0). Android routes UID 10713 through `tun1`; the VPN is non-bypassable and its UID ranges include both Facebook (10713) and Termux (10486).
+- A fresh Facebook launch and virtual-display refresh reproduce resolver `EAI_NODATA` and TCP `Connection refused` errors. Its process attempts Meta addresses including `57.144.62.8` on ports 80, 443, and 5222. Rethink records no DNS or connection flow for UID 10713, even at verbose logging.
+- Positive control: Android routes both Facebook UID 10713 and Termux UID 10486 through `tun1`. Termux reaches pinned `www.facebook.com` at `57.144.62.1:443` with HTTP/2 200. It also establishes TCP to `57.144.62.8` on 80, 443, and 5222; Rethink logs those as allowed (`No Rule`). HTTP/TLS on `.8` closes without a response, so this proves TCP reachability, not a valid web service there.
+- DNS-only fresh launches also showed resolver errors. With Rethink stopped, a fresh Facebook launch showed no matching errors in a 12-second capture; the visible feed changed to older posts, so that did not prove a fresh server response.
+- Messenger UID 10627 and Instagram UID 10399 produce their own Meta DNS/flow records. Do not attribute these to Facebook.
+- Current Rethink is `v0.5.8-197-gdc5fc57ac` (`dc5fc57ac85ae405fa36197314c2220cb88409da`). Host ADB works over USB and paired wireless; paired localhost ADB also works on Flip7.
 
 ## Next step
 
-Trace why Facebook’s resolver/socket attempts fail before any UID 10713 flow reaches Rethink, even though Android assigns the app to the VPN and the VPN includes the UID. Identify the actual destination/UID path and obtain a direct-Wi-Fi control that proves an uncached response. Keep progress at 0% until repeated uncached Firewall-mode loads pass; then verify the unmetered-only restriction still blocks metered networks.
+Find why Facebook UID 10713’s socket attempts do not appear in Rethink while Termux UID 10486 traffic to the same destinations does. Determine whether Facebook selects or binds a different Android network despite its default UID route going through `tun1`. Keep progress at 0% until repeated uncached Facebook loads succeed in DNS+Firewall mode; then verify the unmetered-only restriction still blocks metered networks.
