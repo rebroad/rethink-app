@@ -6,6 +6,7 @@
 - Facebook UID 10713 is allowed by `unmetered-only`; its Rethink firewall state is `none`. Proxy Lockdown is off. Android’s VPN includes UID 10713, bypass is false, and its route lookup selects `tun0`.
 - A fresh virtual-display session force-stopped and relaunched Facebook, then exercised the feed and Messenger shortcut. Facebook’s feed remained visible, but freshness was unverified. No Facebook UID 10713 connection records appeared and its Android Wi-Fi byte counter did not change across the test.
 - Opening Messenger generated current Rethink DNS and allowed TCP/UDP connection records under UID 10627 to Meta domains and CDN addresses. This confirms the active VPN can carry Meta traffic; it does not prove Facebook’s feed loaded.
+- The populated Rethink preferences file has no `background_mode` or `screen_state` keys; both default to `false` in source. Background-app and locked-device rules therefore did not suppress the virtual-display test.
 - Host wireless ADB is paired and working at `10.1.20.72:41235`; USB remains available as fallback. The temporary virtual display was stopped and Flip7 returned to sleep.
 - Installed Rethink: `v0.5.8-164-g57e306401` (`57e306401852af76ff630c3b6c30114e9d3c14ac`); Firestack AAR from `origin/n2` commit `5a24e027`.
 - `rethinkctl` still has no Facebook-attributed flow/block records.
@@ -34,7 +35,8 @@
 | Virtual-display launch while Flip7 asleep (2026-12-19) | Android marked UID 10713 `APP_BACKGROUND`-blocked. A temporary Doze allowlist cleared that reason, but Facebook still failed and Rethink logged no UID 10713 flow. The allowlist was removed; this does not explain awake failures. |
 | Booking.com control under the same sleeping conditions | UID 10413 generated allowed Rethink TUN flows and CLI rows; no Facebook-equivalent flow appeared. UI loading was not tested. |
 | Facebook cold launch and Messenger comparison (2026-12-20) | Facebook UID 10713 produced no flow or new byte-counter delta. Messenger UID 10627 produced allowed Meta DNS and TCP/UDP flows. Facebook feed freshness remains unverified. |
+| Rethink foreground/lock settings (2026-12-20) | Neither preference is stored; both source defaults are false, ruling out these two global firewall rules as the cause of the virtual-display result. |
 
 ## Next step
 
-Investigate why Facebook UID 10713 routes to `tun0` but produces no Rethink flow records. Correlate a controlled refresh with TUN/Firestack ingest logs at the current debug level; do not infer bypass from `netId=319` or infer Facebook traffic from Instagram UID 10399. A populated screen alone does not prove a fresh load. Only add a policy after identifying a relevant blocked Facebook flow. A pass requires repeated uncached loads in Firewall mode on unmetered Wi-Fi and a check that Facebook remains unavailable on mobile/metered networks.
+Investigate why Facebook UID 10713 produces no flow records despite an active VPN, allowed unmetered-only policy, and disabled background/lock rules. Correlate a controlled refresh with TUN/Firestack ingest logs; do not infer bypass from `netId=319` or infer Facebook traffic from Instagram UID 10399. A populated screen alone does not prove a fresh load. Only add a policy after identifying a relevant blocked Facebook flow. A pass requires repeated uncached loads in Firewall mode on unmetered Wi-Fi and a check that Facebook remains unavailable on mobile/metered networks.
