@@ -6,5 +6,6 @@
 - Before the fix, HTTPS egress worked through Pi3, but traceroute replies were lost. Pi3 allowed related ICMP only to Flip7 `.194.7`; earlier private-source reject rules caught replies to s6 `.194.6`.
 - Widened that related-ICMP exception to `192.168.194.0/24` in `/etc/iptables/rules.v4` and applied it live. `iptables` uses the nftables backend and `netfilter-persistent` is active. The `.194` SNAT and forwarding rules are also persisted there.
 - After the fix, s6 traceroute reached `8.8.8.8` in 9 hops in both DNS+Firewall and DNS modes. Hop 1 was Pi3 `.194.3`; later hops included `192.168.0.1` and ISP routers. s6’s HTTPS egress address matched Pi3 (`82.1.79.142`). s6 was restored to DNS+Firewall.
+- Updated s6 over USB with Rethink `v0.5.8-244-ga712dbf42` and the Termux CLIs. Build provenance is Firestack `origin/n2` `8c67cc0420fc66836e6bd25c138325bc2f3334de`; ZeroTier CLI reports commit `44391674f62d2f2cea61e2be5cfa3034b039c1eb`. Rethink logging is enabled; package-filtered and blocked-only CLI log queries returned records.
 
 Flip7 route verification remains pending; it is currently in use and was switched to DNS mode.
