@@ -11,8 +11,10 @@ import android.net.VpnService
 import android.os.Build
 import androidx.core.content.ContextCompat
 import com.celzero.bravedns.data.AppConfig
+import com.celzero.bravedns.database.ConnectionTracker
 import com.celzero.bravedns.database.ConnectionTrackerDAO
 import com.celzero.bravedns.database.ConsoleLogDAO
+import com.celzero.bravedns.database.DnsLog
 import com.celzero.bravedns.database.DnsLogDAO
 import com.celzero.bravedns.net.go.GoVpnAdapter
 import com.celzero.bravedns.service.FirewallManager
@@ -37,93 +39,33 @@ class RethinkControlServerFactory(
 ) {
     private val appContext = context.applicationContext
 
-    fun create(manager: ZeroTierManager, token: String): RethinkControlServer = with(manager) {
+    fun create(manager: ZeroTierManager, token: String): RethinkControlServer {
         RethinkControlServer(
             token = token,
-            snapshot = ::controlSnapshot,
-            join = { networkId -> runBlocking { join(networkId).getOrThrow() } },
-            leave = { networkId -> runBlocking { leave(networkId).getOrThrow() } },
-            orbit = { worldId, seed -> runBlocking { orbitMoon(worldId, seed).getOrThrow() } },
-            deorbit = { worldId -> runBlocking { deorbitMoon(worldId).getOrThrow() } },
+            snapshot = manager::controlSnapshot,
+            join = { networkId -> runBlocking { manager.join(networkId).getOrThrow() } },
+            leave = { networkId -> runBlocking { manager.leave(networkId).getOrThrow() } },
+            orbit = { worldId, seed -> runBlocking { manager.orbitMoon(worldId, seed).getOrThrow() } },
+            deorbit = { worldId -> runBlocking { manager.deorbitMoon(worldId).getOrThrow() } },
             setNetworkSettings = { networkId, settings ->
-                runBlocking { updateNetworkSettings(networkId, settings).getOrThrow() }
+                runBlocking { manager.updateNetworkSettings(networkId, settings).getOrThrow() }
             },
             setNetworkEnabled = { networkId, enabled ->
-                runBlocking { setNetworkEnabled(networkId, enabled).getOrThrow() }
+                runBlocking { manager.setNetworkEnabled(networkId, enabled).getOrThrow() }
             },
             getGoLogLevel = { persistentState.goLoggerLevel.toInt() },
-            setGoLogLevel = { level ->
-                persistentState.goLoggerLevel = level.toLong()
-                Logger.uiLogLevel = level.toLong()
-                GoVpnAdapter.setLogLevel(level, Logger.uiLogLevel.toInt(), persistentState.includeFileTrace)
-                Logger.updateConfigLevel(persistentState.goLoggerLevel)
-                level
-            },
-            getConsoleLogs = { contains, minLevel, limit ->
-                val input = contains?.let { "%$it%" } ?: "%"
-                runBlocking {
-                    JSONArray().apply {
-                        consoleLogDAO.getLogsForUi(input, minLevel, limit).forEach { log ->
-                            put(JSONObject().apply {
-                                put("source", "console")
-                                put("time", log.timestamp)
-                                put("level", log.level)
-                                put("message", log.message)
-                            })
-                        }
-                    }.toString()
-                }
-            },
-            getVpnStatus = {
-                val state = VpnController.state()
-                JSONObject().apply {
-                    put("requested", state.activationRequested)
-                    put("active", state.on)
-                    put("state", state.connectionState?.name?.lowercase() ?: "off")
-                }.toString()
-            },
+            setGoLogLevel = ::setGoLogLevel,
+            getConsoleLogs = ::consoleLogsJson,
+            getVpnStatus = ::vpnStatusJson,
             startVpn = {
                 startVpnFromControl()
             },
             stopVpn = ::stopVpnFromControl,
-            setTransportSettings = ::setTransportSettings,
-            getRethinkMode = {
-                when (appConfig.getBraveMode()) {
-                    AppConfig.BraveMode.DNS -> "dns"
-                    AppConfig.BraveMode.FIREWALL -> "firewall"
-                    AppConfig.BraveMode.DNS_FIREWALL -> "dns-firewall"
-                }
-            },
-            setRethinkMode = { mode ->
-                val selected = when (mode) {
-                    "dns" -> AppConfig.BraveMode.DNS
-                    "firewall" -> AppConfig.BraveMode.FIREWALL
-                    "dns-firewall" -> AppConfig.BraveMode.DNS_FIREWALL
-                    else -> error("unsupported Rethink mode")
-                }
-                appConfig.changeBraveMode(selected.mode)
-                mode
-            },
-            getInternetProtocol = {
-                when (persistentState.internetProtocolType) {
-                    InternetProtocol.IPv4.id -> "ipv4"
-                    InternetProtocol.IPv6.id -> "ipv6"
-                    InternetProtocol.IPv46.id -> "auto"
-                    InternetProtocol.ALWAYSv46.id -> "always-dual"
-                    else -> "unavailable"
-                }
-            },
-            setInternetProtocol = { protocol ->
-                val selected = when (protocol) {
-                    "ipv4" -> InternetProtocol.IPv4
-                    "ipv6" -> InternetProtocol.IPv6
-                    "auto" -> InternetProtocol.IPv46
-                    "always-dual" -> InternetProtocol.ALWAYSv46
-                    else -> error("unsupported IP version")
-                }
-                persistentState.internetProtocolType = selected.id
-                protocol
-            },
+            setTransportSettings = manager::setTransportSettings,
+            getRethinkMode = ::getRethinkMode,
+            setRethinkMode = ::setRethinkMode,
+            getInternetProtocol = ::getInternetProtocol,
+            setInternetProtocol = ::setInternetProtocol,
             getProxyLockdown = { persistentState.globalProxyLockdown },
             setProxyLockdown = { enabled ->
                 persistentState.globalProxyLockdown = enabled
@@ -136,90 +78,166 @@ class RethinkControlServerFactory(
             },
             getAppFirewallPolicy = ::appFirewallPolicyJson,
             setAppNetworkPolicy = ::setAppNetworkPolicy,
-            getConnectionLogs = { packageName, blocked, limit ->
-                runBlocking {
-                    val blockedFilter = when (blocked) { true -> 1; false -> 2; null -> 0 }
-                    // Android may attribute shared-UID traffic to a sibling package.
-                    // Expand the filter to all packages in the UID so those flows remain visible.
-                    val packagesForFilter =
-                        packageName?.let { name ->
-                            val sharedPackages = runCatching {
-                                val uid = appContext.packageManager.getApplicationInfo(name, 0).uid
-                                appContext.packageManager.getPackagesForUid(uid)?.toList().orEmpty()
-                            }.getOrDefault(emptyList())
-                            (listOf(name) + sharedPackages).distinct()
-                        }.orEmpty()
-                    val rows = if (packageName == null) {
-                        connectionTrackerDAO.getRecentCliConnections(blockedFilter, limit)
-                    } else {
-                        connectionTrackerDAO.getRecentCliConnectionsForPackages(packagesForFilter, blockedFilter, limit)
-                    }
-                    val dnsRows = if (packageName == null) {
-                        dnsLogDAO.getRecentCliLogs(blockedFilter, limit)
-                    } else {
-                        dnsLogDAO.getRecentCliLogsForPackages(packagesForFilter, blockedFilter, limit)
-                    }
-                    val entries = mutableListOf<Pair<Long, JSONObject>>()
-                    rows.forEach { row ->
-                        entries += row.timeStamp to JSONObject().apply {
-                            put("source", "connection")
-                            put("time", row.timeStamp)
-                            put("package", row.packageName)
-                            put("app", row.appName)
-                            put("uid", row.uid)
-                            put("ip", row.ipAddress)
-                            put("port", row.port)
-                            put("protocol", row.protocol)
-                            put("blocked", row.isBlocked)
-                            put("reason", row.blockedByRule)
-                            put("domain", row.dnsQuery ?: "")
-                        }
-                    }
-                    dnsRows.forEach { row ->
-                        entries += row.time to JSONObject().apply {
-                            put("source", "dns")
-                            put("time", row.time)
-                            put("package", row.packageName)
-                            put("app", row.appName)
-                            put("uid", row.uid)
-                            put("ip", row.responseIps)
-                            put("blocked", row.isBlocked)
-                            put("reason", row.blockedReason)
-                            put("blocklists", row.blockLists)
-                            put("domain", row.queryStr)
-                            put("response", row.response)
-                        }
-                    }
-                    JSONArray().apply {
-                        entries.sortedByDescending { it.first }.take(limit).forEach { put(it.second) }
-                    }.toString()
-                }
-            },
-            stats = {
-                runBlocking {
-                    mutex.withLock {
-                        val ports = packetAdapter.boundPorts()
-                        node?.statsJson(ports.getOrElse(0) { 0 }, ports.getOrElse(1) { 0 }, 0, ports)
-                    }
-                }
-            },
-            lookupOverlay = { type, value ->
-                runBlocking {
-                    mutex.withLock {
-                        node?.overlayLookupJson(type, value) ?: "{\"results\":[]}"
-                    }
-                }
-            },
-            bondPeerJson = { peerAddress ->
-                runBlocking { mutex.withLock { node?.bondPeerJson(peerAddress) } }
-            },
-            rotateBond = { peerAddress ->
-                runBlocking { mutex.withLock { node?.rotateBond(peerAddress) == true } }
-            },
-            setBondMtu = { mtu, interfaceName, address ->
-                runBlocking { mutex.withLock { node?.setBondMtu(mtu, interfaceName, address) == true } }
-            }
+            getConnectionLogs = ::connectionLogsJson,
+            stats = { statsJson(manager) },
+            lookupOverlay = { type, value -> overlayLookupJson(manager, type, value) },
+            bondPeerJson = { peerAddress -> bondPeerJson(manager, peerAddress) },
+            rotateBond = { peerAddress -> rotateBond(manager, peerAddress) },
+            setBondMtu = { mtu, interfaceName, address -> setBondMtu(manager, mtu, interfaceName, address) }
         )
+    }
+
+    private fun setGoLogLevel(level: Int): Int {
+        persistentState.goLoggerLevel = level.toLong()
+        Logger.uiLogLevel = level.toLong()
+        GoVpnAdapter.setLogLevel(level, Logger.uiLogLevel.toInt(), persistentState.includeFileTrace)
+        Logger.updateConfigLevel(persistentState.goLoggerLevel)
+        return level
+    }
+
+    private fun consoleLogsJson(contains: String?, minLevel: Int, limit: Int): String {
+        val input = contains?.let { "%$it%" } ?: "%"
+        return runBlocking {
+            JSONArray().apply {
+                consoleLogDAO.getLogsForUi(input, minLevel, limit).forEach { log ->
+                    put(JSONObject().apply {
+                        put("source", "console")
+                        put("time", log.timestamp)
+                        put("level", log.level)
+                        put("message", log.message)
+                    })
+                }
+            }.toString()
+        }
+    }
+
+    private fun vpnStatusJson(): String {
+        val state = VpnController.state()
+        return JSONObject().apply {
+            put("requested", state.activationRequested)
+            put("active", state.on)
+            put("state", state.connectionState?.name?.lowercase() ?: "off")
+        }.toString()
+    }
+
+    private fun getRethinkMode(): String = when (appConfig.getBraveMode()) {
+        AppConfig.BraveMode.DNS -> "dns"
+        AppConfig.BraveMode.FIREWALL -> "firewall"
+        AppConfig.BraveMode.DNS_FIREWALL -> "dns-firewall"
+    }
+
+    private fun setRethinkMode(mode: String): String {
+        val selected = when (mode) {
+            "dns" -> AppConfig.BraveMode.DNS
+            "firewall" -> AppConfig.BraveMode.FIREWALL
+            "dns-firewall" -> AppConfig.BraveMode.DNS_FIREWALL
+            else -> error("unsupported Rethink mode")
+        }
+        appConfig.changeBraveMode(selected.mode)
+        return mode
+    }
+
+    private fun getInternetProtocol(): String = when (persistentState.internetProtocolType) {
+        InternetProtocol.IPv4.id -> "ipv4"
+        InternetProtocol.IPv6.id -> "ipv6"
+        InternetProtocol.IPv46.id -> "auto"
+        InternetProtocol.ALWAYSv46.id -> "always-dual"
+        else -> "unavailable"
+    }
+
+    private fun setInternetProtocol(protocol: String): String {
+        val selected = when (protocol) {
+            "ipv4" -> InternetProtocol.IPv4
+            "ipv6" -> InternetProtocol.IPv6
+            "auto" -> InternetProtocol.IPv46
+            "always-dual" -> InternetProtocol.ALWAYSv46
+            else -> error("unsupported IP version")
+        }
+        persistentState.internetProtocolType = selected.id
+        return protocol
+    }
+
+    private fun connectionLogsJson(packageName: String?, blocked: Boolean?, limit: Int): String = runBlocking {
+        val blockedFilter = when (blocked) { true -> 1; false -> 2; null -> 0 }
+        val packagesForFilter = packagesForLogFilter(packageName)
+        val connectionRows = if (packageName == null) {
+            connectionTrackerDAO.getRecentCliConnections(blockedFilter, limit)
+        } else {
+            connectionTrackerDAO.getRecentCliConnectionsForPackages(packagesForFilter, blockedFilter, limit)
+        }
+        val dnsRows = if (packageName == null) {
+            dnsLogDAO.getRecentCliLogs(blockedFilter, limit)
+        } else {
+            dnsLogDAO.getRecentCliLogsForPackages(packagesForFilter, blockedFilter, limit)
+        }
+        val entries = connectionRows.map { it.timeStamp to it.toCliJson() } + dnsRows.map { it.time to it.toCliJson() }
+        JSONArray().apply {
+            entries.sortedByDescending { it.first }.take(limit).forEach { put(it.second) }
+        }.toString()
+    }
+
+    private fun ConnectionTracker.toCliJson(): JSONObject = JSONObject().apply {
+        put("source", "connection")
+        put("time", timeStamp)
+        put("package", packageName)
+        put("app", appName)
+        put("uid", uid)
+        put("ip", ipAddress)
+        put("port", port)
+        put("protocol", protocol)
+        put("blocked", isBlocked)
+        put("reason", blockedByRule)
+        put("domain", dnsQuery ?: "")
+    }
+
+    private fun DnsLog.toCliJson(): JSONObject = JSONObject().apply {
+        put("source", "dns")
+        put("time", time)
+        put("package", packageName)
+        put("app", appName)
+        put("uid", uid)
+        put("ip", responseIps)
+        put("blocked", isBlocked)
+        put("reason", blockedReason)
+        put("blocklists", blockLists)
+        put("domain", queryStr)
+        put("response", response)
+    }
+
+    private fun packagesForLogFilter(packageName: String?): List<String> {
+        if (packageName == null) return emptyList()
+        // Android may attribute shared-UID traffic to a sibling package.
+        // Expand the filter to all packages in the UID so those flows remain visible.
+        val sharedPackages = runCatching {
+            val uid = appContext.packageManager.getApplicationInfo(packageName, 0).uid
+            appContext.packageManager.getPackagesForUid(uid)?.toList().orEmpty()
+        }.getOrDefault(emptyList())
+        return (listOf(packageName) + sharedPackages).distinct()
+    }
+
+    private fun statsJson(manager: ZeroTierManager): String? = runBlocking {
+        manager.mutex.withLock {
+            val ports = manager.packetAdapter.boundPorts()
+            manager.node?.statsJson(ports.getOrElse(0) { 0 }, ports.getOrElse(1) { 0 }, 0, ports)
+        }
+    }
+
+    private fun overlayLookupJson(manager: ZeroTierManager, type: String, value: String): String = runBlocking {
+        manager.mutex.withLock {
+            manager.node?.overlayLookupJson(type, value) ?: "{\"results\":[]}"
+        }
+    }
+
+    private fun bondPeerJson(manager: ZeroTierManager, peerAddress: String): String? = runBlocking {
+        manager.mutex.withLock { manager.node?.bondPeerJson(peerAddress) }
+    }
+
+    private fun rotateBond(manager: ZeroTierManager, peerAddress: String): Boolean = runBlocking {
+        manager.mutex.withLock { manager.node?.rotateBond(peerAddress) == true }
+    }
+
+    private fun setBondMtu(manager: ZeroTierManager, mtu: Int, interfaceName: String, address: String): Boolean = runBlocking {
+        manager.mutex.withLock { manager.node?.setBondMtu(mtu, interfaceName, address) == true }
     }
 
     private fun appFirewallPolicyJson(packageName: String): String? {
