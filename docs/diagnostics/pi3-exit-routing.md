@@ -36,3 +36,10 @@ Flip7 route verification remains pending; it is currently in use and was switche
 - Rethink is in DNS+Firewall with VPN active; `modest_henry` still allows `0.0.0.0/0` via `192.168.194.3`. However, `zerotier-cli info` reports the S6 node `OFFLINE`, public HTTPS egress fails, and traceroute returns no hops.
 - Android reports S6 Wi-Fi `VILAGALE` as `CAPTIVE_PORTAL`, not validated, though `NOT_METERED`. ZeroTier has `allowMeteredWifi=false`, so that policy is not the cause. Reauthenticate S6 on Wi-Fi, then recheck ZeroTier online, traceroute hop 1 `.194.3`, and egress IP.
 - Pi3 itself has public egress (`82.1.79.142`); IPv4 forwarding is on, `/etc/iptables/rules.v4` contains the `.194` SNAT/filter rules, and `netfilter-persistent` is enabled and active with `iptables v1.8.2 (nf_tables)`.
+
+## Current verification (2026-12-21)
+
+- S6 Wi-Fi is validated and its ZeroTier node is online. Both phones now run Rethink `v0.5.8-284-g018bc9e99` (`018bc9e995b035f6c7810b2292a2d41de832423b`), built against Firestack `origin/n2` `8c67cc0420fc66836e6bd25c138325bc2f3334de`.
+- S6 DNS+Firewall via Pi3: traceroute first hop `.194.3`, egress `82.1.79.142`. S6 DNS via Pi3 produced the same first hop and egress.
+- S6 DNS+Firewall with `modest_henry` disabled: traceroute first hops `10.0.0.2`, `10.1.20.1`, reaching `8.8.8.8`; egress `88.157.116.13`. Re-enabled `modest_henry`; S6 returned to first hop `.194.3` and egress `82.1.79.142`.
+- Final S6 state is DNS+Firewall, VPN active, ZeroTier online, and `modest_henry` enabled. Flip7 is DNS mode with VPN and ZeroTier online, but only `.192` is joined; its `.194` exit test remains outstanding.
