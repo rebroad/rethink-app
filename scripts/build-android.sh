@@ -36,18 +36,39 @@ else
   export JAVA_TOOL_OPTIONS="$JAVA_TOOL_OPTIONS -Djava.io.tmpdir=$TMPDIR"
 fi
 INSTALL=0
+INSTALL_TARGET=
 
-for arg in "$@"; do
-  case "$arg" in
+while (($#)); do
+  case "$1" in
     --install) INSTALL=1 ;;
+    --install-target)
+      (($# >= 2)) || { echo "--install-target requires s6, flip7, or both" >&2; exit 2; }
+      INSTALL=1
+      INSTALL_TARGET=$2
+      shift
+      ;;
     -h|--help)
-      echo "Usage: $0 [--install]"
-      echo "Build and test the F-Droid debug APK. --install prefers USB ADB, then automatically falls back to staged installation over ZeroTier ADB."
+      echo "Usage: $0 [--install-target s6|flip7|both]"
+      echo "Build and test the F-Droid debug APK; install only on explicitly selected targets."
       exit 0
       ;;
-    *) echo "Unknown option: $arg" >&2; exit 2 ;;
+    *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
+  shift
 done
+if (( INSTALL )) && [[ -z "$INSTALL_TARGET" ]]; then
+  echo "Choose an install target explicitly: --install-target s6, flip7, or both." >&2
+  exit 2
+fi
+if [[ -n "$INSTALL_TARGET" && "$INSTALL_TARGET" != s6 && "$INSTALL_TARGET" != flip7 && "$INSTALL_TARGET" != both ]]; then
+  echo "Invalid install target '$INSTALL_TARGET'; expected s6, flip7, or both." >&2
+  exit 2
+fi
+if [[ "$INSTALL_TARGET" == both ]]; then
+  "$0" --install-target s6
+  "$0" --install-target flip7
+  exit $?
+fi
 
 if [[ -z "$JAVA_HOME" ]]; then
   echo "JDK 17 not found; run scripts/install-jdk17.sh or set JAVA_HOME to a JDK 17 installation." >&2
@@ -177,7 +198,12 @@ if (( INSTALL )); then
     echo "ADB not found; install Android platform-tools or set ADB_BIN." >&2
     exit 2
   fi
-  ADB_SERVER_PORT=${ADB_SERVER_PORT:-5037}
+  if [[ "$INSTALL_TARGET" == s6 ]]; then
+    ADB_SERVER_PORT=${S6_ADB_SERVER_PORT:-15042}
+    ADB_SERIAL=${S6_ADB_SERIAL:-0216028096231403}
+  else
+    ADB_SERVER_PORT=${ADB_SERVER_PORT:-5037}
+  fi
   if [[ ! "$ADB_SERVER_PORT" =~ ^[0-9]+$ ]]; then
     echo "ADB_SERVER_PORT must be a numeric TCP port: $ADB_SERVER_PORT" >&2
     exit 2
@@ -191,36 +217,40 @@ if (( INSTALL )); then
     fi
   done < <("$ADB_BIN" "${ADB_SERVER_ARGS[@]}" devices -l | tail -n +2)
 
-  REQUESTED_ADB_SERIAL=${ADB_SERIAL:-}
   FLIP7_USB_SERIAL=${FLIP7_USB_SERIAL:-R5CY92SPL0K}
+  if [[ "$INSTALL_TARGET" == s6 ]]; then
+    if ! printf '%s\n' "${USB_SERIALS[@]}" | grep -Fxq "$ADB_SERIAL"; then
+      echo "S6 USB ADB device $ADB_SERIAL is not ready on server port $ADB_SERVER_PORT; refusing to install elsewhere." >&2
+      exit 2
+    fi
+  elif [[ "$INSTALL_TARGET" == flip7 && ${#USB_SERIALS[@]} -eq 0 ]]; then
+    echo "No ready Flip7 USB ADB device found; falling back to Flip7 over ZeroTier..."
+    ADB_SERIAL=${ADB_SERIAL:-192.168.192.7:5555} ADB_BIN="$ADB_BIN" ADB_SERVER_PORT="$ADB_SERVER_PORT" \
+      bash "$ROOT/scripts/install-apk-over-zerotier.sh" "$APK"
+    exit "$TEST_STATUS"
+  fi
   if (( ${#USB_SERIALS[@]} > 0 )); then
     found_usb_serial=0
     for serial in "${USB_SERIALS[@]}"; do
-      if [[ "$serial" == "$REQUESTED_ADB_SERIAL" || "$serial" == "$FLIP7_USB_SERIAL" ]]; then
+      if [[ "$serial" == "${ADB_SERIAL:-$FLIP7_USB_SERIAL}" ]]; then
         ADB_SERIAL=$serial
         found_usb_serial=1
         break
       fi
     done
-    if (( ! found_usb_serial && ${#USB_SERIALS[@]} == 1 )); then
-      ADB_SERIAL=${USB_SERIALS[0]}
-      found_usb_serial=1
-    fi
     if (( ! found_usb_serial )); then
       printf 'Multiple USB ADB devices found (%s); set ADB_SERIAL to the intended USB device.\n' "${USB_SERIALS[*]}" >&2
       exit 2
     fi
-  else
-    echo "No ready USB ADB device found; falling back to Flip7 over ZeroTier..."
-    ADB_SERIAL=${REQUESTED_ADB_SERIAL:-192.168.192.7:5555} \
-      ADB_BIN="$ADB_BIN" ADB_SERVER_PORT="$ADB_SERVER_PORT" \
-      bash "$ROOT/scripts/install-apk-over-zerotier.sh" "$APK"
-    exit "$TEST_STATUS"
   fi
 
-  ADB_SSH_TARGET=${ADB_SSH_TARGET:-flip7}
+  ADB_SSH_TARGET=${ADB_SSH_TARGET:-$INSTALL_TARGET}
   # This identifies the known host key only; SSH traffic uses USB ADB forwarding.
-  ADB_SSH_HOSTKEY_ALIAS=${ADB_SSH_HOSTKEY_ALIAS:-'[192.168.192.7]:8022'}
+  if [[ "$INSTALL_TARGET" == s6 ]]; then
+    ADB_SSH_HOSTKEY_ALIAS=${ADB_SSH_HOSTKEY_ALIAS:-s6}
+  else
+    ADB_SSH_HOSTKEY_ALIAS=${ADB_SSH_HOSTKEY_ALIAS:-'[192.168.192.7]:8022'}
+  fi
   ADB_SSH_CONFIG=${ADB_SSH_CONFIG:-$HOME/.ssh/config}
   SSH_OPTIONS=()
   if [[ -f "$ADB_SSH_CONFIG" ]]; then SSH_OPTIONS=(-F "$ADB_SSH_CONFIG"); fi
