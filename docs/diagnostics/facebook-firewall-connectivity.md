@@ -9,6 +9,7 @@
 - Proxy Lockdown is off. Do not leave Facebook in an all-networks allow policy; keep its unmetered-only policy.
 - Short follow-up: launched Facebook silently on the virtual display in DNS+Firewall; the feed rendered, but fresh uncached content was not proven. The CLI still returned no Facebook flow rows. Repeated `127.0.0.1:7892` refusals were from UID 10486, shared by Termux apps, not Facebook. Restored DNS and the original media volume, then stopped Facebook.
 - Current read-only SSH recheck: Flip7 is in DNS mode on Rethink v284, logging is on, and Facebook remains `unmetered-only` with `firewall:none`. `rethinkctl logs --package com.facebook.katana` is empty; recent rows contain only SSH/ADB management traffic, so there is no fresh Facebook request to diagnose. No Firewall-mode capture was attempted while Flip7 is in use.
+- Source audit: connection rows are persisted from Firestack flow callbacks in `TunFlowManager`; an empty package-filtered query alone cannot distinguish no flow from different UID attribution.
 
 ## Current evidence (2026-12-20)
 
