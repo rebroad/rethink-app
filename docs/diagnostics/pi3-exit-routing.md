@@ -8,7 +8,7 @@
 - After the fix, s6 traceroute reached `8.8.8.8` in 9 hops in both DNS+Firewall and DNS modes. Hop 1 was Pi3 `.194.3`; later hops included `192.168.0.1` and ISP routers. s6’s HTTPS egress address matched Pi3 (`82.1.79.142`). s6 was restored to DNS+Firewall.
 - With `modest_henry` disabled, s6 also reached `8.8.8.8` directly over Wi-Fi in both DNS and DNS+Firewall modes; the first hops were `10.0.0.2` and `10.1.20.1`. Re-enabling the network restored the default route through Pi3 `.194.3`.
 - Proxy Lockdown remained off throughout; the ZeroTier exit route works without enabling it.
-- After reinstall, s6 reported Rethink IP mode `ipv4`; an IPv6 HTTPS egress check failed to connect while the Pi3 route was active. This check is s6-only.
+- With Rethink IP mode `ipv4` and the Pi3 route active, an IPv6-only HTTPS request to `api64.ipify.org` failed to connect (rechecked 2026-12-21). `modest_henry` advertises no IPv6 exit; this s6 result does not verify Flip7.
 - Installed s6 over USB with Rethink `v0.5.8-255-g367954028` (`3679540284461cd9f29405ba038eb5ac54abbf3e`) and the Termux CLIs. Rethink logging is enabled; package-filtered and blocked-only log queries returned records.
 - Build recipe provenance: Firestack `origin/n2` `8c67cc0420fc66836e6bd25c138325bc2f3334de`; ZeroTierOne `exp3` `44391674f62d2f2cea61e2be5cfa3034b039c1eb`. The app compiled and all 9 `ZeroTierVpnRoutesTest` and 22 `RethinkControlServerTest` tests passed.
 - Current `zerotier-cli stats` shows the spider-web marker only for `.192`/`.194` network addresses. Pi3's own public endpoint appears under Pi3; forwarded public destinations checked (Meta and Google) appear under s6.
