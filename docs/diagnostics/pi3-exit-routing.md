@@ -29,3 +29,10 @@
 - Live recheck: Rethink remains in DNS+Firewall with the VPN active; `modest_henry` allows `0.0.0.0/0` via `192.168.194.3`. A fresh traceroute again showed `.194.3` as hop 1, and IPv4 HTTPS egress remained Pi3's `82.1.79.142`.
 
 Flip7 route verification remains pending; it is currently in use and was switched to DNS mode.
+
+## S6 current recheck (2026-12-21)
+
+- Installed Rethink `v0.5.8-280-gd2fc8b931` on S6 over USB using `scripts/build-android.sh --install`; the recipe used Firestack `origin/n2` `8c67cc0420fc66836e6bd25c138325bc2f3334de`, and its focused tests passed.
+- Rethink is in DNS+Firewall with VPN active; `modest_henry` still allows `0.0.0.0/0` via `192.168.194.3`. However, `zerotier-cli info` reports the S6 node `OFFLINE`, public HTTPS egress fails, and traceroute returns no hops.
+- Android reports S6 Wi-Fi `VILAGALE` as `CAPTIVE_PORTAL`, not validated, though `NOT_METERED`. ZeroTier has `allowMeteredWifi=false`, so that policy is not the cause. Reauthenticate S6 on Wi-Fi, then recheck ZeroTier online, traceroute hop 1 `.194.3`, and egress IP.
+- Pi3 itself has public egress (`82.1.79.142`); IPv4 forwarding is on, `/etc/iptables/rules.v4` contains the `.194` SNAT/filter rules, and `netfilter-persistent` is enabled and active with `iptables v1.8.2 (nf_tables)`.
