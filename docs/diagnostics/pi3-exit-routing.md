@@ -19,5 +19,6 @@
 - With DNS+Firewall active and `modest_henry` enabled, s6's default route was via Pi3 `.194.3`; traceroute's first hop was `.194.3`, and HTTPS egress was `82.1.79.142`, matching Pi3.
 - In DNS mode on this build, traceroute also reached `8.8.8.8` through `.194.3` and egress remained `82.1.79.142`; DNS+Firewall was restored afterward.
 - With `modest_henry` temporarily disabled and Rethink still active, traceroute reached `8.8.8.8` directly via `10.0.0.2` and `10.1.20.1`. The network was re-enabled and the Pi3 route/egress reconfirmed.
+- Termux is allowed with `firewall:none`; recent CLI connection logs are allowed as `No Rule`, so s6 needs no extra persistent traceroute policy.
 
 Flip7 route verification remains pending; it is currently in use and was switched to DNS mode.
