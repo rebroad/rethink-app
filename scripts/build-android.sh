@@ -36,18 +36,26 @@ else
   export JAVA_TOOL_OPTIONS="$JAVA_TOOL_OPTIONS -Djava.io.tmpdir=$TMPDIR"
 fi
 INSTALL=0
+INSTALL_ZEROTIER=0
 
 for arg in "$@"; do
   case "$arg" in
     --install) INSTALL=1 ;;
+    --install-zerotier) INSTALL_ZEROTIER=1 ;;
     -h|--help)
-      echo "Usage: $0 [--install]"
-      echo "Build and test the F-Droid debug APK; --install installs it via USB ADB and installs the Termux CLIs over forwarded SSH or the Termux:Boot ADB relay."
+      echo "Usage: $0 [--install | --install-zerotier]"
+      echo "Build and test the F-Droid debug APK. --install installs it via USB ADB and installs the Termux CLIs."
+      echo "--install-zerotier stages the full APK over ZeroTier ADB, then starts the package install locally on Flip7."
       exit 0
       ;;
     *) echo "Unknown option: $arg" >&2; exit 2 ;;
   esac
 done
+
+if (( INSTALL && INSTALL_ZEROTIER )); then
+  echo "Choose either --install or --install-zerotier, not both." >&2
+  exit 2
+fi
 
 if [[ -z "$JAVA_HOME" ]]; then
   echo "JDK 17 not found; run scripts/install-jdk17.sh or set JAVA_HOME to a JDK 17 installation." >&2
@@ -164,12 +172,16 @@ TEST_STATUS=0
   --tests 'com.celzero.bravedns.database.ConnectionTrackerDAOTest' \
   "${GRADLE_ZEROTIER_ARGS[@]}" --no-daemon --no-configuration-cache --max-workers=1 --console=plain || TEST_STATUS=$?
 
-if (( INSTALL )); then
+if (( INSTALL || INSTALL_ZEROTIER )); then
   ANDROID_ABI=${ANDROID_ABI:-arm64-v8a}
   APK="$ROOT/app/build/outputs/apk/fdroidFull/debug/app-fdroid-full-${ANDROID_ABI}-debug.apk"
   if [[ ! -f "$APK" ]]; then
     echo "Expected APK not found: $APK" >&2
     exit 1
+  fi
+  if (( INSTALL_ZEROTIER )); then
+    bash "$ROOT/scripts/install-apk-over-zerotier.sh" "$APK"
+    exit "$TEST_STATUS"
   fi
   ADB_BIN=${ADB_BIN:-$ANDROID_HOME/platform-tools/adb}
   if [[ ! -x "$ADB_BIN" ]]; then ADB_BIN=$(command -v adb || true); fi
