@@ -2,12 +2,13 @@
 
 ## Current state and latest comparison (2026-12-21)
 
-- Flip7 runs Rethink `v0.5.8-278-gaac322c0e` with Firestack `origin/n2` commit `8c67cc0420fc66836e6bd25c138325bc2f3334de`. It is now restored to DNS mode and IP selection `auto`; VPN is active. Facebook remains `unmetered-only`, and the current Wi-Fi is unmetered.
+- Flip7 now runs Rethink `v0.5.8-284-g018bc9e99` with Firestack `origin/n2` commit `8c67cc0420fc66836e6bd25c138325bc2f3334de`. It is in DNS mode with VPN and ZeroTier online; only the `.192` management network is joined. Facebook remains `unmetered-only`, and Wi-Fi is validated and unmetered.
 - A virtual-display refresh in DNS mode loaded new feed content. With DNS+Firewall, repeated Facebook refreshes stalled. Facebook process logs show Meta IPv6 socket attempts failing `No route to host` and IPv4 attempts failing `Connection refused`; Facebook also logged `getaddrinfo(): No address associated with hostname`.
 - Android’s VPN has an IPv4 default route and an explicit `::/0 unreachable` route; the Wi-Fi has an IPv4 default route but no global IPv6 route. Setting Rethink IP selection to IPv4 temporarily did not restore Facebook. It has since been returned to `auto`.
 - Termux `curl -4 https://www.facebook.com` returned HTTP 200 while DNS+Firewall was on; IPv6 curl failed because there is no route. Termux reached the same Meta IPv4 `57.144.26.8:443` at TCP level (TLS ended unexpectedly). Rethink recorded this Termux flow as allowed (`No Rule`). Facebook-filtered Rethink records remained empty, including after refresh. This confirms a Facebook UID/app-path problem, but not yet which Rethink or Android decision causes it.
 - Proxy Lockdown is off. Do not leave Facebook in an all-networks allow policy; keep its unmetered-only policy.
 - Short follow-up: launched Facebook silently on the virtual display in DNS+Firewall; the feed rendered, but fresh uncached content was not proven. The CLI still returned no Facebook flow rows. Repeated `127.0.0.1:7892` refusals were from UID 10486, shared by Termux apps, not Facebook. Restored DNS and the original media volume, then stopped Facebook.
+- Current read-only recheck after the v284 install: Facebook process exists, but `rethinkctl logs --package com.facebook.katana` and filtered Android logcat returned no Facebook flow or socket-error records. No Firewall-mode capture was attempted while Flip7 is in use.
 
 ## Current evidence (2026-12-20)
 
