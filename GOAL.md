@@ -2,7 +2,7 @@ GOAL.md is for goals only; do not add status or implementation details here. Put
 
 Make Proxy Lockdown transport-neutral, allow eligible ZeroTier exit routes, and explain blocked traffic generically. [Progress: 90%]
 
-Install the latest Rethink version on both s6 and Flip7. [Progress: 100%]
+Install the latest Rethink version on both s6 and Flip7. [Progress: 50%]
 
 Keep USB ADB able to install Rethink and provision the Termux CLIs and token when SSH is unavailable. [Progress: 100%]
 
@@ -26,7 +26,7 @@ Keep the Termux control endpoint responsive while the Rethink VPN is stopped, so
 
 On both s6 and Flip7, with Rethink running in DNS mode, verify `traceroute 8.8.8.8` directly over Wi-Fi. [Progress: 100%]
 
-On both s6 and Flip7, with Rethink running in DNS+Firewall mode and Pi3 routing disabled (`modest_henry` disconnected), verify `traceroute 8.8.8.8` directly over Wi-Fi. [Progress: 100%]
+On both s6 and Flip7, with Rethink running in DNS+Firewall mode and Pi3 routing disabled (`modest_henry` disconnected), verify `traceroute 8.8.8.8` directly over Wi-Fi. [Progress: 50%]
 
 On both s6 and Flip7, with Rethink running in DNS and DNS+Firewall modes, verify `traceroute 8.8.8.8` via Pi3. [Progress: 50%]
 

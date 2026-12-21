@@ -13,4 +13,10 @@
 - Build recipe provenance: Firestack `origin/n2` `8c67cc0420fc66836e6bd25c138325bc2f3334de`; ZeroTierOne `exp3` `44391674f62d2f2cea61e2be5cfa3034b039c1eb`. The app compiled and all 9 `ZeroTierVpnRoutesTest` and 22 `RethinkControlServerTest` tests passed.
 - Current `zerotier-cli stats` shows the spider-web marker only for `.192`/`.194` network addresses. Pi3's own public endpoint appears under Pi3; forwarded public destinations checked (Meta and Google) appear under s6.
 
+## s6 recheck after latest Rethink install (2026-12-21)
+
+- Installed Rethink `v0.5.8-259-g1513c26ac` (`1513c26ac1d374ea72ccd1a02657555dea83449c`) built with Firestack `origin/n2` `8c67cc0420fc66836e6bd25c138325bc2f3334de`.
+- With DNS+Firewall active and `modest_henry` enabled, s6's default route was via Pi3 `.194.3`; traceroute's first hop was `.194.3`, and HTTPS egress was `82.1.79.142`, matching Pi3.
+- With `modest_henry` temporarily disabled and Rethink still active, traceroute reached `8.8.8.8` directly via `10.0.0.2` and `10.1.20.1`. The network was re-enabled and the Pi3 route/egress reconfirmed.
+
 Flip7 route verification remains pending; it is currently in use and was switched to DNS mode.
