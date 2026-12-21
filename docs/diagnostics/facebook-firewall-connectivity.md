@@ -7,6 +7,7 @@
 - Android’s VPN has an IPv4 default route and an explicit `::/0 unreachable` route; the Wi-Fi has an IPv4 default route but no global IPv6 route. Setting Rethink IP selection to IPv4 temporarily did not restore Facebook. It has since been returned to `auto`.
 - Termux `curl -4 https://www.facebook.com` returned HTTP 200 while DNS+Firewall was on; IPv6 curl failed because there is no route. Termux reached the same Meta IPv4 `57.144.26.8:443` at TCP level (TLS ended unexpectedly). Rethink recorded this Termux flow as allowed (`No Rule`). Facebook-filtered Rethink records remained empty, including after refresh. This confirms a Facebook UID/app-path problem, but not yet which Rethink or Android decision causes it.
 - Proxy Lockdown is off. Do not leave Facebook in an all-networks allow policy; keep its unmetered-only policy.
+- Short follow-up: launched Facebook silently on the virtual display in DNS+Firewall; the feed rendered, but fresh uncached content was not proven. The CLI still returned no Facebook flow rows. Repeated `127.0.0.1:7892` refusals were from UID 10486, shared by Termux apps, not Facebook. Restored DNS and the original media volume, then stopped Facebook.
 
 ## Current evidence (2026-12-20)
 
