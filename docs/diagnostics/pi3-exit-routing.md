@@ -17,6 +17,7 @@
 ## s6 recheck after latest Rethink install (2026-12-21)
 
 - Installed Rethink `v0.5.8-259-g1513c26ac` (`1513c26ac1d374ea72ccd1a02657555dea83449c`) built with Firestack `origin/n2` `8c67cc0420fc66836e6bd25c138325bc2f3334de`.
+- Source audit at `543a24209`: commits after the installed app commit `1513c26ac` are documentation-only, so s6 remains on the latest Rethink application code in this checkout.
 - With DNS+Firewall active and `modest_henry` enabled, s6's default route was via Pi3 `.194.3`; traceroute's first hop was `.194.3`, and HTTPS egress was `82.1.79.142`, matching Pi3.
 - From s6 with the exit active, probes to Pi3's LAN gateway `192.168.0.1` and the previously observed Wi-Fi gateway `10.1.20.1` timed out; Pi3's `.194` reject counters for `192.168.0.0/16` and `10.0.0.0/8` increased, confirming these private destinations were blocked at Pi3.
 - With the Pi3 exit active, the live Tunnel Settings screen showed Proxy Lockdown greyed out and off, with “Unavailable while a ZeroTier exit route is active.”
