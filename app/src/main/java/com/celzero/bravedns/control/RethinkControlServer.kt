@@ -65,7 +65,9 @@ class RethinkControlServer(
     private val startVpn: (() -> String?)? = null,
     private val stopVpn: (() -> String?)? = null,
     private val rethinkVersion: String = BuildConfig.VERSION_NAME,
-    private val rethinkCommit: String = BuildConfig.SOURCE_COMMIT
+    private val rethinkCommit: String = BuildConfig.SOURCE_COMMIT,
+    private val setAppFirewallPolicy: ((String, String) -> String?)? = null,
+    private val isCaptivePortalDetected: (() -> Boolean)? = null
 ) : AutoCloseable {
     private val expectedToken = token.toByteArray(StandardCharsets.UTF_8)
     private val requestedPort = port
@@ -235,6 +237,13 @@ class RethinkControlServer(
                 "OK",
                 "{\"app\":\"Rethink\",\"version\":${quote(rethinkVersion)},\"commit\":${quote(rethinkCommit)}}"
             )
+            return
+        }
+        if (path == "/rethink/captive-portal") {
+            if (method != "GET") return methodNotAllowed(socket, "GET")
+            val detected = isCaptivePortalDetected
+                ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"captive portal status is unavailable\"}")
+            respond(socket, 200, "OK", "{\"captive\":${detected()}}")
             return
         }
         if (path == "/rethink/mode") {
@@ -412,11 +421,21 @@ class RethinkControlServer(
                     respond(socket, 200, "OK", json)
                 }
                 "PUT", "POST" -> {
+                    val firewall = Regex("\\\"firewall\\\"\\s*:\\s*\\\"(none|exclude|isolate|bypass_universal|bypass_dns_firewall)\\\"")
+                        .find(body)?.groupValues?.get(1)
+                    if (firewall != null) {
+                        val update = setAppFirewallPolicy
+                            ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"app VPN exclusion control is unavailable\"}")
+                        val json = update(packageName, firewall)
+                            ?: return respond(socket, 404, "Not Found", "{\"error\":\"app not found in Rethink\"}")
+                        respond(socket, 200, "OK", json)
+                        return
+                    }
                     val policy = Regex("\\\"policy\\\"\\s*:\\s*\\\"(allow|block|metered|unmetered-only)\\\"")
                         .find(body)?.groupValues?.get(1)
                         ?: Regex("\\\"allowed\\\"\\s*:\\s*(true|false)")
                             .find(body)?.groupValues?.get(1)?.let { if (it == "true") "allow" else "block" }
-                        ?: return respond(socket, 400, "Bad Request", "{\"error\":\"policy must be allow, block, metered, or unmetered-only\"}")
+                        ?: return respond(socket, 400, "Bad Request", "{\"error\":\"policy or firewall must be specified with a supported value\"}")
                     val update = setAppNetworkPolicy
                         ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"app firewall control is unavailable\"}")
                     val json = update(packageName, policy)

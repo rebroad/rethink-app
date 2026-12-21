@@ -7,6 +7,8 @@ package com.celzero.bravedns.control
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.VpnService
 import android.os.Build
 import androidx.core.content.ContextCompat
@@ -78,6 +80,8 @@ class RethinkControlServerFactory(
             },
             getAppFirewallPolicy = ::appFirewallPolicyJson,
             setAppNetworkPolicy = ::setAppNetworkPolicy,
+            setAppFirewallPolicy = ::setAppFirewallPolicy,
+            isCaptivePortalDetected = ::isCaptivePortalDetected,
             getConnectionLogs = ::connectionLogsJson,
             stats = { statsJson(manager) },
             lookupOverlay = { type, value -> overlayLookupJson(manager, type, value) },
@@ -118,6 +122,16 @@ class RethinkControlServerFactory(
             put("active", state.on)
             put("state", state.connectionState?.name?.lowercase() ?: "off")
         }.toString()
+    }
+
+    private fun isCaptivePortalDetected(): Boolean {
+        val connectivityManager = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return false
+        return connectivityManager.allNetworks.any { network ->
+            val capabilities = connectivityManager.getNetworkCapabilities(network) ?: return@any false
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+                capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)
+        }
     }
 
     private fun getRethinkMode(): String = when (appConfig.getBraveMode()) {
@@ -269,6 +283,27 @@ class RethinkControlServerFactory(
         } ?: return null
         val firewall = FirewallManager.FirewallStatus.getStatus(app.firewallStatus)
         val connection = RethinkCliAppPolicy.fromCli(policy) ?: return null
+        runBlocking { FirewallManager.updateFirewallStatus(application.uid, firewall, connection) }
+        return appFirewallPolicyJson(packageName)
+    }
+
+    private fun setAppFirewallPolicy(packageName: String, policy: String): String? {
+        val application = runCatching {
+            appContext.packageManager.getApplicationInfo(packageName, 0)
+        }.getOrNull() ?: return null
+        val app = runBlocking {
+            FirewallManager.getAppInfoByUidAndPackage(application.uid, packageName)
+        } ?: return null
+        val firewall = when (policy) {
+            "none" -> FirewallManager.FirewallStatus.NONE
+            "exclude" -> FirewallManager.FirewallStatus.EXCLUDE
+            "isolate" -> FirewallManager.FirewallStatus.ISOLATE
+            "bypass_universal" -> FirewallManager.FirewallStatus.BYPASS_UNIVERSAL
+            "bypass_dns_firewall" -> FirewallManager.FirewallStatus.BYPASS_DNS_FIREWALL
+            else -> return null
+        }
+        val connection = FirewallManager.ConnectionStatus.values()
+            .firstOrNull { it.id == app.connectionStatus } ?: FirewallManager.ConnectionStatus.ALLOW
         runBlocking { FirewallManager.updateFirewallStatus(application.uid, firewall, connection) }
         return appFirewallPolicyJson(packageName)
     }

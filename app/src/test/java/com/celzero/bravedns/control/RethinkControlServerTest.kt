@@ -89,6 +89,33 @@ class RethinkControlServerTest {
     }
 
     @Test
+    fun exposesAndroidCaptivePortalStatus() {
+        var captive = true
+        val server = RethinkControlServer(
+            token = token,
+            snapshot = { RethinkControlSnapshot("abcdef1234", true, TEST_VERSION) },
+            join = {},
+            leave = {},
+            port = 0,
+            isCaptivePortalDetected = { captive }
+        )
+        try {
+            server.start()
+            val detected = request(server.localPort, "GET", "/rethink/captive-portal")
+            assertEquals(200, detected.first)
+            assertTrue(detected.second.contains("\"captive\":true"))
+
+            captive = false
+            val cleared = request(server.localPort, "GET", "/rethink/captive-portal")
+            assertEquals(200, cleared.first)
+            assertTrue(cleared.second.contains("\"captive\":false"))
+            assertEquals(401, request(server.localPort, "GET", "/rethink/captive-portal", auth = null).first)
+        } finally {
+            server.close()
+        }
+    }
+
+    @Test
     fun servesStatusAndNetworkSnapshotsWithUpstreamShapes() {
         val network = RethinkControlNetwork(
             networkId = networkId,
@@ -372,6 +399,57 @@ class RethinkControlServerTest {
                 body = "{\"policy\":\"anything\"}"
             ).first)
             assertEquals(404, request(server.localPort, "GET", "/rethink/app/invalid").first)
+        } finally {
+            server.close()
+        }
+    }
+
+    @Test
+    fun exposesAuthenticatedPerAppVpnExclusionControl() {
+        var firewall = "none"
+        fun policy(packageName: String) = "{\"package\":\"$packageName\",\"firewall\":\"$firewall\"}"
+        val server = RethinkControlServer(
+            token = token,
+            snapshot = { RethinkControlSnapshot("abcdef1234", true, TEST_VERSION) },
+            join = {},
+            leave = {},
+            port = 0,
+            getAppFirewallPolicy = ::policy,
+            setAppFirewallPolicy = { packageName, value ->
+                firewall = value
+                policy(packageName)
+            }
+        )
+        try {
+            server.start()
+            val initial = request(server.localPort, "GET", "/rethink/app/com.termux")
+            assertEquals(200, initial.first)
+            assertTrue(initial.second.contains("\"firewall\":\"none\""))
+
+            val excluded = request(
+                server.localPort,
+                "PUT",
+                "/rethink/app/com.termux",
+                body = "{\"firewall\":\"exclude\"}"
+            )
+            assertEquals(200, excluded.first)
+            assertTrue(excluded.second.contains("\"firewall\":\"exclude\""))
+
+            val restored = request(
+                server.localPort,
+                "PUT",
+                "/rethink/app/com.termux",
+                body = "{\"firewall\":\"none\"}"
+            )
+            assertEquals(200, restored.first)
+            assertTrue(restored.second.contains("\"firewall\":\"none\""))
+            assertEquals(400, request(
+                server.localPort,
+                "PUT",
+                "/rethink/app/com.termux",
+                body = "{\"firewall\":\"invalid\"}"
+            ).first)
+            assertEquals(401, request(server.localPort, "PUT", "/rethink/app/com.termux", auth = null).first)
         } finally {
             server.close()
         }

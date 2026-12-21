@@ -15,6 +15,7 @@ Usage:
   rethinkctl ip-version <mode> Set protocol: ipv4, ipv6, auto, or always-dual
   rethinkctl vpn [status]       Show whether Rethink's VPN is requested and active
   rethinkctl vpn start|stop    Start or stop Rethink's VPN service
+  rethinkctl captive-portal  Show Android's current Wi-Fi captive-portal detection
   rethinkctl proxy-lockdown    Show the experimental proxy lockdown state
   rethinkctl proxy-lockdown <on|off>  Enable or disable proxy lockdown
   rethinkctl logging           Show whether local DNS and connection logging is enabled
@@ -31,6 +32,8 @@ Usage:
   rethinkctl app block <pkg>   Block the package on all networks
   rethinkctl app metered <pkg>  Allow mobile and metered Wi-Fi
   rethinkctl app unmetered-only <pkg>  Allow only unmetered Wi-Fi
+  rethinkctl app vpn-exclude <pkg> <on|off|status>
+    Temporarily route an app outside Rethink's VPN and restore its prior policy on off
   rethinkctl logs [--package <pkg>] [--blocked | --allowed] [--limit <n>]
     Package filters include traffic attributed to other packages sharing the same Android UID.
 EOF
@@ -66,6 +69,10 @@ request() {
 }
 
 case ${1:-} in
+  captive-portal)
+    [[ $# == 1 ]] || { usage >&2; exit 2; }
+    request "$BASE_URL/rethink/captive-portal"
+    ;;
   version)
     [[ $# == 1 ]] || { usage >&2; exit 2; }
     request "$BASE_URL/rethink/version"
@@ -211,7 +218,12 @@ case ${1:-} in
       "$BASE_URL/rethink/console-logs"
     ;;
   app)
-    if [[ $# == 2 ]]; then
+    if [[ $# == 4 && $2 == vpn-exclude ]]; then
+      package=$3
+      action=vpn-exclude
+      bypass_action=$4
+      [[ $bypass_action == on || $bypass_action == off || $bypass_action == status ]] || { echo "Expected on, off, or status" >&2; usage >&2; exit 2; }
+    elif [[ $# == 2 ]]; then
       package=$2
       action=show
     elif [[ $# == 3 && ( $2 == allow || $2 == block || $2 == metered || $2 == unmetered-only ) ]]; then
@@ -222,7 +234,68 @@ case ${1:-} in
       exit 2
     fi
     [[ $package =~ ^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$ ]] || { echo "Invalid Android package name" >&2; exit 2; }
-    if [[ $action == show ]]; then
+    if [[ $action == vpn-exclude ]]; then
+      state_dir=${RETHINKCTL_STATE_DIR:-${PREFIX:-/data/data/com.termux/files/usr}/var/lib/rethinkctl/vpn-exclusions}
+      state_file="$state_dir/$package"
+      current_json=$(request "$BASE_URL/rethink/app/$package")
+      current_firewall=$(sed -n 's/.*"firewall":"\([^"]*\)".*/\1/p' <<<"$current_json")
+      case $current_firewall in
+        none|exclude|isolate|bypass_universal|bypass_dns_firewall) ;;
+        *) echo "Could not read the app's current VPN policy" >&2; exit 1 ;;
+      esac
+      case $bypass_action in
+        status)
+          if [[ -f $state_file ]]; then
+            printf 'temporarily excluded (saved policy: %s)\n' "$(<"$state_file")"
+          else
+            printf 'not temporarily excluded\n'
+          fi
+          ;;
+        on)
+          if [[ -f $state_file ]]; then
+            if [[ $current_firewall != exclude ]]; then
+              state_tmp="$state_file.$$"
+              printf '%s\n' "$current_firewall" > "$state_tmp"
+              chmod 600 "$state_tmp"
+              mv "$state_tmp" "$state_file"
+              request -X PUT --data '{"firewall":"exclude"}' "$BASE_URL/rethink/app/$package"
+            fi
+            printf 'temporary VPN exclusion active\n'
+          elif [[ $current_firewall == exclude ]]; then
+            printf 'app already has a persistent VPN exclusion; leaving it unchanged\n'
+          else
+            umask 077
+            mkdir -p "$state_dir"
+            state_tmp="$state_file.$$"
+            printf '%s\n' "$current_firewall" > "$state_tmp"
+            chmod 600 "$state_tmp"
+            mv "$state_tmp" "$state_file"
+            if ! request -X PUT --data '{"firewall":"exclude"}' "$BASE_URL/rethink/app/$package"; then
+              rm -f "$state_file"
+              exit 1
+            fi
+            printf 'temporarily excluded from Rethink VPN\n'
+          fi
+          ;;
+        off)
+          if [[ ! -f $state_file ]]; then
+            printf 'no temporary VPN exclusion to restore\n'
+          else
+            previous_firewall=$(<"$state_file")
+            case $previous_firewall in
+              none|exclude|isolate|bypass_universal|bypass_dns_firewall) ;;
+              *) echo "Invalid saved app VPN policy" >&2; exit 1 ;;
+            esac
+            if [[ $current_firewall == exclude ]]; then
+              request -X PUT --data "{\"firewall\":\"$previous_firewall\"}" "$BASE_URL/rethink/app/$package"
+            else
+              printf 'app VPN policy changed independently; preserving current policy\n'
+            fi
+            rm -f "$state_file"
+          fi
+          ;;
+      esac
+    elif [[ $action == show ]]; then
       request "$BASE_URL/rethink/app/$package"
     else
       request -X PUT --data "{\"policy\":\"$action\"}" "$BASE_URL/rethink/app/$package"
