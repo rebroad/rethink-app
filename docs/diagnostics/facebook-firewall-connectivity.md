@@ -9,6 +9,10 @@
 - Packet capture is off again. The new `rethinkctl logging` control is installed and verified on Flip7.
 - Live recheck (21:03–21:19 UTC): Rethink stayed active in DNS+Firewall, logging on, Proxy Lockdown off; Facebook was allowed on unmetered Wi-Fi (`firewall:none`). One virtual-display refresh showed a new post/image; the next showed the same post. Android logged Facebook TCP attempts and `Connection refused`; its Wi-Fi netId 368 does not prove VPN bypass because Android uses the physical default netId in secure-VPN socket metrics while VPN routing still applies ([AOSP](https://android.googlesource.com/platform/system/netd/+/refs/heads/main/server/NetworkController.cpp#279)). From Termux, HTTPS to `www.facebook.com` returned 200, Graph API returned 400, and `www.facebook.com` pinned to `157.240.212.1` returned 200. Rethink recorded allowed Termux flows to both Meta IPs; Facebook’s flow query remained empty. This narrows the issue to Facebook’s app/UID path but does not identify the cause.
 
+## s6 comparison (2026-12-21)
+
+- s6 is not a valid Facebook comparison: its `com.facebook.katana` package is `/system/app/Facebook_stub` (`versionName=stub`) with no `MAIN`/`LAUNCHER` activity, so its allow policy and empty flow logs say nothing about the real app.
+
 ## Next step
 
 Current hold: Flip7 was switched to DNS-only while the user needed Facebook. Treat the firewall diagnosis as pending until DNS+Firewall is restored for a controlled capture.
