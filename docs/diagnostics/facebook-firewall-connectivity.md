@@ -8,7 +8,7 @@
 - Termux `curl -4 https://www.facebook.com` returned HTTP 200 while DNS+Firewall was on; IPv6 curl failed because there is no route. Termux reached the same Meta IPv4 `57.144.26.8:443` at TCP level (TLS ended unexpectedly). Rethink recorded this Termux flow as allowed (`No Rule`). Facebook-filtered Rethink records remained empty, including after refresh. This confirms a Facebook UID/app-path problem, but not yet which Rethink or Android decision causes it.
 - Proxy Lockdown is off. Do not leave Facebook in an all-networks allow policy; keep its unmetered-only policy.
 - Short follow-up: launched Facebook silently on the virtual display in DNS+Firewall; the feed rendered, but fresh uncached content was not proven. The CLI still returned no Facebook flow rows. Repeated `127.0.0.1:7892` refusals were from UID 10486, shared by Termux apps, not Facebook. Restored DNS and the original media volume, then stopped Facebook.
-- Current read-only recheck after the v284 install: Facebook process exists, but `rethinkctl logs --package com.facebook.katana` and filtered Android logcat returned no Facebook flow or socket-error records. No Firewall-mode capture was attempted while Flip7 is in use.
+- Current read-only SSH recheck: Flip7 is in DNS mode on Rethink v284, logging is on, and Facebook remains `unmetered-only` with `firewall:none`. `rethinkctl logs --package com.facebook.katana` is empty; recent rows contain only SSH/ADB management traffic, so there is no fresh Facebook request to diagnose. No Firewall-mode capture was attempted while Flip7 is in use.
 
 ## Current evidence (2026-12-20)
 
