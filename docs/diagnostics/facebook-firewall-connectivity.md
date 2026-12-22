@@ -12,6 +12,7 @@
 - Android's `TRACK_DEFAULT` for Facebook is satisfied by the VPN (netId 155). The VPN is non-bypassable; Facebook's non-VPN Wi-Fi listeners do not prove socket binding. Android lockdown is off.
 - Rethink does log `graph.facebook.com` and connections for Instagram UID 10399. That is not evidence of Facebook UID 10713 traffic.
 - Android's TCP logger labels both Facebook and successfully logged Termux connections as netId 154; this does not prove a Wi-Fi bypass. UID route lookup selects `tun0`.
+- Facebook and Chrome also match in Android App info (`Manage app if unused` enabled), background app-op, standby bucket, and explicit data-policy state; no Android per-app network-setting difference was found.
 - Earlier, Facebook reached `login-success` in DNS-only and succeeded when temporarily excluded from the VPN, but the visible feed may be cached and did not reliably refresh. A temporary allow-all Rethink policy did not fix the normal VPN path.
 - A fresh DNS-only virtual-display refresh showed a different feed item, but Facebook still had no Rethink flow record; this is not enough to prove uncached loading. DNS+Firewall was restored afterward.
 - Chrome and Termux can connect through Rethink. Pi3 is not involved in the current test.
