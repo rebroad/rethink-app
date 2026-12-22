@@ -15,6 +15,7 @@
 - During repeated connects to `57.144.62.3:443`, a 15-second capture on Pi3's `.194` ZeroTier interface saw zero packets. These Facebook attempts are not traversing the Pi3 exit route.
 - A control request to the same IP from hpenvy succeeded, but hpenvy's default route at the time was Flip7's USB tether (`10.250.76.99`), not hpenvy Wi-Fi. It does not establish direct VILAGALE reachability; a host-only Wi-Fi route probe was denied by local `CAP_NET_ADMIN` restrictions and made no route change.
 - On 2026-12-22, opening a Facebook notification's Replies page on the virtual display left a loading skeleton. During DNS-only mode, Android logged repeated UID 10713 DNS results as `7 (NODATA)` on VPN netId 136, TCP connect attempts to `57.144.62.141:443` and `57.144.62.3:443`, and `HQSession` socket writes failing with `No route to host, Operation not permitted`. Rethink CLI returned no Facebook DNS or connection rows. This controlled page request also stalled in DNS-only, so it does not isolate Firewall mode or prove a Rethink firewall denial.
+- With DNS+Firewall restored and the VPN active, Termux received HTTP 200 from `www.facebook.com` and HTTP 400 from `graph.facebook.com`; Rethink logged allowed DNS and HTTPS rows for both. Facebook remains allowed on unmetered Wi-Fi and is not temporarily VPN-excluded. General endpoint reachability works from Termux; the failure is specific to the Facebook app path or behavior.
 
 ## Next step
 
