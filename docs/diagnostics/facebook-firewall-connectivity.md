@@ -10,6 +10,8 @@
 - A fresh virtual-display launch showed the Facebook feed in DNS mode; `ip route get 57.144.62.141 uid 10713` selected Wi-Fi and Rethink had no Facebook flow records. This does not prove a new uncached response or explain Firewall mode.
 - In a brief DNS+Firewall run, the same UID route selected `tun0` and the VPN UID range included 10713. Android logged repeated TCP connects to `57.144.62.141:443` followed by Meta's `network disconnected`; Rethink had no fresh Facebook flow or Firestack `ns: tcp` record.
 - As a control, Termux received HTTP 200 from the same Meta IP through `tun0`, and Rethink recorded the UID 10486 connection. Facebook's persisted `METERED` status is the internal block-metered setting that implements `unmetered-only`, so it should allow the current Wi-Fi.
+- A later foreground refresh failed with `SO_ERROR: Connection refused` for Meta IPs `57.144.62.3` and `157.240.212.23`. Termux received HTTP 200 from both exact IPs in Firewall mode. Facebook's cumulative UID byte counters did not change across the refresh and no current Facebook flow was recorded.
+- Android NetPolicy showed Facebook as `TOP` with `effective=NONE`; only background traffic was blocked. This does not explain the foreground failure. Firestack's local AAR sidecar matches `origin/n2` commit `8c67cc0420fc66836e6bd25c138325bc2f3334de`; recent commits there are ICMP-only.
 - Android reports Facebook's Wi-Fi `LISTEN` and `TRACK_DEFAULT` network callbacks. These monitor network availability and do not prove which network its sockets use.
 - The CLI currently reports Facebook firewall status `none` and no temporary VPN exclusion. Rethink's console still contains an earlier VPN-builder message excluding `com.facebook.katana`; current VPN UID ranges include UID 10713. Treat the old message as a possible stale/configuration mismatch, not proof of the current route.
 - Facebook and Chrome match on Android background-data/app-op state, standby bucket, and `Manage app if unused`; Data Saver is off. Changing Facebook's background-data allowance did not fix it.
@@ -20,4 +22,4 @@
 
 ## Next step
 
-Trace one Facebook TCP attempt at TUN ingress and the Firestack callback boundary. Keep `unmetered-only`; do not mark progress until uncached Facebook data repeatedly loads with Firewall active.
+Trace one Facebook TCP attempt before TUN ingress to determine why Android reports refusal without a UID byte increase or Firestack callback. Keep `unmetered-only`; do not mark progress until uncached Facebook data repeatedly loads with Firewall active.
