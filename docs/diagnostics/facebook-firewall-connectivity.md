@@ -12,6 +12,7 @@
 - Earlier evidence: Facebook IPv6 fails without an IPv6 route; DNS answers for `graph.facebook.com` were allowed. A stale/uncached distinction remains unresolved.
 - Source review found the fallback UID cache key omitted the local socket port, allowing owner-lookup failures to reuse another socket's app UID for the same destination. The key now includes that port; Rethink's internal DNS requests remain excluded from caching. This is a plausible attribution fix, not yet verified as the Facebook connectivity fix.
 - After installing that build, Android still logged Facebook UID 10713 TCP attempts on Wi-Fi netId 134; Rethink's VPN is netId 136 and includes UID 10713, but its flow log has no main Facebook rows. Connectivity also shows Facebook requesting a `NOT_VPN` network. Facebook resolver errors report `NODATA` and its app logs report connection refused. This points to a Facebook-selected underlay path, but the exact socket binding and DNS name remain to be identified.
+- The active Rethink VPN reports `bypassable=false`. Android records Facebook's failed DNS lookups on VPN netId 136 but TCP attempts on Wi-Fi netId 134. With Android lockdown enabled, apps that bind to a specific non-VPN network lose connectivity rather than falling back through the VPN ([Android VPN guide](https://developer.android.com/develop/connectivity/vpn)).
 - During repeated connects to `57.144.62.3:443`, a 15-second capture on Pi3's `.194` ZeroTier interface saw zero packets. These Facebook attempts are not traversing the Pi3 exit route.
 
 ## Next step
