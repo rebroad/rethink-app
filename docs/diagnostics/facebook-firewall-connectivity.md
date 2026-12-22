@@ -20,6 +20,7 @@
 - In that same DNS+Firewall mode, a Termux HTTPS request returned HTTP 200 and Rethink recorded its allowed connection. Android's TCP logger reported netId 154 for both Termux and Facebook, so this field does not distinguish a tunneled connection from a bypass. The NODATA records lack query name/type, so they do not establish which lookup failed.
 - Android shows Facebook registering listeners for non-VPN Wi-Fi networks, but that does not prove socket binding. The VPN reports `bypassable=false`; explicit Wi-Fi bypass remains unproven.
 - A fresh headless-display launch showed the feed in DNS mode, but cached content cannot be ruled out. A brief DNS+Firewall refresh still produced no flow record for Facebook UID 10713; the only new Meta-domain flow was `com.facebook.stella` UID 10409. DNS mode was restored.
+- UID-filtered Android logs provide a useful mode comparison: Facebook UID 10713 reached `login-success` in DNS mode, while in DNS+Firewall it resolved addresses then repeatedly got `SO_ERROR: Connection refused`. Rethink recorded no UID 10713 flows during the latter; Facebook was covered by the active VPN and not temporarily excluded. DNS mode is restored.
 
 ## Next step
 
