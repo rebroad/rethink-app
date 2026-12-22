@@ -54,6 +54,8 @@ class RethinkControlServer(
     private val setProxyLockdown: ((Boolean) -> Boolean)? = null,
     private val getLocalLogging: (() -> Boolean)? = null,
     private val setLocalLogging: ((Boolean) -> Boolean)? = null,
+    private val getPcapMode: (() -> String)? = null,
+    private val setPcapMode: ((String) -> String)? = null,
     private val getAppFirewallPolicy: ((String) -> String?)? = null,
     private val setAppNetworkPolicy: ((String, String) -> String?)? = null,
     private val getConnectionLogs: ((String?, Boolean?, Int) -> String)? = null,
@@ -365,6 +367,28 @@ class RethinkControlServer(
                     val update = setLocalLogging
                         ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"local logging control is unavailable\"}")
                     respond(socket, 200, "OK", "{\"enabled\":${update(enabled)}}")
+                }
+                else -> methodNotAllowed(socket, "GET, PUT")
+            }
+            return
+        }
+        if (path == "/rethink/pcap") {
+            when (method) {
+                "GET" -> {
+                    val read = getPcapMode
+                        ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"packet capture control is unavailable\"}")
+                    respond(socket, 200, "OK", "{\"mode\":\"${read()}\"}")
+                }
+                "PUT", "POST" -> {
+                    val mode = Regex("\\\"mode\\\"\\s*:\\s*\\\"([^\\\"]+)\\\"")
+                        .find(body)?.groupValues?.get(1)
+                        ?: return respond(socket, 400, "Bad Request", "{\"error\":\"mode must be off or logcat\"}")
+                    if (mode !in setOf("off", "logcat")) {
+                        return respond(socket, 400, "Bad Request", "{\"error\":\"mode must be off or logcat\"}")
+                    }
+                    val update = setPcapMode
+                        ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"packet capture control is unavailable\"}")
+                    respond(socket, 200, "OK", "{\"mode\":\"${update(mode)}\"}")
                 }
                 else -> methodNotAllowed(socket, "GET, PUT")
             }

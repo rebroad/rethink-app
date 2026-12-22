@@ -24,6 +24,7 @@ import com.celzero.bravedns.service.PersistentState
 import com.celzero.bravedns.service.VpnController
 import com.celzero.bravedns.util.InternetProtocol
 import com.celzero.bravedns.util.Logger
+import com.celzero.bravedns.util.PcapMode
 import com.celzero.bravedns.zerotier.ZeroTierManager
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.withLock
@@ -78,6 +79,8 @@ class RethinkControlServerFactory(
                 persistentState.logsEnabled = enabled
                 persistentState.logsEnabled
             },
+            getPcapMode = ::getPcapMode,
+            setPcapMode = ::setPcapMode,
             getAppFirewallPolicy = ::appFirewallPolicyJson,
             setAppNetworkPolicy = ::setAppNetworkPolicy,
             setAppFirewallPolicy = ::setAppFirewallPolicy,
@@ -97,6 +100,21 @@ class RethinkControlServerFactory(
         GoVpnAdapter.setLogLevel(level, Logger.uiLogLevel.toInt(), persistentState.includeFileTrace)
         Logger.updateConfigLevel(persistentState.goLoggerLevel)
         return level
+    }
+
+    private fun getPcapMode(): String = when (PcapMode.getPcapType(persistentState.pcapMode)) {
+        PcapMode.NONE -> "off"
+        PcapMode.LOGCAT -> "logcat"
+        PcapMode.EXTERNAL_FILE -> "file"
+    }
+
+    private fun setPcapMode(mode: String): String {
+        when (mode) {
+            "off" -> appConfig.setPcap(PcapMode.NONE.id)
+            "logcat" -> appConfig.setPcap(PcapMode.LOGCAT.id, PcapMode.ENABLE_PCAP_LOGCAT)
+            else -> error("unsupported packet capture mode")
+        }
+        return mode
     }
 
     private fun consoleLogsJson(contains: String?, minLevel: Int, limit: Int): String {

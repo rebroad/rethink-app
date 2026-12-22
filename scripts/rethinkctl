@@ -20,6 +20,8 @@ Usage:
   rethinkctl proxy-lockdown <on|off>  Enable or disable proxy lockdown
   rethinkctl logging           Show whether local DNS and connection logging is enabled
   rethinkctl logging <on|off>  Enable or disable local DNS and connection logging
+  rethinkctl pcap              Show packet capture mode (off, logcat, or file)
+  rethinkctl pcap <off|logcat> Control header-only TUN packet summaries in Logcat
   rethinkctl log-level         Show the Firestack log level
   rethinkctl log-level <level> Set level: 0-7, verbose, debug, info, warn, error, stacktrace, or none
   rethinkctl console-logs [--contains <text>] [--min-level <0-8>] [--limit <n>]
@@ -163,6 +165,20 @@ case ${1:-} in
         *) echo "Expected on or off" >&2; usage >&2; exit 2 ;;
       esac
       request -X PUT --data "{\"enabled\":$enabled}" "$BASE_URL/rethink/logging"
+    else
+      usage >&2
+      exit 2
+    fi
+    ;;
+  pcap)
+    if [[ $# == 1 ]]; then
+      request "$BASE_URL/rethink/pcap"
+    elif [[ $# == 2 ]]; then
+      case ${2,,} in
+        off|logcat) mode=${2,,} ;;
+        *) echo "Expected off or logcat" >&2; usage >&2; exit 2 ;;
+      esac
+      request -X PUT --data "{\"mode\":\"$mode\"}" "$BASE_URL/rethink/pcap"
     else
       usage >&2
       exit 2

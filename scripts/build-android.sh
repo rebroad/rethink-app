@@ -37,6 +37,7 @@ else
 fi
 INSTALL=0
 INSTALL_TARGET=both
+RUN_TESTS=1
 
 while (($#)); do
   case "$1" in
@@ -47,9 +48,11 @@ while (($#)); do
       INSTALL_TARGET=$2
       shift
       ;;
+    --skip-tests) RUN_TESTS=0 ;;
     -h|--help)
-      echo "Usage: $0 [--install] [--install-target s6|flip7|both]"
+      echo "Usage: $0 [--install] [--install-target s6|flip7|both] [--skip-tests]"
       echo "--install targets both phones by default; --install-target selects one or both."
+      echo "--skip-tests builds and optionally installs without running focused unit tests."
       exit 0
       ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
@@ -167,13 +170,17 @@ GRADLE_ZEROTIER_ARGS+=("-PfirestackRepo=local" "-PfirestackAar=$FIRESTACK_AAR" "
 "$ROOT/gradlew" :app:assembleFdroidFullDebug "${GRADLE_ZEROTIER_ARGS[@]}" --no-daemon --no-configuration-cache --console=plain
 
 TEST_STATUS=0
-"$ROOT/gradlew" :app:testFdroidFullDebugUnitTest \
-  --tests 'com.celzero.bravedns.zerotier.*' \
-  --tests 'com.celzero.bravedns.control.*' \
-  --tests 'com.celzero.bravedns.tunnel.TunDnsManagerTest' \
-  --tests 'com.celzero.bravedns.adapter.SummaryStatsEndpointLabelTest' \
-  --tests 'com.celzero.bravedns.database.ConnectionTrackerDAOTest' \
-  "${GRADLE_ZEROTIER_ARGS[@]}" --no-daemon --no-configuration-cache --max-workers=1 --console=plain || TEST_STATUS=$?
+if (( RUN_TESTS )); then
+  "$ROOT/gradlew" :app:testFdroidFullDebugUnitTest \
+    --tests 'com.celzero.bravedns.zerotier.*' \
+    --tests 'com.celzero.bravedns.control.*' \
+    --tests 'com.celzero.bravedns.tunnel.TunDnsManagerTest' \
+    --tests 'com.celzero.bravedns.adapter.SummaryStatsEndpointLabelTest' \
+    --tests 'com.celzero.bravedns.database.ConnectionTrackerDAOTest' \
+    "${GRADLE_ZEROTIER_ARGS[@]}" --no-daemon --no-configuration-cache --max-workers=1 --console=plain || TEST_STATUS=$?
+else
+  echo "Skipping focused unit tests by request."
+fi
 
 if (( INSTALL )); then
   if [[ "$INSTALL_TARGET" == both ]]; then
