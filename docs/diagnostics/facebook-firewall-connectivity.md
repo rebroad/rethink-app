@@ -4,7 +4,7 @@
 
 - Flip7 has Rethink `v0.5.8-297-gcca901b57` (`cca901b575eaefc1cd4ae5d83dcf5bef23ecf023`), active in DNS mode. Wi-Fi `VILAGALE` is connected and unmetered (netId 154); the VPN is netId 155.
 - Facebook UID 10713 is allowed, `unmetered-only`, and has no Rethink firewall block. The VPN UID range includes Facebook. Rethink logs are enabled at level 2; Facebook package flow logs are empty.
-- Facebook's checked Android settings match Booking.com: background data allowed, `RUN_IN_BACKGROUND=default`, battery `Optimised`, and “Manage app if unused” on. Data Saver is off. Matching these settings did not resolve or prove Facebook access.
+- Facebook's checked Android settings match Booking.com and Chrome: background data allowed, `RUN_IN_BACKGROUND=default`, battery `Optimised`, and “Manage app if unused” on. Data Saver is off. Matching these settings did not resolve or prove Facebook access.
 
 ## Findings
 
@@ -19,6 +19,7 @@
 - A later live check found Wi-Fi disconnected, with Rethink having no underlay; its DoH requests failed `network is unreachable`. Reconnecting to VILAGALE restored a validated unmetered IPv4 underlay (netId 154). After a Rethink restart, a controlled DNS+Firewall test showed the VPN on netId 155 with the IPv4 default route on `tun0`, and `ip route get 57.144.62.141 uid 10713` selected `tun0`. Facebook's UID still generated quick, unblocked `NODATA` events and repeated Meta TCP connects with `err=115` (in progress); Rethink had no Facebook flow records.
 - In that same DNS+Firewall mode, a Termux HTTPS request returned HTTP 200 and Rethink recorded its allowed connection. Android's TCP logger reported netId 154 for both Termux and Facebook, so this field does not distinguish a tunneled connection from a bypass. The NODATA records lack query name/type, so they do not establish which lookup failed.
 - Android shows Facebook registering listeners for non-VPN Wi-Fi networks, but that does not prove socket binding. The VPN reports `bypassable=false`; explicit Wi-Fi bypass remains unproven.
+- A fresh headless-display launch showed the feed in DNS mode, but cached content cannot be ruled out. A brief DNS+Firewall refresh still produced no flow record for Facebook UID 10713; the only new Meta-domain flow was `com.facebook.stella` UID 10409. DNS mode was restored.
 
 ## Next step
 
