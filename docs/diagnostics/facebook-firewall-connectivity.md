@@ -4,6 +4,7 @@
 - Flip7 is in DNS mode with Rethink active; Wi-Fi VILAGALE is unmetered.
 - Facebook UID 10713 is `unmetered-only`, firewall status `none`, with no temporary exclusion.
 - Firewall-mode Facebook access remains unresolved. Keep its GOAL progress at 0% until uncached content loads with Firewall active.
+- A fresh virtual-display launch and refresh changed the visible feed in DNS mode, but Rethink returned no Facebook flow records and Android logged no TCP connect for UID 10713. This does not distinguish cached app data from a request outside the observed logging path, and does not verify Firewall mode.
 
 ## Findings
 - DNS mode displayed a feed, but cached content was not ruled out.
