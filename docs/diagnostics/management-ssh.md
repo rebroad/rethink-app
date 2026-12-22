@@ -11,9 +11,8 @@
 - With s6's VPN stopped, USB-forwarded SSH still reached the CLI (`version`, `mode`, and VPN status). `vpn start` restored active DNS+Firewall and the Pi3 default route.
 - At the earlier s6-focused check, Flip7 was in DNS-only mode while the user needed Facebook; see the current recheck below for its updated SSH status.
 
-## Latest recheck (2026-12-21)
+## Latest recheck (2026-12-22)
 
-- The host remains joined to `insane_puskas` at `.192.5`, and s6 remains online at `.192.6`. Both can no longer reach Flip7 `.192.7`: host ZeroTier neighbor state is `FAILED`, and s6 ping gets no replies. Host SSH reports `No route to host` after the network handshake probe.
-- The merged proxy's USB fallback has no attached Flip7 ADB device on the discovered servers, so Flip7 SSH is currently unavailable. The observed failure is consistent with Flip7's management ZeroTier peer being offline; its phone-side network/sshd state cannot be checked over this path.
-- Earlier on 2026-12-21, host-to-phone SSH worked over `.192` for both s6 and Flip7, and both phones SSHed to hpenvy. S6's USB fallback was separately verified through ADB server `15042`. Flip7's physical USB fallback remains unverified.
-- The merged proxy uses its `s6` and `flip7` profiles and now passes its SSH key-scan output correctly; when a device is reachable it tries `.192` before ADB fallback.
+- Flip7's `.192.7` peer returned online. Host-to-Flip7 SSH succeeded through the merged proxy, and `ssh hpenvy hostname` from Flip7 returned `HP-ENVY-x360` over `.192`.
+- S6 host-to-phone and phone-to-host SSH, and its USB ADB fallback, remain verified. Flip7 physical USB fallback remains untested; its current ADB connection is wireless over `.192`.
+- The merged proxy uses separate `s6` and `flip7` profiles, tries `.192` first, and falls back to USB ADB if the SSH handshake fails.
