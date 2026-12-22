@@ -22,8 +22,6 @@ class ConnectionTracer(ctx: Context) {
     companion object {
         private const val CACHE_BUILDER_WRITE_EXPIRE_SEC: Long = 300
         private const val CACHE_BUILDER_MAX_SIZE: Long = 1000
-        // key format (Prot 17|Src 10.111.222.1| Dst 10.111.222.3| Dst port 53)
-        private const val DNS_KEY = "17|10.111.222.1|10.111.222.3|53"
         private const val SEPARATOR = "|"
     }
 
@@ -100,7 +98,7 @@ class ConnectionTracer(ctx: Context) {
             uid = cm.getConnectionOwnerUid(protocol, local, remote)
             Logger.d(LOG_TAG_VPN, "getUidQ: $uid, $key, ${uidCache.getIfPresent(key)}")
             if (uid != Constants.INVALID_UID) {
-                addUidToCache(key, uid)
+                addUidToCache(key, uid, protocol, local, remote)
                 return uid
             }
         } catch (secEx: SecurityException) {
@@ -170,9 +168,20 @@ class ConnectionTracer(ctx: Context) {
         return !isUnspecifiedIp(destIp)
     }
 
-    private fun addUidToCache(key: String, uid: Int) {
-        // do not cache the DNS request (key: 17|10.111.222.1|10.111.222.3|53)
-        if (key == DNS_KEY) return
+    private fun addUidToCache(
+        key: String,
+        uid: Int,
+        protocol: Int,
+        local: InetSocketAddress,
+        remote: InetSocketAddress
+    ) {
+        // Do not cache Rethink's internal DNS requests. Their local source port
+        // varies, so identify them by protocol and endpoint instead of cache key.
+        if (protocol == Protocol.UDP.protocolType &&
+            local.address.hostAddress == "10.111.222.1" &&
+            remote.address.hostAddress == "10.111.222.3" &&
+            remote.port == 53
+        ) return
 
         Logger.d(LOG_TAG_VPN, "getUidQ: addUidToCache; cache put: $uid, $key")
         try {
@@ -190,6 +199,8 @@ class ConnectionTracer(ctx: Context) {
         return protocol.toString() +
             SEPARATOR +
             local.address.hostAddress +
+            SEPARATOR +
+            local.port +
             SEPARATOR +
             remote.address.hostAddress +
             SEPARATOR +

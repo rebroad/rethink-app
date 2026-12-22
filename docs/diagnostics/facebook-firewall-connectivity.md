@@ -9,7 +9,8 @@
 - Pi3 saw UDP/443 packets from Flip7 `.194.7` to Meta IPs with replies. Matching Firestack source ports identified those flows as Instagram UID 10399, not Facebook.
 - A temporary DNS-only comparison left the same feed item visible and produced no Facebook CLI rows; it was inconclusive. DNS+Firewall was restored, with the VPN active and the Pi3 default route enabled.
 - Earlier evidence: Facebook IPv6 fails without an IPv6 route; DNS answers for `graph.facebook.com` were allowed. A stale/uncached distinction remains unresolved.
+- Source review found the fallback UID cache key omitted the local socket port, allowing owner-lookup failures to reuse another socket's app UID for the same destination. The key now includes that port; Rethink's internal DNS requests remain excluded from caching. This is a plausible attribution fix, not yet verified as the Facebook connectivity fix.
 
 ## Next step
 
-Trace Facebook UID 10713's TCP/UDP socket through Android's VPN interface into Firestack to find why these requests are absent from Rethink's flow callbacks; correlate that with the `HQSession` socket error. Keep Facebook at 0% until repeated uncached loading succeeds with Firewall active.
+Build and install the cache-key fix, then capture Facebook UID 10713 flows and correlate them with the `HQSession` socket error. Keep Facebook at 0% until repeated uncached loading succeeds with Firewall active.
