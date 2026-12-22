@@ -9,13 +9,14 @@
 ## Evidence
 
 - Facebook logs DNS success through VPN netId 155, then TCP attempts to Meta addresses and `SO_ERROR: Connection refused` / `network disconnected`. Rethink has no Facebook UID query or connection record, even during a brief level-0 capture. The matching background-network setting did not help.
-- Android's `TRACK_DEFAULT` for Facebook is satisfied by the VPN (netId 155). Facebook also listens for non-VPN Wi-Fi changes, but that does not prove a socket is bound to Wi-Fi. Android lockdown is off.
+- Android's `TRACK_DEFAULT` for Facebook is satisfied by the VPN (netId 155). The VPN is non-bypassable; Facebook's non-VPN Wi-Fi listeners do not prove socket binding. Android lockdown is off.
 - Rethink does log `graph.facebook.com` and connections for Instagram UID 10399. That is not evidence of Facebook UID 10713 traffic.
 - Android's TCP logger labels both Facebook and successfully logged Termux connections as netId 154; this does not prove a Wi-Fi bypass. UID route lookup selects `tun0`.
 - Earlier, Facebook reached `login-success` in DNS-only and succeeded when temporarily excluded from the VPN, but the visible feed may be cached and did not reliably refresh. A temporary allow-all Rethink policy did not fix the normal VPN path.
 - A fresh DNS-only virtual-display refresh showed a different feed item, but Facebook still had no Rethink flow record; this is not enough to prove uncached loading. DNS+Firewall was restored afterward.
 - Chrome and Termux can connect through Rethink. Pi3 is not involved in the current test.
+- Source inspection: Firestack invokes Rethink's flow callback for TCP proxy and error paths; Rethink logs and persists each callback when logging is enabled. Other apps produce those records, but Facebook does not. Its failed connect is therefore not reaching the normal flow callback, or Facebook has an app-specific callback gap.
 
 ## Next step
 
-Find why Facebook's VPN-path TCP attempts fail after DNS succeeds, and why Rethink records no UID 10713 flow. Obtain direct socket-route evidence; do not infer bypass from netId 154 alone. Keep the unmetered-only policy and 0% tracker until uncached Facebook data loads repeatedly with Firewall active.
+Trace Facebook's packet at the TUN/Firestack callback boundary to distinguish Android delivery from an app-specific Firestack omission. Do not infer bypass from netId 154 alone. Keep the unmetered-only policy and 0% tracker until uncached Facebook data loads repeatedly with Firewall active.
