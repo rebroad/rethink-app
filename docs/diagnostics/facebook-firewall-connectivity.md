@@ -7,6 +7,8 @@
 
 ## Findings
 
+- A fresh virtual-display launch showed the Facebook feed in DNS mode; `ip route get 57.144.62.141 uid 10713` selected Wi-Fi and Rethink had no Facebook flow records. This does not prove a new uncached response or explain Firewall mode.
+- The CLI currently reports Facebook firewall status `none` and no temporary VPN exclusion. Rethink's console still contains an earlier VPN-builder message excluding `com.facebook.katana`; current VPN UID ranges include UID 10713. Treat the old message as a possible stale/configuration mismatch, not proof of the current route.
 - Facebook and Chrome match on Android background-data/app-op state, standby bucket, and `Manage app if unused`; Data Saver is off. Changing Facebook's background-data allowance did not fix it.
 - In DNS+Firewall, Android logged Facebook DNS success and repeated TCP connect attempts to `57.144.62.141:443`; Rethink logged no flow or raw console event for UID 10713. Other Meta UIDs did appear. Facebook's UID route lookup selected `tun0`.
 - Temporarily excluding Facebook changed its route to direct Wi-Fi, but the feed did not visibly refresh. The exclusion was cleared and DNS mode restored. Earlier apparent loads in DNS mode or while excluded may have shown cached content; a temporary allow-all policy also did not fix Firewall mode.
