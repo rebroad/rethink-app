@@ -2,18 +2,14 @@
 
 ## Current evidence (2026-12-22)
 
-- Flip7 runs Rethink `v0.5.8-284-g018bc9e99` with Firestack `origin/n2` `8c67cc0420fc66836e6bd25c138325bc2f3334de`. VPN is active in DNS+Firewall; logging is on. Facebook UID 10713 is `unmetered-only` with no app firewall block. Its ZeroTier default route points to Pi3 `.194.3`.
-- A refresh on scrcpy display 32 changed the visible feed. A brief Pi3 capture saw HTTPS from Flip7 `.194.7`, but headers did not identify Facebook or its UID. Rethink returned no Facebook DNS or connection rows. This neither proves uncached content loaded nor identifies a firewall block.
-- Android names Rethink as the always-on VPN; `always_on_vpn_lockdown=0`. Proxy Lockdown is off. Keep Facebook unmetered-only.
-- Earlier tests found Facebook IPv6 attempts fail with no IPv6 route, while Termux can reach Facebook over IPv4 with DNS+Firewall active. Neither result proves the firewall is blocking Facebook.
-- Source audit: Rethink stores connection rows from Firestack flow callbacks in `TunFlowManager`. We still need a UID-attributed decision for Facebook’s actual request; Pi3 packet headers cannot provide it.
-
-## Earlier useful evidence
-
-- Facebook process logs showed IPv6 `No route to host`, IPv4 `Connection refused`, and DNS NODATA events marked `isBlocked=false`.
-- A prior TUN capture saw `graph.facebook.com` DNS and Meta TCP/UDP traffic, but no UID attribution. Rethink logged Meta AI UID 10409, not Facebook UID 10713.
-- S6 is not a valid comparison: its Facebook package is a stub with no launcher activity.
+- Flip7 is in DNS+Firewall with Rethink active and logging at debug. Facebook UID 10713 is allowed, `unmetered-only`, and has no app firewall block. Wi-Fi `VILAGALE` is unmetered; Android VPN lockdown and Proxy Lockdown are off.
+- Android's active VPN includes UID 10713 and has an IPv4 default route through `tun1`; IPv6 is explicitly unreachable. The Pi3 ZeroTier network advertises `0.0.0.0/0` via `192.168.194.3`.
+- A refresh on scrcpy virtual display 34 left the same recent feed item visible, so it did not prove uncached loading. Facebook's process logs report `Connection refused`, `No address associated with hostname`, and `network disconnected`; Android also logged repeated UID 10713 TCP connects to `57.144.62.141:443` and `HQSession` socket-write errors: `No route to host, Operation not permitted`.
+- In that same interval, Rethink's PID-filtered flow logs had no UID 10713 flow for that address. Rethink did log and allow similar Meta flows from Meta AI UID 10409 and Instagram UID 10399. No Facebook-specific Rethink firewall denial is evidenced.
+- Pi3 saw UDP/443 packets from Flip7 `.194.7` to Meta IPs with replies. Matching Firestack source ports identified those flows as Instagram UID 10399, not Facebook.
+- A temporary DNS-only comparison left the same feed item visible and produced no Facebook CLI rows; it was inconclusive. DNS+Firewall was restored, with the VPN active and the Pi3 default route enabled.
+- Earlier evidence: Facebook IPv6 fails without an IPv6 route; DNS answers for `graph.facebook.com` were allowed. A stale/uncached distinction remains unresolved.
 
 ## Next step
 
-Capture a Facebook request with Rethink/Firestack UID decisions and correlate them with the app’s socket errors. Facebook remains at 0% until repeated uncached loading works with Firewall active.
+Trace Facebook UID 10713's TCP/UDP socket through Android's VPN interface into Firestack to find why these requests are absent from Rethink's flow callbacks; correlate that with the `HQSession` socket error. Keep Facebook at 0% until repeated uncached loading succeeds with Firewall active.
