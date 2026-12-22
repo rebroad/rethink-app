@@ -2,7 +2,7 @@
 
 ## Current state (2026-12-22)
 
-- Flip7 has Rethink `v0.5.8-297-gcca901b57` (`cca901b575eaefc1cd4ae5d83dcf5bef23ecf023`), active in DNS mode. Wi-Fi `VILAGALE` is connected and unmetered (netId 154); the VPN is netId 155.
+- Flip7 has Rethink `v0.5.8-297-gcca901b57` (`cca901b575eaefc1cd4ae5d83dcf5bef23ecf023`), active in DNS+Firewall mode. Wi-Fi `VILAGALE` is connected and unmetered (netId 154); the VPN is netId 155.
 - Facebook UID 10713 is allowed, `unmetered-only`, and has no Rethink firewall block. The VPN UID range includes Facebook. Rethink logs are enabled at level 2; Facebook package flow logs are empty.
 - Facebook's checked Android settings match Booking.com and Chrome: background data allowed, `RUN_IN_BACKGROUND=default`, battery `Optimised`, and “Manage app if unused” on. Data Saver is off. Matching these settings did not resolve or prove Facebook access.
 
@@ -20,8 +20,9 @@
 - In that same DNS+Firewall mode, a Termux HTTPS request returned HTTP 200 and Rethink recorded its allowed connection. Android's TCP logger reported netId 154 for both Termux and Facebook, so this field does not distinguish a tunneled connection from a bypass. The NODATA records lack query name/type, so they do not establish which lookup failed.
 - Android shows Facebook registering listeners for non-VPN Wi-Fi networks. Cumulative netstats have Wi-Fi-only entries for UID 10713, while Termux and Chrome also have VPN entries; these counters cannot identify the route of a particular request. This makes Wi-Fi-bound sockets a lead, not a confirmed cause. The VPN reports `bypassable=false`.
 - A fresh headless-display launch showed the feed in DNS mode, but cached content cannot be ruled out. A brief DNS+Firewall refresh still produced no flow record for Facebook UID 10713; the only new Meta-domain flow was `com.facebook.stella` UID 10409. DNS mode was restored.
+- Android's background-network rule was temporarily set to `allow` to match Chrome. With DNS+Firewall active, Facebook still failed: Android logged DNS success for UID 10713 on VPN netId 155, then Meta TCP attempts on netId 154 (`EINPROGRESS`) followed by `SO_ERROR: Connection refused`. A brief Rethink very-verbose capture had no DNS response for UID 10713 and no Facebook flow record; log level was restored to 2. Facebook remains unmetered-only in Rethink.
 - UID-filtered Android logs provide a useful mode comparison: Facebook UID 10713 reached `login-success` in DNS mode, while in DNS+Firewall it resolved addresses then reported repeated TCP refusal/network-disconnected errors. The immediate capture showed no matching Firestack TCP errors or Rethink flows, although Firestack logged SSH TUN traffic; a 107-second pre/post netstats snapshot showed no Facebook byte-counter change. This suggests rejection before observable network traffic but does not prove socket binding. DNS mode is restored.
 
 ## Next step
 
-Determine whether Facebook binds TCP sockets to Wi-Fi or sends them through TUN, and capture the exact DNS qname/type. Its UID is covered and route lookup selects `tun0`, but Firewall-mode TCP errors produce no Facebook flow records. Keep Facebook at 0% until repeated uncached loading succeeds with Firewall active.
+Determine why Android reports Facebook's DNS on VPN netId 155 while Rethink records no UID 10713 query, and why its TCP attempts identify Wi-Fi netId 154 despite the UID route lookup selecting `tun0`. Keep Facebook at 0% until repeated uncached loading succeeds with Firewall active.
