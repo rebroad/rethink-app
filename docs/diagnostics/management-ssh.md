@@ -4,7 +4,7 @@
 - Host aliases use `/home/rebroad/bin/ssh-device-proxy` with `s6` and `flip7` profiles. It probes SSH over `.192` first, then uses USB ADB forwarding if the handshake fails.
 - With Rethink `1513c26ac` active, host-to-s6 and s6-to-host authenticated SSH both succeed over `.192`. After restarting s6's VPN, one early host alias call used USB fallback while ZeroTier came back; the next alias used `.192`.
 - Live recheck (2026-12-21): while s6's VPN was active, `ssh s6 hostname` authenticated to `192.168.192.6`; from s6, `ssh hpenvy hostname` connected to `192.168.192.5` and authenticated. A later transient key-scan failure selected USB fallback; the fallback succeeded, then a direct SSH probe and the normal alias succeeded over `.192` again.
-- s6's USB ADB fallback was exercised via ADB server `15040` both after a transient `.192` failure and while the VPN was stopped. Flip7 USB fallback remains untested; its paired wireless ADB is separate.
+- s6's USB ADB fallback was exercised via ADB server `15040` both after a transient `.192` failure and while the VPN was stopped. Flip7 also has a separate paired wireless ADB transport.
 - Live fallback recheck (2026-12-21): forced the proxy's SSH key-scan probe to fail while selecting ADB server `15040`; `ssh s6 hostname` used the USB ADB forward and returned `s6`.
 - From s6, `ssh hpenvy` succeeds over `.192` using its configured `id_mldsa44_ed25519_hpenvy` identity. A diagnostic with `-F /dev/null` bypassed that config and failed authentication; no key change was needed.
 - After s6's current boot at `2026-12-18T22:32:41Z`, the Termux:Boot log recorded startup at `22:34:41Z`; `runsv sshd` and listeners on `0.0.0.0:8022` and `[::]:8022` are active.
@@ -15,5 +15,6 @@
 
 - With both phones in DNS+Firewall and ZeroTier online, host-to-phone aliases authenticated to `192.168.192.6:8022` and `.7:8022` through the merged proxy; the proxy confirmed it tried the `.192` SSH path. From both phones, `ssh hpenvy hostname` authenticated to `192.168.192.5` and returned `HP-ENVY-x360`.
 - S6's host-to-phone and phone-to-host SSH were rechecked after installing the current Rethink build over USB. Flip7's host-to-phone and phone-to-host SSH were rechecked with the Pi3 exit network active.
-- The merged proxy still tries `.192` first and falls back to USB ADB after an SSH handshake failure. S6 USB ADB was present and used for install; Flip7's physical USB fallback remains untested because its available ADB transport was wireless.
+- The merged proxy still tries `.192` first and falls back to USB ADB after an SSH handshake failure. S6 USB ADB was present and used for install.
 - 2026-12-23: `com.termux` is allowed with `firewall=none` on both phones. SSH succeeds without a persistent app firewall exception.
+- 2026-12-23: Forced the network SSH probe to fail for Flip7 while USB ADB was online. The proxy selected USB ADB server `15040`, forwarded the phone's SSH port, and `ssh flip7 hostname` returned `flip7`. A normal `.192` SSH command succeeded afterward; the temporary forward was removed.
