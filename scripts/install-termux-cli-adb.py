@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import re
 import shlex
 import subprocess
 import sys
@@ -17,8 +18,7 @@ from pathlib import Path
 
 
 RETHINK_PACKAGE = "com.celzero.bravedns"
-TERMUX_PACKAGE = "com.termux"
-TERMUX_BRIDGE_PACKAGE = "com.termux.boot"
+RETHINK_RELAY_SERVICE = "com.celzero.bravedns/.control.TermuxCliRelayService"
 RETHINK_TOKEN_PREFS = (
     (f"/data/data/{RETHINK_PACKAGE}/shared_prefs/rethink_control.xml", "auth_token"),
     (f"/data/data/{RETHINK_PACKAGE}/shared_prefs/zerotier.xml", "cli_control_token"),
@@ -77,69 +77,31 @@ def read_control_token(args: argparse.Namespace) -> str:
     raise RuntimeError("Rethink has not initialized its control API token yet.")
 
 
-def run_termux_command(
-    args: argparse.Namespace,
-    *,
-    path: str,
-    arguments: list[str] = (),
-    stdin: str | None = None,
-) -> None:
-    if any("," in argument for argument in arguments):
-        raise RuntimeError("Termux command arguments cannot contain commas.")
-
-    command = [
-        "run-as",
-        TERMUX_BRIDGE_PACKAGE,
-        "am",
-        "startservice",
-        "--user",
-        "0",
-        "-n",
-        f"{TERMUX_PACKAGE}/.app.RunCommandService",
-        "-a",
-        f"{TERMUX_PACKAGE}.RUN_COMMAND",
-        "--es",
-        f"{TERMUX_PACKAGE}.RUN_COMMAND_PATH",
-        path,
-    ]
-    if arguments:
-        command.extend(
-            [
-                "--esa",
-                f"{TERMUX_PACKAGE}.RUN_COMMAND_ARGUMENTS",
-                ",".join(arguments),
-            ]
-        )
-    if stdin is not None:
-        command.extend(["--es", f"{TERMUX_PACKAGE}.RUN_COMMAND_STDIN", stdin])
-    command.extend(["--ez", f"{TERMUX_PACKAGE}.RUN_COMMAND_BACKGROUND", "true"])
-
-    # adb shell receives one command string, so quote its arguments for the
-    # Android shell. This keeps token stdin in an intent extra rather than in
-    # a command or shell expression.
-    remote_command = " ".join(shlex.quote(part) for part in command)
-    try:
-        run_command(build_adb_command(args, "shell", remote_command))
-    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
-        raise RuntimeError(
-            "Termux:Boot could not start Termux's RUN_COMMAND service. "
-            "Check that Termux:Boot is installed and has RUN_COMMAND permission."
-        ) from error
-
-
 def wait_for_log_marker(args: argparse.Namespace, tag: str, marker: str) -> str:
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         result = run_command(build_adb_command(args, "logcat", "-d", "-s", f"{tag}:I"))
         matches = [line.split(f"{tag}: ", 1)[-1].strip() for line in result.stdout.splitlines() if f"{tag}: " in line]
         for line in reversed(matches):
+            if any(marker in line for marker in ("RELAY_ERROR=", "CLI_INSTALL_RC=", "TOKEN_RC=")):
+                raise RuntimeError(f"Rethink's USB Termux relay failed: {line}")
             if marker in line:
                 return line
         time.sleep(1)
     raise RuntimeError(f"Timed out waiting for the Termux ADB relay marker {marker}.")
 
 
-def install_files(args: argparse.Namespace, files: dict[str, bytes], tag: str) -> None:
+def has_run_command_permission(args: argparse.Namespace) -> bool:
+    result = run_command(build_adb_command(args, "shell", "dumpsys", "package", RETHINK_PACKAGE))
+    return bool(
+        re.search(
+            r"com\.termux\.permission\.RUN_COMMAND: granted=true",
+            result.stdout,
+        )
+    )
+
+
+def install_files(args: argparse.Namespace, files: dict[str, bytes], token: str, tag: str) -> None:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
             data = files.get(self.path)
@@ -159,30 +121,67 @@ def install_files(args: argparse.Namespace, files: dict[str, bytes], tag: str) -
     server_thread = threading.Thread(target=server.serve_forever, daemon=True)
     server_thread.start()
     reverse_added = False
+    permission_was_granted = False
     try:
         run_command(build_adb_command(args, "reverse", f"tcp:{port}", f"tcp:{port}"))
         reverse_added = True
 
         cli_hash = hashlib.sha256(files["/zerotier-cli"]).hexdigest()
         rethinkctl_hash = hashlib.sha256(files["/rethinkctl"]).hexdigest()
-        script = f'''set -eu
-curl -fsS http://127.0.0.1:{port}/zerotier-cli -o "$PREFIX/tmp/zerotier-cli"
-curl -fsS http://127.0.0.1:{port}/rethinkctl -o "$PREFIX/tmp/rethinkctl"
-printf '%s  %s\\n' '{cli_hash}' "$PREFIX/tmp/zerotier-cli" | sha256sum -c - >/dev/null
-printf '%s  %s\\n' '{rethinkctl_hash}' "$PREFIX/tmp/rethinkctl" | sha256sum -c - >/dev/null
-install -Dm755 "$PREFIX/tmp/zerotier-cli" "$PREFIX/bin/zerotier-cli"
-install -Dm755 "$PREFIX/tmp/rethinkctl" "$PREFIX/bin/rethinkctl"
-rm -f "$PREFIX/tmp/zerotier-cli" "$PREFIX/tmp/rethinkctl"
-"$PREFIX/bin/zerotier-cli" -h >/dev/null 2>&1
-"$PREFIX/bin/rethinkctl" --help >/dev/null 2>&1
-/system/bin/log -t {tag} CLI_FILES_OK'''
-        run_termux_command(
-            args,
-            path=f"/data/data/{TERMUX_PACKAGE}/files/usr/bin/bash",
-            arguments=["-c", script],
+        permission_was_granted = has_run_command_permission(args)
+        run_command(
+            build_adb_command(
+                args,
+                "shell",
+                "pm",
+                "grant",
+                RETHINK_PACKAGE,
+                "com.termux.permission.RUN_COMMAND",
+            )
         )
-        wait_for_log_marker(args, tag, "CLI_FILES_OK")
+        remote_command = [
+            "am", "startservice", "--user", "0", "-n", RETHINK_RELAY_SERVICE,
+            "-a", "com.celzero.bravedns.action.INSTALL_TERMUX_CLIS",
+            "--ei", "port", str(port),
+            "--es", "cli_hash", cli_hash,
+            "--es", "rethinkctl_hash", rethinkctl_hash,
+            "--es", "token", token,
+            "--es", "tag", tag,
+        ]
+        try:
+            command = " ".join(shlex.quote(part) for part in remote_command)
+            run_command(build_adb_command(args, "shell", command))
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+            raise RuntimeError(
+                "Rethink's USB Termux relay could not start. Verify that the installed "
+                "debug APK includes the relay service and that Termux is installed."
+            ) from error
+        result = wait_for_log_marker(args, tag, "API_RC=")
+        if "API_RC=0" not in result:
+            raise RuntimeError("The cached Rethink token did not authenticate with the control API.")
+        version = wait_for_log_marker(args, tag, "ZT_VERSION_RC=")
+        if "ZT_VERSION_RC=0" not in version:
+            raise RuntimeError("The installed ZeroTier CLI could not report its version.")
+        network_list = wait_for_log_marker(args, tag, "ZT_API_RC=")
+        if "ZT_API_RC=0" not in network_list:
+            raise RuntimeError("The cached Rethink token did not authenticate with zerotier-cli.")
+        print(version)
+        print(network_list)
     finally:
+        if not permission_was_granted:
+            subprocess.run(
+                build_adb_command(
+                    args,
+                    "shell",
+                    "pm",
+                    "revoke",
+                    RETHINK_PACKAGE,
+                    "com.termux.permission.RUN_COMMAND",
+                ),
+                check=False,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
         if reverse_added:
             subprocess.run(
                 build_adb_command(args, "reverse", "--remove", f"tcp:{port}"),
@@ -193,48 +192,6 @@ rm -f "$PREFIX/tmp/zerotier-cli" "$PREFIX/tmp/rethinkctl"
         server.shutdown()
         server.server_close()
         server_thread.join(timeout=5)
-
-
-def cache_token(args: argparse.Namespace, token: str, tag: str) -> str:
-    run_termux_command(
-        args,
-        path=f"/data/data/{TERMUX_PACKAGE}/files/usr/bin/rethinkctl",
-        arguments=["token"],
-        stdin=token + "\n",
-    )
-    script = f'''set -o pipefail
-attempt=0
-while [ "$attempt" -lt 30 ]; do
-  out=$("$PREFIX/bin/rethinkctl" version 2>&1)
-  rc=$?
-  [ "$rc" -eq 0 ] && break
-  attempt=$((attempt + 1))
-  sleep 1
-done
-/system/bin/log -t {tag} "API_RC=$rc $out"
-out=$("$PREFIX/bin/zerotier-cli" -v 2>&1 | tr '\n' ' ')
-rc=$?
-/system/bin/log -t {tag} "ZT_VERSION_RC=$rc $out"
-"$PREFIX/bin/zerotier-cli" listnetworks >/dev/null 2>&1
-rc=$?
-/system/bin/log -t {tag} "ZT_API_RC=$rc"'''
-    run_termux_command(
-        args,
-        path=f"/data/data/{TERMUX_PACKAGE}/files/usr/bin/bash",
-        arguments=["-c", script],
-    )
-    result = wait_for_log_marker(args, tag, "API_RC=")
-    if "API_RC=0" not in result:
-        raise RuntimeError("The cached Rethink token did not authenticate with the control API.")
-    version = wait_for_log_marker(args, tag, "ZT_VERSION_RC=")
-    if "ZT_VERSION_RC=0" not in version:
-        raise RuntimeError("The installed ZeroTier CLI could not report its version.")
-    network_list = wait_for_log_marker(args, tag, "ZT_API_RC=")
-    if "ZT_API_RC=0" not in network_list:
-        raise RuntimeError("The cached Rethink token did not authenticate with zerotier-cli.")
-    print(version)
-    print(network_list)
-    return result
 
 
 def main() -> int:
@@ -262,10 +219,8 @@ def main() -> int:
     tag = "RthkCli" + uuid.uuid4().hex[:8]
     token = read_control_token(args)
 
-    install_files(args, files, tag)
-    result = cache_token(args, token, tag)
+    install_files(args, files, token, tag)
     print("Installed zerotier-cli and rethinkctl over USB ADB; cached token and verified CLI authentication.")
-    print(result)
     return 0
 
 

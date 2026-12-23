@@ -18,3 +18,4 @@
 - The merged proxy still tries `.192` first and falls back to USB ADB after an SSH handshake failure. S6 USB ADB was present and used for install.
 - 2026-12-23: `com.termux` is allowed with `firewall=none` on both phones. SSH succeeds without a persistent app firewall exception.
 - 2026-12-23: Forced the network SSH probe to fail for Flip7 while USB ADB was online. The proxy selected USB ADB server `15040`, forwarded the phone's SSH port, and `ssh flip7 hostname` returned `flip7`. A normal `.192` SSH command succeeded afterward; the temporary forward was removed.
+- 2026-12-23: The previous CLI ADB relay was invalid: Termux:Boot is not debuggable, and ADB shell lacks Termux's `RUN_COMMAND` permission. A debug-only Rethink relay now forwards the fixed CLI provisioning operation; end-to-end verification is pending.

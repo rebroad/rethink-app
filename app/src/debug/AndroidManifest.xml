@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
+
+    <application>
+        <service
+            android:name=".control.TermuxCliRelayService"
+            android:exported="true"
+            android:permission="android.permission.DUMP"
+            android:stopWithTask="false" />
+    </application>
+</manifest>
