@@ -64,7 +64,7 @@ rc=@?
 /system/bin/log -t $tag "ZT_VERSION_RC=@rc @out"
 "@PREFIX/bin/zerotier-cli" listnetworks >/dev/null 2>&1
 rc=@?
-/system/bin/log -t $tag "ZT_API_RC=@rc""".replace("@", '$')
+/system/bin/log -t $tag "ZT_API_RC=@rc""".replace('@', '$')
 
             val termuxIntent = Intent(ACTION_RUN_COMMAND).apply {
                 component = ComponentName(TERMUX_PACKAGE, RUN_COMMAND_SERVICE)
