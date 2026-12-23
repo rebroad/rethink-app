@@ -45,8 +45,15 @@ class RethinkControlService : Service(), KoinComponent {
         }
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int =
-        if (foregroundStarted) START_STICKY else START_NOT_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val stateUpdated = when (intent?.action) {
+            ACTION_VPN_RUNNING -> setForegroundState(false)
+            ACTION_VPN_STOPPED -> setForegroundState(true)
+            else -> true
+        }
+        if (!stateUpdated) stopSelf()
+        return START_STICKY
+    }
 
     override fun onDestroy() {
         controlManager.stop()
@@ -95,6 +102,25 @@ class RethinkControlService : Service(), KoinComponent {
             startForegroundWithType(ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
     }
 
+    private fun setForegroundState(shouldBeForeground: Boolean): Boolean {
+        if (foregroundStarted == shouldBeForeground) return true
+
+        if (shouldBeForeground) {
+            if (startForegroundService()) {
+                foregroundStarted = true
+            } else {
+                controlManager.reportStartError(
+                    "Android refused to keep Rethink CLI control running while the VPN is stopped"
+                )
+                return false
+            }
+        } else {
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            foregroundStarted = false
+        }
+        return true
+    }
+
     private fun startForegroundWithType(type: Int): Boolean = try {
         ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(), type)
         true
@@ -105,11 +131,21 @@ class RethinkControlService : Service(), KoinComponent {
     companion object {
         private const val CHANNEL_ID = "rethink_control"
         private const val NOTIFICATION_ID = 19
+        private const val ACTION_VPN_RUNNING = "com.celzero.bravedns.control.VPN_RUNNING"
+        private const val ACTION_VPN_STOPPED = "com.celzero.bravedns.control.VPN_STOPPED"
 
         fun start(context: Context) {
             ContextCompat.startForegroundService(
                 context,
                 Intent(context, RethinkControlService::class.java)
+            )
+        }
+
+        fun onVpnStateChanged(context: Context, vpnRunning: Boolean) {
+            val action = if (vpnRunning) ACTION_VPN_RUNNING else ACTION_VPN_STOPPED
+            ContextCompat.startForegroundService(
+                context,
+                Intent(context, RethinkControlService::class.java).setAction(action)
             )
         }
     }

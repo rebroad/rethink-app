@@ -65,6 +65,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.celzero.bravedns.R
+import com.celzero.bravedns.control.RethinkControlService
 import com.celzero.bravedns.RethinkDnsApplication.Companion.DEBUG
 import com.celzero.bravedns.data.AppConfig
 import com.celzero.bravedns.data.ConnTrackerMetaData
@@ -1224,6 +1225,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
                 return START_STICKY
             }
         }
+        RethinkControlService.onVpnStateChanged(this, vpnRunning = true)
 
         ui {
             // this should always be set before ConnectionMonitor is init-d
@@ -2001,6 +2003,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
 
     fun signalStopService(reason: String, userInitiated: Boolean = true) {
         if (!userInitiated) notifyUserOnVpnFailure()
+        RethinkControlService.onVpnStateChanged(this, vpnRunning = false)
         io(reason) {
             stopVpnAdapter()
             eventLogger.logHigh(
@@ -3076,6 +3079,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
     }
 
     override fun onDestroy() {
+        RethinkControlService.onVpnStateChanged(this, vpnRunning = false)
         zeroTierManager.attachTunnel(null)
         zeroTierManager.detachUnderlay()
         zeroTierUnderlayNetworks = emptyList()
