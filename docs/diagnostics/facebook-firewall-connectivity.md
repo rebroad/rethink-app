@@ -1,13 +1,13 @@
 # Flip7 Facebook / Rethink diagnosis
 
 ## Current state
-- Flip7 is back in DNS mode with Rethink active. Packet capture and Proxy Lockdown are off; Facebook remains allowed with `unmetered-only` policy and no app firewall rule.
-- Facebook Firewall access is unresolved; keep GOAL progress at 0% until fresh content loads in Firewall mode.
+- Flip7 is in DNS+Firewall mode with Rethink active. Connection logging is on; packet capture and Proxy Lockdown are off. Facebook is allowed with `unmetered-only` policy and no app firewall rule.
+- Samsung's Facebook setting is `Mobile data or Wi-Fi`; Android mobile data is globally off. Wi-Fi `VILAGALE` is validated and marked `NOT_METERED`.
 
 ## Findings
-- Controlled A/B on 2026-12-23 in Firewall mode: with cellular data disabled and Rethink set to `unmetered-only`, Facebook timed out with Samsung set to Wi-Fi only and produced no fresh Rethink Facebook flow. Changing only Samsung to Mobile data or Wi-Fi returned search results and produced allowed TCP/UDP 443 flows. Restoring Wi-Fi only reproduced the timeout. This implicates Samsung's per-app Wi-Fi-only setting, but the path discrepancy remains unresolved.
-- With Samsung set to Mobile data or Wi-Fi, enabling Android's Block connections without VPN setting also caused a timeout and no fresh Rethink flow; the setting was turned back off. Android UID `10713` connection telemetry to Meta `157.240.212.16:443` does not itself prove a bypass. No matching Rethink deny rule was observed, so do not add a firewall allow rule yet.
-- A separate DNS-mode dump showed VPN netId `161` includes UID `10713`, uses Wi-Fi netId `154` as its underlay, and is Facebook's tracked default network; Android reported no background-data block.
+- Controlled A/B on 2026-12-23: with cellular data disabled and Rethink set to `unmetered-only`, Samsung's Wi-Fi-only setting timed out in Firewall mode and produced no fresh Rethink flow. Changing only Samsung to Mobile data or Wi-Fi returned search results and produced allowed flows. Unique searches returned results under both Firewall and DNS+Firewall; DNS+Firewall logs showed fresh Facebook DNS answers and allowed CDN connections. No Rethink firewall allow rule was needed.
+- Android's Block connections without VPN setting also caused a timeout when enabled, even with Samsung set to Mobile data or Wi-Fi. It was turned back off. No matching Rethink deny rule was observed. Android connection telemetry alone did not establish a bypass.
+- Final verification: Rethink reports Facebook `unmetered-only`, VPN working, DNS+Firewall, and packet capture off. Android reports mobile data off and Wi-Fi `VILAGALE` `NOT_METERED`; the Samsung app list visibly shows `Mobile data or Wi-Fi` for Facebook. The Rethink CLI policy maps `unmetered-only` to blocking metered traffic, including metered Wi-Fi.
 
-## Next
-- Compare packet/flow evidence in Firewall mode under Samsung Wi-Fi-only versus Mobile data or Wi-Fi, with cellular data disabled and Rethink's unmetered-only policy retained; identify why the Wi-Fi-only case does not complete and preserve the safe policy.
+## Conclusion
+- Facebook now loads under Firewall and DNS+Firewall while Rethink's `unmetered-only` policy remains active. Samsung's separate Wi-Fi-only preference was the differentiating condition; its exact interaction with Rethink's VPN remains unproven. Keep the Rethink policy as the metered-network restriction.
