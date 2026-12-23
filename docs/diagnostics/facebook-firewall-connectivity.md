@@ -1,10 +1,11 @@
 # Flip7 Facebook / Rethink diagnosis
 
 ## Current state
-- Flip7 is in DNS mode with Rethink active; Wi-Fi VILAGALE is unmetered.
+- Flip7 is in DNS mode with Rethink active; the latest build on both phones is `dc11fdc84`.
 - Facebook UID 10713 is `unmetered-only`, firewall status `none`, with no temporary exclusion.
+- Android VPN lockdown is off; Rethink's `allow_bypass` is false. UID 10713 is inside the VPN UID range.
 - Firewall-mode Facebook access remains unresolved. Keep its GOAL progress at 0% until uncached content loads with Firewall active.
-- Fresh virtual-display refreshes in both DNS and DNS+Firewall changed visible feed content, but Rethink returned no Facebook flow records and Android logged no TCP connect for UID 10713. The displayed change does not prove uncached data; raw TUN ingress remains unobserved.
+- Virtual-display feed content changed in DNS and DNS+Firewall, but screenshots do not prove uncached data. DNS mode logged a Facebook UID 10713 TCP connect; Firewall mode logged repeated pending connects but no Facebook flow record in Rethink.
 
 ## Findings
 - In DNS+Firewall, UID 10713 was routed to `tun0` and included in VPN UID ranges. Foreground Facebook attempts logged `SO_ERROR: Connection refused` for Meta IPs including `57.144.62.3` and `157.240.212.23`. No fresh Facebook flow appeared in Rethink/Firestack, and the observed UID byte total did not change during refresh.
@@ -14,4 +15,5 @@
 - Firestack source and AAR match `origin/n2` commit `8c67cc0420fc66836e6bd25c138325bc2f3334de`; recent commits are ICMP-only.
 
 ## Next
-- Use Rethink's existing external-file PCAP for one short foreground refresh, then correlate Meta-destination packets with the Firestack callback. PCAP captures all TUN traffic: stop it immediately and discard the file after inspection. Keep unmetered-only; do not mark progress until Firewall-mode uncached loading succeeds.
+- In a settled DNS+Firewall session, `tun0` has `0.0.0.0/0` and includes UID 10713. Rethink recorded no `com.facebook.katana` flow; Android logged repeated connects to Meta IPv4 addresses with `err=115` (still in progress). The Meta flows Rethink did record belonged to `com.facebook.aura` (Muse, UID 10382) and `com.facebook.stella` (Meta AI, UID 10409), allowed as unmetered. Do not treat these as Facebook-feed flows or infer a block from `err=115`.
+- Identify why Facebook UID 10713 produces no Rethink flow while Firewall is active. Keep unmetered-only and DNS mode as the user-facing state; only restore Firewall briefly for a controlled capture. PCAP logcat is global TUN metadata, so turn it off immediately after capture.
