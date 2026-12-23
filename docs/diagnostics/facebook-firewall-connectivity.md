@@ -1,7 +1,7 @@
 # Flip7 Facebook / Rethink diagnosis
 
 ## Current state
-- Latest device check (2026-12-23): Flip7 is on Rethink `c969f1f41` in DNS mode with VPN active. After Wi-Fi was reconnected to saved unmetered `VILAGALE` (`10.1.20.72`), Android reported `captive=true`; mobile data remains off. Before reconnecting, Facebook DNS records were unblocked but `SEND_FAIL`, and Rethink's DoH requests reported `network is unreachable`. A bounded HTTPS request after reconnect timed out, so firewall-mode access is not currently testable.
+- Latest device check (2026-12-23): Flip7 is on Rethink `c969f1f41` in DNS mode with VPN active. After Wi-Fi was reconnected to saved unmetered `VILAGALE` (`10.1.20.72`), Android reported `captive=true`; mobile data remains off. Before reconnecting, Facebook DNS records were unblocked but `SEND_FAIL`, and Rethink's DoH requests reported `network is unreachable`. A bounded HTTPS request after reconnect timed out. Android denied launching CaptivePortalLogin directly (`MAINLINE_NETWORK_STACK`); Flip7 is locked, so no portal credentials were entered and firewall-mode access remains untestable.
 - During that A/B, Samsung's Facebook setting was `Mobile data or Wi-Fi`; Android mobile data was globally off, and Wi-Fi `VILAGALE` was validated and marked `NOT_METERED`.
 
 ## Findings
