@@ -1,7 +1,7 @@
 # Flip7 Facebook / Rethink diagnosis
 
 ## Current state
-- Latest device check (2026-12-23): Flip7 is on Rethink `c969f1f41` in DNS mode with VPN active. Wi-Fi reports `DISCONNECTED`, IP `0.0.0.0`, and unknown SSID. Current Facebook DNS records are unblocked but `SEND_FAIL`; Rethink console logs show its DoH requests failing with `network is unreachable`. This is not evidence of a Facebook firewall deny, and firewall-mode access is not currently verified. Mobile-data state could not be read because Termux lacks `READ_PHONE_STATE`.
+- Latest device check (2026-12-23): Flip7 is on Rethink `c969f1f41` in DNS mode with VPN active. After Wi-Fi was reconnected to saved unmetered `VILAGALE` (`10.1.20.72`), Android reported `captive=true`; mobile data remains off. Before reconnecting, Facebook DNS records were unblocked but `SEND_FAIL`, and Rethink's DoH requests reported `network is unreachable`. A bounded HTTPS request after reconnect timed out, so firewall-mode access is not currently testable.
 - During that A/B, Samsung's Facebook setting was `Mobile data or Wi-Fi`; Android mobile data was globally off, and Wi-Fi `VILAGALE` was validated and marked `NOT_METERED`.
 
 ## Findings
@@ -11,4 +11,4 @@
 
 ## Conclusion
 - Facebook now loads under Firewall and DNS+Firewall while Rethink's `unmetered-only` policy remains active. Samsung's separate Wi-Fi-only preference was the differentiating condition; its exact interaction with Rethink's VPN remains unproven. Keep the Rethink policy as the metered-network restriction.
-- Current failure is at the device underlay: Wi-Fi is disconnected and Rethink cannot reach its DoH resolver. Recheck Facebook only after Flip7 has an active unmetered Wi-Fi connection; the historical firewall A/B does not establish current behavior.
+- Current failure is at the Wi-Fi portal: Rethink reports the network captive and cannot reach its DoH resolver. Recheck Facebook and Pi3 routing after VILAGALE portal authentication; the historical firewall A/B does not establish current behavior.
