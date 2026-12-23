@@ -1,7 +1,7 @@
 # Flip7 Facebook / Rethink diagnosis
 
 ## Current state
-- Flip7 is in DNS+Firewall mode with Rethink active. Connection logging is on; packet capture and Proxy Lockdown are off. Facebook is allowed with `unmetered-only` policy and no app firewall rule.
+- Latest device check (2026-12-23): Flip7 is on Rethink `c969f1f41` in DNS mode with VPN active. The firewall-mode Facebook result below is a controlled earlier test, not a current-mode verification. Connection logging is on; packet capture and Proxy Lockdown were off during the test. Facebook is allowed with `unmetered-only` policy and no app firewall rule.
 - Samsung's Facebook setting is `Mobile data or Wi-Fi`; Android mobile data is globally off. Wi-Fi `VILAGALE` is validated and marked `NOT_METERED`.
 
 ## Findings

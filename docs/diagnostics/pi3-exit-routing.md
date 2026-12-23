@@ -11,3 +11,8 @@
 
 - Facebook now loads with Firewall and DNS+Firewall while Rethink's `unmetered-only` policy is retained; see [Facebook diagnosis](facebook-firewall-connectivity.md).
 - Current SSH verification is in [management SSH notes](management-ssh.md); other device checks remain tracked in `GOAL.md`.
+
+## Latest route recheck (2026-12-23)
+
+- s6 is on Rethink `c969f1f41`, DNS+Firewall, with both ZeroTier networks `OK`. Traceroute to `8.8.8.8` starts at Pi3 `192.168.194.3`; HTTPS egress reports `82.1.79.142`.
+- Flip7 is on Rethink `c969f1f41`, DNS mode, with both ZeroTier networks `OK`. Its first five traceroute hops timed out and the public-egress request returned no result. Pi3 exit routing is not currently verified on Flip7; see the remaining route goal.
