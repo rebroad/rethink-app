@@ -101,6 +101,25 @@ def has_run_command_permission(args: argparse.Namespace) -> bool:
     )
 
 
+def require_unattended_termux_commands(args: argparse.Namespace) -> None:
+    result = run_command(
+        build_adb_command(
+            args,
+            "shell",
+            "cmd",
+            "appops",
+            "get",
+            "com.termux",
+            "SYSTEM_ALERT_WINDOW",
+        )
+    )
+    if not re.search(r"SYSTEM_ALERT_WINDOW:\s*allow(?:\s|;|$)", result.stdout):
+        raise RuntimeError(
+            "Termux blocks background RUN_COMMAND jobs until its overlay permission is allowed. "
+            "Enable Termux's Draw over other apps permission, then retry."
+        )
+
+
 def install_files(args: argparse.Namespace, files: dict[str, bytes], token: str, tag: str) -> None:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
@@ -213,6 +232,7 @@ def main() -> int:
         # is available before provisioning and validating the Termux CLIs.
         run_command(build_adb_command(args, "shell", "monkey", "-p", RETHINK_PACKAGE, "1"))
 
+    require_unattended_termux_commands(args)
     cli = args.zerotier_cli.read_bytes()
     rethinkctl = args.rethinkctl.read_bytes()
     files = {"/zerotier-cli": cli, "/rethinkctl": rethinkctl}
