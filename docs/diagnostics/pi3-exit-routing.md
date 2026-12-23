@@ -9,7 +9,7 @@
 
 ## Other checks
 
-- Facebook now loads with Firewall and DNS+Firewall while Rethink's `unmetered-only` policy is retained; see [Facebook diagnosis](facebook-firewall-connectivity.md).
+- An earlier controlled A/B loaded Facebook with Firewall and DNS+Firewall while Rethink's `unmetered-only` policy was retained. Current access remains unverified after the captive Wi-Fi failure; see [Facebook diagnosis](facebook-firewall-connectivity.md).
 - Current SSH verification is in [management SSH notes](management-ssh.md); other device checks remain tracked in `GOAL.md`.
 
 ## Latest route recheck (2026-12-23)
