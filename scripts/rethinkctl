@@ -25,10 +25,10 @@ Usage:
   rethinkctl log-level         Show the Firestack log level
   rethinkctl log-level <level> Set level: 0-7, verbose, debug, info, warn, error, stacktrace, or none
   rethinkctl console-logs [--contains <text>] [--min-level <0-8>] [--limit <n>]
-  rethinkctl network enable <network-id>   Enable a remembered ZeroTier network
-  rethinkctl network disable <network-id>  Disable without forgetting the network
-  rethinkctl network settings <network-id>  Show ZeroTier route settings
-  rethinkctl network allow-default <id> <on|off>  Allow or reject advertised default routes
+  rethinkctl network enable <network-id|name>   Enable a remembered ZeroTier network
+  rethinkctl network disable <network-id|name>  Disable without forgetting the network
+  rethinkctl network settings <network-id|name>  Show ZeroTier route settings
+  rethinkctl network allow-default <id|name> <on|off>  Allow or reject advertised default routes
   rethinkctl app <package>     Show a package's persistent network/firewall policy
   rethinkctl app allow <pkg>   Allow the package on all networks
   rethinkctl app block <pkg>   Block the package on all networks
@@ -70,6 +70,10 @@ request() {
     -H "X-ZT1-Auth: $token" -H 'Content-Type: application/json' "$@"
 }
 
+valid_network_selector() {
+  [[ $1 =~ ^([A-Fa-f0-9]{16}|[A-Za-z0-9._-]{1,64})$ ]]
+}
+
 case ${1:-} in
   captive-portal)
     [[ $# == 1 ]] || { usage >&2; exit 2; }
@@ -84,7 +88,7 @@ case ${1:-} in
       enable|disable)
         [[ $# == 3 ]] || { usage >&2; exit 2; }
         network_id=$3
-        [[ $network_id =~ ^[A-Fa-f0-9]{16}$ ]] || { echo "Invalid ZeroTier network ID (expected 16 hexadecimal characters)" >&2; exit 2; }
+        valid_network_selector "$network_id" || { echo "Invalid ZeroTier network ID or name" >&2; exit 2; }
         enabled=true
         [[ $2 == enable ]] || enabled=false
         request -X PUT --data "{\"enabled\":$enabled}" "$BASE_URL/network/$network_id/enabled"
@@ -92,13 +96,13 @@ case ${1:-} in
       settings)
         [[ $# == 3 ]] || { usage >&2; exit 2; }
         network_id=$3
-        [[ $network_id =~ ^[A-Fa-f0-9]{16}$ ]] || { echo "Invalid ZeroTier network ID (expected 16 hexadecimal characters)" >&2; exit 2; }
+        valid_network_selector "$network_id" || { echo "Invalid ZeroTier network ID or name" >&2; exit 2; }
         request "$BASE_URL/network/$network_id"
         ;;
       allow-default)
         [[ $# == 4 ]] || { usage >&2; exit 2; }
         network_id=$3
-        [[ $network_id =~ ^[A-Fa-f0-9]{16}$ ]] || { echo "Invalid ZeroTier network ID (expected 16 hexadecimal characters)" >&2; exit 2; }
+        valid_network_selector "$network_id" || { echo "Invalid ZeroTier network ID or name" >&2; exit 2; }
         case ${4,,} in
           on|true|enable|enabled) enabled=true ;;
           off|false|disable|disabled) enabled=false ;;

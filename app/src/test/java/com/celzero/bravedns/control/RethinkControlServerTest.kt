@@ -633,6 +633,34 @@ class RethinkControlServerTest {
     }
 
     @Test
+    fun networkNamesResolveForControlAndEnableRoutes() {
+        val calls = CopyOnWriteArrayList<String>()
+        val network = RethinkControlNetwork(networkId = networkId, name = "modest_henry")
+        withServer(
+            RethinkControlSnapshot("abcdef1234", true, TEST_VERSION, networks = listOf(network)),
+            setNetworkEnabled = { id, enabled -> calls.add("enabled:$id:$enabled") },
+            leave = { calls.add("leave:$it") }
+        ) { server ->
+            val detail = request(server.localPort, "GET", "/network/modest_henry")
+            assertEquals(200, detail.first)
+            assertTrue(detail.second.contains("\"nwid\":\"$networkId\""))
+
+            val disabled = request(
+                server.localPort,
+                "PUT",
+                "/network/modest_henry/enabled",
+                body = "{\"enabled\":false}"
+            )
+            assertEquals(200, disabled.first)
+            assertTrue(disabled.second.contains("\"networkId\":\"$networkId\""))
+
+            val left = request(server.localPort, "DELETE", "/network/modest_henry")
+            assertEquals(200, left.first)
+            assertEquals(listOf("enabled:$networkId:false", "leave:$networkId"), calls.toList())
+        }
+    }
+
+    @Test
     fun exposesSdkPeersAndMoonsInCliJsonShapes() {
         val lookups = CopyOnWriteArrayList<String>()
         val peer = RethinkControlPeer(

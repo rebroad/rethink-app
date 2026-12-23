@@ -527,7 +527,20 @@ class RethinkControlServer(
                 ?: return respond(socket, 400, "Bad Request", "{\"error\":\"enabled must be true or false\"}")
             val update = setNetworkEnabled
                 ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"network enable control is unavailable\"}")
-            val networkId = networkEnabledMatch.groupValues[1].lowercase(Locale.ROOT)
+            val selector = networkEnabledMatch.groupValues[1]
+            val matchingNetworks = snapshot().networks.filter {
+                canonicalId(it.networkId) == selector.lowercase(Locale.ROOT) ||
+                    (it.name.isNotBlank() && it.name.equals(selector, ignoreCase = true))
+            }
+            if (matchingNetworks.size > 1) {
+                respond(socket, 400, "Bad Request", "{\"error\":\"network name is ambiguous; use its network ID\"}")
+                return
+            }
+            val networkId = matchingNetworks.firstOrNull()?.let { canonicalId(it.networkId) }
+                ?: if (selector.matches(Regex("(?i)[0-9a-f]{16}"))) selector.lowercase(Locale.ROOT) else {
+                    respond(socket, 404, "Not Found", "{\"error\":\"unknown ZeroTier network name or ID\"}")
+                    return
+                }
             update(networkId, enabled)
             respond(socket, 200, "OK", "{\"networkId\":${quote(networkId)},\"enabled\":$enabled}")
             return
@@ -669,7 +682,20 @@ class RethinkControlServer(
             respond(socket, 404, "Not Found", "{}")
             return
         }
-        val networkId = match.groupValues[1].lowercase(Locale.ROOT)
+        val selector = match.groupValues[1]
+        val matchingNetworks = snapshot().networks.filter {
+            canonicalId(it.networkId) == selector.lowercase(Locale.ROOT) ||
+                (it.name.isNotBlank() && it.name.equals(selector, ignoreCase = true))
+        }
+        if (matchingNetworks.size > 1) {
+            respond(socket, 400, "Bad Request", "{\"error\":\"network name is ambiguous; use its network ID\"}")
+            return
+        }
+        val networkId = matchingNetworks.firstOrNull()?.let { canonicalId(it.networkId) }
+            ?: if (selector.matches(Regex("(?i)[0-9a-f]{16}"))) selector.lowercase(Locale.ROOT) else {
+                respond(socket, 404, "Not Found", "{\"error\":\"unknown ZeroTier network name or ID\"}")
+                return
+            }
         when (method) {
             "GET" -> {
                 val network = snapshot().networks.firstOrNull { canonicalId(it.networkId) == networkId }
@@ -881,8 +907,8 @@ class RethinkControlServer(
         private const val MAX_HEADER_BYTES = 32768
         private const val MAX_BODY_BYTES = 16384
         private val NETWORK_ID = Regex("[0-9a-fA-F]{16}")
-        private val NETWORK_PATH = Regex("/network/([0-9a-fA-F]{16})")
-        private val NETWORK_ENABLED_PATH = Regex("/network/([0-9a-fA-F]{16})/enabled")
+        private val NETWORK_PATH = Regex("/network/([A-Za-z0-9._-]{1,64})")
+        private val NETWORK_ENABLED_PATH = Regex("/network/([A-Za-z0-9._-]{1,64})/enabled")
         private val PEER_PATH = Regex("/peer/([0-9a-fA-F]{10})")
         private val MOON_ID = Regex("[0-9a-fA-F]{10}")
         private val BOND_SHOW_PATH = Regex("/bond/show/([0-9a-fA-F]{10})")
