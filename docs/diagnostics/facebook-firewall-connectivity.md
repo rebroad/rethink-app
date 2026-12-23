@@ -11,11 +11,13 @@
 - Android's live VPN UID range included Facebook, its default-network request was satisfied by the VPN, and no ZeroTier exit network was connected during the capture.
 - A live DNS+Firewall connectivity dump showed an IPv4 default route on the Rethink tunnel and Facebook inside its UID range; the missing flow is not explained by a missing default route or excluded UID.
 - On Flip7 build `4acdb7dc4`, `rethinkctl pcap logcat` returned `applied:true` and Firestack emitted TUN packet summaries. PCAP is now off. The preference listener also caused a harmless duplicate apply in this capture.
-- A later Firewall refresh changed the visible feed and TUN summaries included Meta UDP/TCP traffic, but those packets had no UID attribution. The Facebook-filtered CLI log remained empty. The largest TCP download in the same capture was separately attributed to Termux:Boot accessing Wikipedia, so it is not evidence that Facebook received data.
-- A before/after Android netstats check did not update Facebook's foreground counter during another Firewall refresh, so it could not confirm new bytes for the app.
+- DEBUG `RethinkDnsVpn` logs during a cold launch and refresh showed no flows for Facebook UID `10713` in DNS or DNS+Firewall. The visible feed may be cached; it is not proof of new data.
+- The Meta flows previously seen belonged to UID `10382`, package `com.facebook.aura` (Muse), not Facebook UID `10713`. Rethink allowed those flows (`No Rule`); Muse's TCP connection later reset and its UDP flows timed out. They do not establish Facebook app connectivity.
+- Android background-data restriction is off; Facebook was foreground (`TOP`, effective restriction `NONE`) and `RUN_ANY_IN_BACKGROUND` is allowed. Rethink reports Facebook allowed on the current unmetered Wi-Fi under `unmetered-only`.
+- A before/after Android netstats check did not update Facebook's foreground counter. The Facebook-filtered CLI log also remained empty.
 - Earlier `SO_ERROR: Connection refused` reports and a historical Facebook exclusion are not proof of the current cause. The app is currently included in the VPN range and has no temporary exclusion.
 - Firestack source and AAR were verified against `origin/n2` commit `8c67cc0420fc66836e6bd25c138325bc2f3334de`.
 
 ## Next
-- Capture a UID-attributed Facebook flow or other reliable app-received-byte evidence; the current TUN summaries and delayed Android netstats cannot establish whether the Meta traffic belongs to Facebook.
+- Establish a reproducible fresh network request from Facebook UID `10713`; current evidence shows no Rethink flow for that UID, so a firewall allow rule has no observed blocked flow to target.
 - Keep Flip7 in DNS mode and preserve `unmetered-only`; use only short Firewall captures and restore DNS afterward.
