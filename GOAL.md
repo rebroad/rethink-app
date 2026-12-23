@@ -24,7 +24,7 @@ Resolve Android screencap on the scrcpy virtual display. [Progress: 100%]
 
 Keep the Termux control endpoint responsive while the Rethink VPN is stopped, so CLI queries and VPN start/stop commands remain available. [Progress: 100%]
 
-Show the separate Rethink CLI control notification only while the VPN is stopped; keep CLI control available in both states. [Progress: 0%]
+Show the separate Rethink CLI control notification only while the VPN is stopped; keep CLI control available in both states. [Progress: 50%]
 
 On both s6 and Flip7, with Rethink running in DNS mode, verify `traceroute 8.8.8.8` directly over Wi-Fi. [Progress: 50%]
 
