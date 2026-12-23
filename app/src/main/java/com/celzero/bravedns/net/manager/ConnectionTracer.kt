@@ -177,11 +177,7 @@ class ConnectionTracer(ctx: Context) {
     ) {
         // Do not cache Rethink's internal DNS requests. Their local source port
         // varies, so identify them by protocol and endpoint instead of cache key.
-        if (protocol == Protocol.UDP.protocolType &&
-            local.address.hostAddress == "10.111.222.1" &&
-            remote.address.hostAddress == "10.111.222.3" &&
-            remote.port == 53
-        ) return
+        if (isInternalDnsRequest(protocol, local, remote)) return
 
         Logger.d(LOG_TAG_VPN, "getUidQ: addUidToCache; cache put: $uid, $key")
         try {
@@ -189,6 +185,17 @@ class ConnectionTracer(ctx: Context) {
         } catch (t: Throwable) {
             Logger.w(LOG_TAG_VPN, "getUidQ: err addUidToCache: " + t.message)
         }
+    }
+
+    private fun isInternalDnsRequest(
+        protocol: Int,
+        local: InetSocketAddress,
+        remote: InetSocketAddress
+    ): Boolean {
+        if (protocol != Protocol.UDP.protocolType) return false
+        if (local.address.hostAddress != "10.111.222.1") return false
+        if (remote.address.hostAddress != "10.111.222.3") return false
+        return remote.port == 53
     }
 
     private fun makeCacheKey(
