@@ -18,7 +18,7 @@ Use the Termux CLI to control Rethink in Firewall mode. [Progress: 100%]
 
 Diagnose and fix Facebook access on unmetered Wi-Fi using CLI policy and traffic logs. [Progress: 100%]
 
-Keep Flip7's cover display off or mostly black during idle periods to reduce battery drain; show a centered battery indicator only if it can be done without materially increasing display power use. [Progress: 75%]
+Keep Flip7's cover display off or mostly black during idle periods to reduce battery drain; show a centered battery indicator only if it can be done without materially increasing display power use. [Progress: 85%]
 
 Resolve Android screencap on the scrcpy virtual display. [Progress: 100%]
 
