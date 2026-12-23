@@ -259,13 +259,14 @@ if (( INSTALL )); then
     continue
   fi
 
-  ADB_SSH_TARGET=${ADB_SSH_TARGET:-$INSTALL_TARGET}
+  USB_SSH_TARGET=${ADB_SSH_TARGET:-$INSTALL_TARGET}
   # This identifies the known host key only; SSH traffic uses USB ADB forwarding.
   if [[ "$INSTALL_TARGET" == s6 ]]; then
-    ADB_SSH_HOSTKEY_ALIAS=${ADB_SSH_HOSTKEY_ALIAS:-s6}
+    DEFAULT_SSH_HOSTKEY_ALIAS=s6
   else
-    ADB_SSH_HOSTKEY_ALIAS=${ADB_SSH_HOSTKEY_ALIAS:-'[192.168.192.7]:8022'}
+    DEFAULT_SSH_HOSTKEY_ALIAS='[192.168.192.7]:8022'
   fi
+  USB_SSH_HOSTKEY_ALIAS=${ADB_SSH_HOSTKEY_ALIAS:-$DEFAULT_SSH_HOSTKEY_ALIAS}
   ADB_SSH_CONFIG=${ADB_SSH_CONFIG:-$HOME/.ssh/config}
   SSH_OPTIONS=()
   if [[ -f "$ADB_SSH_CONFIG" ]]; then SSH_OPTIONS=(-F "$ADB_SSH_CONFIG"); fi
@@ -290,7 +291,7 @@ if (( INSTALL )); then
   USB_SSH_OPTIONS=(
     "${SSH_OPTIONS[@]}"
     -o HostName=127.0.0.1
-    -o "HostKeyAlias=$ADB_SSH_HOSTKEY_ALIAS"
+    -o "HostKeyAlias=$USB_SSH_HOSTKEY_ALIAS"
     # This connection already uses the temporary ADB forward. Do not let the
     # flip7 host alias proxy it through ZeroTier or create a second ADB tunnel.
     -o ProxyCommand=none
@@ -299,10 +300,10 @@ if (( INSTALL )); then
     -o ConnectTimeout=10
   )
   if scp "${USB_SSH_OPTIONS[@]}" -P "$ADB_FORWARD_PORT" \
-      "$CLI_BINARY" "$ADB_SSH_TARGET:$REMOTE_CLI" &&
+      "$CLI_BINARY" "$USB_SSH_TARGET:$REMOTE_CLI" &&
     scp "${USB_SSH_OPTIONS[@]}" -P "$ADB_FORWARD_PORT" \
-      "$ROOT/scripts/rethinkctl" "$ADB_SSH_TARGET:$REMOTE_RETHINKCTL" &&
-    ssh "${USB_SSH_OPTIONS[@]}" -p "$ADB_FORWARD_PORT" "$ADB_SSH_TARGET" \
+      "$ROOT/scripts/rethinkctl" "$USB_SSH_TARGET:$REMOTE_RETHINKCTL" &&
+    ssh "${USB_SSH_OPTIONS[@]}" -p "$ADB_FORWARD_PORT" "$USB_SSH_TARGET" \
       "install -Dm755 '$REMOTE_CLI' \"\$PREFIX/bin/zerotier-cli\" && install -Dm755 '$REMOTE_RETHINKCTL' \"\$PREFIX/bin/rethinkctl\" && \"\$PREFIX/bin/zerotier-cli\" -v && \"\$PREFIX/bin/rethinkctl\" --help"; then
     echo "Installed zerotier-cli and rethinkctl over USB-forwarded SSH."
     if ! python3 "$ROOT/scripts/provision-termux-cli-token-adb.py" \
@@ -311,8 +312,8 @@ if (( INSTALL )); then
       --serial "$ADB_SERIAL" \
       --ssh-config "$ADB_SSH_CONFIG" \
       --ssh-port "$ADB_FORWARD_PORT" \
-      --ssh-hostkey-alias "$ADB_SSH_HOSTKEY_ALIAS" \
-      --ssh-target "$ADB_SSH_TARGET"; then
+      --ssh-hostkey-alias "$USB_SSH_HOSTKEY_ALIAS" \
+      --ssh-target "$USB_SSH_TARGET"; then
       echo "Token provisioning over USB-forwarded SSH failed; trying the Termux ADB relay..." >&2
       python3 "$ROOT/scripts/install-termux-cli-adb.py" \
         --adb "$ADB_BIN" \
@@ -330,6 +331,8 @@ if (( INSTALL )); then
       --zerotier-cli "$CLI_BINARY" \
       --rethinkctl "$ROOT/scripts/rethinkctl"
   fi
+  cleanup_usb_forward
+  trap - EXIT
   done
 fi
 
