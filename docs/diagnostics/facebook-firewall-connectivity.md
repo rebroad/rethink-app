@@ -1,8 +1,8 @@
 # Flip7 Facebook / Rethink diagnosis
 
 ## Current state
-- Latest device check (2026-12-23): Flip7 is on Rethink `c969f1f41` in DNS mode with VPN active. The firewall-mode Facebook result below is a controlled earlier test, not a current-mode verification. Connection logging is on; packet capture and Proxy Lockdown were off during the test. Facebook is allowed with `unmetered-only` policy and no app firewall rule.
-- Samsung's Facebook setting is `Mobile data or Wi-Fi`; Android mobile data is globally off. Wi-Fi `VILAGALE` is validated and marked `NOT_METERED`.
+- Latest device check (2026-12-23): Flip7 is on Rethink `c969f1f41` in DNS mode with VPN active. Wi-Fi reports `DISCONNECTED`, IP `0.0.0.0`, and unknown SSID. Current Facebook DNS records are unblocked but `SEND_FAIL`; Rethink console logs show its DoH requests failing with `network is unreachable`. This is not evidence of a Facebook firewall deny, and firewall-mode access is not currently verified. Mobile-data state could not be read because Termux lacks `READ_PHONE_STATE`.
+- During that A/B, Samsung's Facebook setting was `Mobile data or Wi-Fi`; Android mobile data was globally off, and Wi-Fi `VILAGALE` was validated and marked `NOT_METERED`.
 
 ## Findings
 - Controlled A/B on 2026-12-23: with cellular data disabled and Rethink set to `unmetered-only`, Samsung's Wi-Fi-only setting timed out in Firewall mode and produced no fresh Rethink flow. Changing only Samsung to Mobile data or Wi-Fi returned search results and produced allowed flows. Unique searches returned results under both Firewall and DNS+Firewall; DNS+Firewall logs showed fresh Facebook DNS answers and allowed CDN connections. No Rethink firewall allow rule was needed.
@@ -11,3 +11,4 @@
 
 ## Conclusion
 - Facebook now loads under Firewall and DNS+Firewall while Rethink's `unmetered-only` policy remains active. Samsung's separate Wi-Fi-only preference was the differentiating condition; its exact interaction with Rethink's VPN remains unproven. Keep the Rethink policy as the metered-network restriction.
+- Current failure is at the device underlay: Wi-Fi is disconnected and Rethink cannot reach its DoH resolver. Recheck Facebook only after Flip7 has an active unmetered Wi-Fi connection; the historical firewall A/B does not establish current behavior.
