@@ -34,7 +34,7 @@ Verify Signal Detector's built-in traceroute on Flip7 with Rethink in DNS mode. 
 
 Verify Signal Detector's built-in traceroute on Flip7 with Rethink in DNS+Firewall mode. [Progress: 100%]
 
-Add persistent SSH or traceroute policies if required. [Progress: 50%]
+Add persistent SSH or traceroute policies if required. [Progress: 100%]
 
 Verify the CLI exposes recent blocked DNS and connection logs filterable by app. [Progress: 100%]
 

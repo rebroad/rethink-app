@@ -16,3 +16,4 @@
 - With both phones in DNS+Firewall and ZeroTier online, host-to-phone aliases authenticated to `192.168.192.6:8022` and `.7:8022` through the merged proxy; the proxy confirmed it tried the `.192` SSH path. From both phones, `ssh hpenvy hostname` authenticated to `192.168.192.5` and returned `HP-ENVY-x360`.
 - S6's host-to-phone and phone-to-host SSH were rechecked after installing the current Rethink build over USB. Flip7's host-to-phone and phone-to-host SSH were rechecked with the Pi3 exit network active.
 - The merged proxy still tries `.192` first and falls back to USB ADB after an SSH handshake failure. S6 USB ADB was present and used for install; Flip7's physical USB fallback remains untested because its available ADB transport was wireless.
+- 2026-12-23: `com.termux` is allowed with `firewall=none` on both phones. SSH succeeds without a persistent app firewall exception.
