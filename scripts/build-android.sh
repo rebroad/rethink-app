@@ -305,6 +305,22 @@ if (( INSTALL )); then
     ssh "${USB_SSH_OPTIONS[@]}" -p "$ADB_FORWARD_PORT" "$ADB_SSH_TARGET" \
       "install -Dm755 '$REMOTE_CLI' \"\$PREFIX/bin/zerotier-cli\" && install -Dm755 '$REMOTE_RETHINKCTL' \"\$PREFIX/bin/rethinkctl\" && \"\$PREFIX/bin/zerotier-cli\" -v && \"\$PREFIX/bin/rethinkctl\" --help"; then
     echo "Installed zerotier-cli and rethinkctl over USB-forwarded SSH."
+    if ! python3 "$ROOT/scripts/provision-termux-cli-token-adb.py" \
+      --adb "$ADB_BIN" \
+      --adb-server-port "$ADB_SERVER_PORT" \
+      --serial "$ADB_SERIAL" \
+      --ssh-config "$ADB_SSH_CONFIG" \
+      --ssh-port "$ADB_FORWARD_PORT" \
+      --ssh-hostkey-alias "$ADB_SSH_HOSTKEY_ALIAS" \
+      --ssh-target "$ADB_SSH_TARGET"; then
+      echo "Token provisioning over USB-forwarded SSH failed; trying the Termux ADB relay..." >&2
+      python3 "$ROOT/scripts/install-termux-cli-adb.py" \
+        --adb "$ADB_BIN" \
+        --adb-server-port "$ADB_SERVER_PORT" \
+        --serial "$ADB_SERIAL" \
+        --zerotier-cli "$CLI_BINARY" \
+        --rethinkctl "$ROOT/scripts/rethinkctl"
+    fi
   else
     echo "USB-forwarded SSH is unavailable; installing the Termux CLIs through the USB ADB relay..."
     python3 "$ROOT/scripts/install-termux-cli-adb.py" \
