@@ -183,6 +183,7 @@ else
 fi
 
 if (( INSTALL )); then
+  ADB_SERVER_PORT_OVERRIDE=${ADB_SERVER_PORT_OVERRIDE:-${ADB_SERVER_PORT:-}}
   if [[ "$INSTALL_TARGET" == both ]]; then
     INSTALL_TARGETS=(s6 flip7)
   else
@@ -202,38 +203,57 @@ if (( INSTALL )); then
     exit 2
   fi
   if [[ "$INSTALL_TARGET" == s6 ]]; then
-    ADB_SERVER_PORT=15042
+    DEFAULT_ADB_SERVER_PORT=15042
     EXPECTED_USB_SERIAL=0216028096231403
     ZEROTIER_SERIAL=192.168.192.6:5555
   else
-    ADB_SERVER_PORT=5037
+    DEFAULT_ADB_SERVER_PORT=5037
     EXPECTED_USB_SERIAL=R5CY92SPL0K
     ZEROTIER_SERIAL=192.168.192.7:5555
   fi
-  if [[ ! "$ADB_SERVER_PORT" =~ ^[0-9]+$ ]]; then
-    echo "ADB_SERVER_PORT must be a numeric TCP port: $ADB_SERVER_PORT" >&2
-    exit 2
-  fi
-  ADB_SERVER_ARGS=(-P "$ADB_SERVER_PORT")
-
-  USB_SERIALS=()
-  while read -r serial state details; do
-    if [[ "$state" == "device" && "$details" == *usb:* ]]; then
-      USB_SERIALS+=("$serial")
+  if [[ -n "$ADB_SERVER_PORT_OVERRIDE" ]]; then
+    if [[ ! "$ADB_SERVER_PORT_OVERRIDE" =~ ^[0-9]+$ ]]; then
+      echo "ADB_SERVER_PORT must be a numeric TCP port: $ADB_SERVER_PORT_OVERRIDE" >&2
+      exit 2
     fi
-  done < <("$ADB_BIN" "${ADB_SERVER_ARGS[@]}" devices -l | tail -n +2)
+    ADB_SERVER_PORTS=("$ADB_SERVER_PORT_OVERRIDE")
+  else
+    ADB_SERVER_PORTS=()
+    SS_BIN=${SS_BIN:-$(command -v ss || true)}
+    if [[ -n "$SS_BIN" && -x "$SS_BIN" ]]; then
+      mapfile -t ADB_SERVER_PORTS < <("$SS_BIN" -H -ltnp 2>/dev/null | awk '
+        index($0, "users:((\"adb\"") {
+          port = $4
+          sub(/^.*:/, "", port)
+          if (port ~ /^[0-9]+$/) print port
+        }
+      ' | sort -nu)
+    fi
+    if [[ ! " ${ADB_SERVER_PORTS[*]} " == *" ${DEFAULT_ADB_SERVER_PORT} "* ]]; then
+      ADB_SERVER_PORTS+=("$DEFAULT_ADB_SERVER_PORT")
+    fi
+  fi
 
   ADB_SERIAL=
-  if (( ${#USB_SERIALS[@]} > 0 )); then
-    for serial in "${USB_SERIALS[@]}"; do
-      if [[ "$serial" == "$EXPECTED_USB_SERIAL" ]]; then
+  ADB_SERVER_PORT=
+  for candidate_port in "${ADB_SERVER_PORTS[@]}"; do
+    if [[ ! "$candidate_port" =~ ^[0-9]+$ ]]; then
+      echo "Invalid ADB server TCP port: $candidate_port" >&2
+      exit 2
+    fi
+    while read -r serial state details; do
+      if [[ "$serial" == "$EXPECTED_USB_SERIAL" && "$state" == "device" && "$details" == *usb:* ]]; then
         ADB_SERIAL=$serial
+        ADB_SERVER_PORT=$candidate_port
         break
       fi
-    done
-  fi
+    done < <("$ADB_BIN" -P "$candidate_port" devices -l | tail -n +2)
+    [[ -n "$ADB_SERIAL" ]] && break
+  done
+
   if [[ -z "$ADB_SERIAL" ]]; then
     echo "Target $INSTALL_TARGET is not USB-connected; trying its ZeroTier ADB route..."
+    ADB_SERVER_PORT=${ADB_SERVER_PORT_OVERRIDE:-$DEFAULT_ADB_SERVER_PORT}
     ADB_BIN="$ADB_BIN" ADB_SERVER_PORT="$ADB_SERVER_PORT" \
       bash "$ROOT/scripts/install-apk-over-zerotier.sh" "$APK" "$INSTALL_TARGET" "$ZEROTIER_SERIAL"
     continue
@@ -252,7 +272,8 @@ if (( INSTALL )); then
   REMOTE_CLI=${REMOTE_CLI:-/data/data/com.termux/files/usr/tmp/zerotier-cli}
   REMOTE_RETHINKCTL=${REMOTE_RETHINKCTL:-/data/data/com.termux/files/usr/tmp/rethinkctl}
 
-  echo "Installing $APK over USB ADB ($ADB_SERIAL)..."
+  ADB_SERVER_ARGS=(-P "$ADB_SERVER_PORT")
+  echo "Installing $APK over USB ADB ($ADB_SERIAL) via server $ADB_SERVER_PORT..."
   "$ADB_BIN" "${ADB_SERVER_ARGS[@]}" -s "$ADB_SERIAL" install -r "$APK"
   "$ADB_BIN" "${ADB_SERVER_ARGS[@]}" -s "$ADB_SERIAL" shell pm path com.celzero.bravedns
 
