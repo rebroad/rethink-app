@@ -11,8 +11,8 @@
 - With s6's VPN stopped, USB-forwarded SSH still reached the CLI (`version`, `mode`, and VPN status). `vpn start` restored active DNS+Firewall and the Pi3 default route.
 - At the earlier s6-focused check, Flip7 was in DNS-only mode while the user needed Facebook; see the current recheck below for its updated SSH status.
 
-## Latest recheck (2026-12-22)
+## Latest recheck (2026-12-23)
 
-- Flip7's `.192.7` peer returned online. Host-to-Flip7 SSH succeeded through the merged proxy, and `ssh hpenvy hostname` from Flip7 returned `HP-ENVY-x360` over `.192`.
-- S6 host-to-phone and phone-to-host SSH, and its USB ADB fallback, remain verified. Flip7 physical USB fallback remains untested; its current ADB connection is wireless over `.192`.
-- The merged proxy uses separate `s6` and `flip7` profiles, tries `.192` first, and falls back to USB ADB if the SSH handshake fails.
+- With both phones in DNS+Firewall and ZeroTier online, host-to-phone aliases authenticated to `192.168.192.6:8022` and `.7:8022` through the merged proxy; the proxy confirmed it tried the `.192` SSH path. From both phones, `ssh hpenvy hostname` authenticated to `192.168.192.5` and returned `HP-ENVY-x360`.
+- S6's host-to-phone and phone-to-host SSH were rechecked after installing the current Rethink build over USB. Flip7's host-to-phone and phone-to-host SSH were rechecked with the Pi3 exit network active.
+- The merged proxy still tries `.192` first and falls back to USB ADB after an SSH handshake failure. S6 USB ADB was present and used for install; Flip7's physical USB fallback remains untested because its available ADB transport was wireless.

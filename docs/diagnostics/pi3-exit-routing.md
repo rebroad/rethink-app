@@ -1,13 +1,13 @@
 # Pi3 ZeroTier exit routing
 
-## Verified state (2026-12-22)
+## Verified state (2026-12-23)
 
-- Both phones run Rethink `v0.5.8-284-g018bc9e99` with Firestack `origin/n2` `8c67cc0420fc66836e6bd25c138325bc2f3334de`. Both are currently in DNS+Firewall with active VPNs and both ZeroTier networks online.
-- In DNS and DNS+Firewall, both phones route `traceroute 8.8.8.8` through Pi3 `.194.3`; IPv4 egress is `82.1.79.142`. With `modest_henry` disabled, both reach `8.8.8.8` directly via `10.0.0.2` and `10.1.20.1`, with egress `88.157.116.13`.
-- Pi3 forwards `.194` traffic through its saved `/etc/iptables/rules.v4` rules (`iptables` v1.8.2 using the nftables backend); `netfilter-persistent` is enabled. Pi3 has no IPv6 default route, so IPv6-only egress fails.
-- Proxy Lockdown is off; the ZeroTier exit route works without it. `zerotier-cli stats` attributes the checked public destinations to the phone peers, not as ZeroTier addresses.
+- Both phones run Rethink `v0.5.8-349-g006aa0352` (source commit `006aa03524046b9f3e37b995b8a5693d648fed6e`) with the Firestack AAR verified from `origin/n2` commit `8c67cc0420fc66836e6bd25c138325bc2f3334de`. Both are in DNS+Firewall with active VPNs; ZeroTier CLI is `1.16.2` (commit `44391674f62d2f2cea61e2be5cfa3034b039c1eb`).
+- Both phones are `OK` on `modest_henry` (`192.168.194.6` and `.7`) with the advertised `0.0.0.0/0` route via Pi3 `.194.3` allowed. Traceroute on both starts at `.194.3`; IPv4 public egress is `82.1.79.142`. Flip7's network was absent at the start of the check; `zerotier-cli join` restored it and configuration arrived within seconds.
+- Pi3 has IPv4 forwarding enabled. Live rules and `/etc/iptables/rules.v4` both contain the `.194` SNAT and forwarding policy; `iptables` v1.8.2 uses the nftables backend and `netfilter-persistent` is enabled. Pi3 has no IPv6 default route, so IPv6-only egress fails.
+- Proxy Lockdown is off; the ZeroTier exit route works without it. The public destinations checked are attributed to the phone peers, not shown as ZeroTier addresses.
 
-## Remaining
+## Other checks
 
-- Facebook still fails to load reliably in Firewall modes; see [Facebook diagnosis](facebook-firewall-connectivity.md).
-- Signal Detector traceroute, SSH verification, and other remaining device checks are tracked in `GOAL.md` and [management SSH notes](management-ssh.md).
+- Facebook now loads with Firewall and DNS+Firewall while Rethink's `unmetered-only` policy is retained; see [Facebook diagnosis](facebook-firewall-connectivity.md).
+- Current SSH verification is in [management SSH notes](management-ssh.md); other device checks remain tracked in `GOAL.md`.
