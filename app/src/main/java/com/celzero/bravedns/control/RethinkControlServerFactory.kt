@@ -108,13 +108,19 @@ class RethinkControlServerFactory(
         PcapMode.EXTERNAL_FILE -> "file"
     }
 
-    private fun setPcapMode(mode: String): String {
-        when (mode) {
-            "off" -> appConfig.setPcap(PcapMode.NONE.id)
-            "logcat" -> appConfig.setPcap(PcapMode.LOGCAT.id, PcapMode.ENABLE_PCAP_LOGCAT)
+    private fun setPcapMode(mode: String): Boolean {
+        val pcapPath = when (mode) {
+            "off" -> {
+                appConfig.setPcap(PcapMode.NONE.id)
+                ""
+            }
+            "logcat" -> {
+                appConfig.setPcap(PcapMode.LOGCAT.id, PcapMode.ENABLE_PCAP_LOGCAT)
+                PcapMode.ENABLE_PCAP_LOGCAT
+            }
             else -> error("unsupported packet capture mode")
         }
-        return mode
+        return runBlocking { VpnController.applyPcapMode(pcapPath) }
     }
 
     private fun consoleLogsJson(contains: String?, minLevel: Int, limit: Int): String {

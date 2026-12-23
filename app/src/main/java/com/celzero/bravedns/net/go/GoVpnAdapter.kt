@@ -224,7 +224,7 @@ class GoVpnAdapter : KoinComponent, ZeroTierTunnelApi {
         Logger.v(LOG_TAG_VPN, "$TAG initResolverProxiesPcap done")
     }
 
-    suspend fun setPcapMode(pcapFilePath: String) {
+    suspend fun setPcapMode(pcapFilePath: String): Boolean {
         Logger.v(LOG_TAG_VPN, "$TAG setPcapMode")
         if (!tunnel.isConnected) {
             Logger.e(LOG_TAG_VPN, "$TAG no tunnel, skip set pcap mode")
@@ -233,7 +233,7 @@ class GoVpnAdapter : KoinComponent, ZeroTierTunnelApi {
                 "set pcap mode error",
                 "no tunnel connected, cannot set pcap mode"
             )
-            return
+            return false
         }
 
         // validate pcap file path before setting
@@ -241,11 +241,11 @@ class GoVpnAdapter : KoinComponent, ZeroTierTunnelApi {
             val file = File(pcapFilePath)
             if (!file.exists() || !file.canWrite()) {
                 Logger.e(LOG_TAG_VPN, "$TAG invalid pcap file path, file does not exist or not writable: $pcapFilePath")
-                return
+                return false
             }
         }
 
-        try {
+        return try {
             Logger.i(LOG_TAG_VPN, "$TAG set pcap mode: $pcapFilePath")
             tunnel.setPcap(pcapFilePath)
             logEvent(
@@ -253,6 +253,7 @@ class GoVpnAdapter : KoinComponent, ZeroTierTunnelApi {
                 "set pcap mode",
                 "pcap mode set with file path: $pcapFilePath"
             )
+            true
         } catch (e: Exception) {
             Logger.e(LOG_TAG_VPN, "$TAG err setting pcap($pcapFilePath): ${e.message}", e)
             logEvent(
@@ -260,8 +261,8 @@ class GoVpnAdapter : KoinComponent, ZeroTierTunnelApi {
                 "set pcap mode error",
                 "error setting pcap mode with file path: $pcapFilePath, reason: ${e.message}"
             )
+            false
         }
-        Logger.v(LOG_TAG_VPN, "$TAG setPcapMode done")
     }
 
     /*

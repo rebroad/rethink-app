@@ -55,7 +55,7 @@ class RethinkControlServer(
     private val getLocalLogging: (() -> Boolean)? = null,
     private val setLocalLogging: ((Boolean) -> Boolean)? = null,
     private val getPcapMode: (() -> String)? = null,
-    private val setPcapMode: ((String) -> String)? = null,
+    private val setPcapMode: ((String) -> Boolean)? = null,
     private val getAppFirewallPolicy: ((String) -> String?)? = null,
     private val setAppNetworkPolicy: ((String, String) -> String?)? = null,
     private val getConnectionLogs: ((String?, Boolean?, Int) -> String)? = null,
@@ -388,7 +388,8 @@ class RethinkControlServer(
                     }
                     val update = setPcapMode
                         ?: return respond(socket, 501, "Not Implemented", "{\"error\":\"packet capture control is unavailable\"}")
-                    respond(socket, 200, "OK", "{\"mode\":\"${update(mode)}\"}")
+                    val applied = update(mode)
+                    respond(socket, 200, "OK", "{\"mode\":\"$mode\",\"applied\":$applied}")
                 }
                 else -> methodNotAllowed(socket, "GET, PUT")
             }

@@ -414,6 +414,10 @@ object VpnController : KoinComponent {
         return rvpn?.getNetStat()
     }
 
+    suspend fun applyPcapMode(pcapFilePath: String): Boolean {
+        return rvpn?.applyPcapMode(pcapFilePath) ?: false
+    }
+
     fun writeConsoleLog(log: ConsoleLog) {
         rvpn?.writeConsoleLog(log)
     }

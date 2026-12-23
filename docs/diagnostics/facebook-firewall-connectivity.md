@@ -9,10 +9,11 @@
 - During DNS+Firewall, Android logged repeated Facebook TCP connects to Meta on port 443 with `err=115` (still in progress); `rethinkctl logs --package com.facebook.katana` returned no rows. After restoring DNS, Android recorded a successful Facebook TCP connect (`err=0`). This supports a Firewall-specific failure but needs a controlled uncached-data check.
 - In the same settled mode, a Termux HTTPS request completed and appeared as an allowed Rethink flow. Android reported the active Wi-Fi as unmetered. The general VPN/Wi-Fi path works; the failure is specific to Facebook's path.
 - Android's live VPN UID range included Facebook, its default-network request was satisfied by the VPN, and no ZeroTier exit network was connected during the capture.
-- PCAP `logcat` reported enabled, but neither Rethink's console records nor Android Logcat showed PCAP activation or packet summaries. The CLI currently confirms the saved mode, not that the live tunnel applied it.
+- A live DNS+Firewall connectivity dump showed an IPv4 default route on the Rethink tunnel and Facebook inside its UID range; the missing flow is not explained by a missing default route or excluded UID.
+- PCAP `logcat` previously reported enabled without packet summaries because the CLI only confirmed the saved mode. The current source change applies PCAP synchronously and returns whether the active adapter accepted it; device verification is still pending.
 - Earlier `SO_ERROR: Connection refused` reports and a historical Facebook exclusion are not proof of the current cause. The app is currently included in the VPN range and has no temporary exclusion.
 - Firestack source and AAR were verified against `origin/n2` commit `8c67cc0420fc66836e6bd25c138325bc2f3334de`.
 
 ## Next
-- Verify whether Facebook's new content is fetched in Firewall mode; then fix why its socket attempts produce no Rethink flow while Termux traffic does.
+- Build/install the synchronous PCAP control change, verify packet capture on the active tunnel, then trace Facebook's pending socket attempts.
 - Keep Flip7 in DNS mode and preserve `unmetered-only`; use only short Firewall captures and restore DNS afterward.

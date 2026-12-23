@@ -2088,7 +2088,11 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
     private suspend fun setPcapMode() {
         val pcapPath = appConfig.getPcapFilePath()
         Logger.i(LOG_TAG_VPN, "pcap mode enabled, path: $pcapPath")
-        vpnAdapter?.setPcapMode(pcapPath)
+        applyPcapMode(pcapPath)
+    }
+
+    suspend fun applyPcapMode(pcapFilePath: String): Boolean {
+        return vpnAdapter?.setPcapMode(pcapFilePath) ?: false
     }
 
     /**
