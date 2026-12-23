@@ -14,6 +14,7 @@
 - No Rethink block has been observed for Facebook, so adding an allow rule has no evidence-based target yet. The missing Facebook UID flow remains the key lead.
 - Earlier tests verified general IPv4 egress from Termux in DNS+Firewall, but that does not verify Facebook’s app path. IPv6 failed in both DNS and DNS+Firewall, so it does not explain the mode difference by itself.
 - Android background-data restriction was off in prior checks. Proxy Lockdown is off now, and Facebook is currently allowed on the unmetered Wi-Fi.
+- Samsung's per-app "Allowed networks for apps" setting is Facebook = "Wi-Fi only"; ordinary apps are "Mobile data or Wi-Fi". Flip7 is currently connected to unmetered VILAGALE Wi-Fi (RSSI -78 dBm). The Facebook setting matches the intended policy, so it was left unchanged; whether Samsung's Wi-Fi-only policy interacts with Rethink Firewall is unverified.
 - Firestack source and AAR were verified against `origin/n2` commit `8c67cc0420fc66836e6bd25c138325bc2f3334de`.
 
 ## Next
