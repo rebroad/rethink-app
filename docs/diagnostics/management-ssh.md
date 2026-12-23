@@ -20,6 +20,10 @@
 - 2026-12-23: Forced the network SSH probe to fail for Flip7 while USB ADB was online. The proxy selected USB ADB server `15040`, forwarded the phone's SSH port, and `ssh flip7 hostname` returned `flip7`. A normal `.192` SSH command succeeded afterward; the temporary forward was removed.
 - 2026-12-23: With Flip7's network SSH handshake failing, the configured `ssh flip7` alias fell back through USB ADB server `15040`. Rethink CLI mode, VPN, captive-portal, and recent DNS-log queries succeeded over that fallback.
 - 2026-12-23: Added `scripts/provision-termux-cli-token-adb.py` to read Rethink's token through `run-as` and send it over the temporary USB-forwarded Termux SSH connection without printing it. Live Flip7 verification provisioned the token and authenticated `rethinkctl version` and `zerotier-cli listnetworks` successfully.
-- Later recheck (2026-12-23): `ssh flip7` could not complete its `.192.7:8022` handshake and found no ADB transport for the phone serial. From s6, neither `192.168.192.7` nor `192.168.194.7` answered one ping. Flip7's current SSH and Rethink state are unverified.
 - After installing Rethink `v0.5.8-374-g727b74098` on s6, the separate CLI control notification was absent with the VPN active. Stopping the VPN via CLI kept `rethinkctl vpn`, `mode`, and `version` responsive over USB ADB fallback and restored the notification; restarting the VPN removed it again.
 - If Termux sshd is unavailable as well, the debug-only Rethink relay still depends on Termux's `SYSTEM_ALERT_WINDOW` app-op; it is `default`/rejected on Flip7, so that no-sshd fallback remains unverified.
+
+## Latest installed-build check (2026-12-23)
+
+- Both phones report Rethink `v0.5.8-380-g6bc7ae3d5`. Host aliases authenticated directly over `.192` (`ssh s6 hostname` and `ssh flip7 hostname`); both phones authenticated back to hpenvy. No USB ADB forwards remained after the dual-device install.
+- The install recipe provisioned and verified both Termux CLIs and Rethink tokens over each phone's USB-forwarded SSH path; per-device SSH aliases no longer carry over from one install target to the next.
