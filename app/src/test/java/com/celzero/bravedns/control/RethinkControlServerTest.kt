@@ -886,11 +886,24 @@ class RethinkControlServerTest {
         bondPeerJson: ((String) -> String?)? = null,
         rotateBond: ((String) -> Boolean)? = null,
         setBondMtu: ((Int, String, String) -> Boolean)? = null,
+        setNetworkEnabled: ((String, Boolean) -> Unit)? = null,
         test: (RethinkControlServer) -> Unit
     ) {
         val server = RethinkControlServer(
-            token, { state }, join, leave, requestedPort, setNetworkSettings, orbit, deorbit, lookupOverlay, stats,
-            bondPeerJson, rotateBond, setBondMtu
+            token = token,
+            snapshot = { state },
+            join = join,
+            leave = leave,
+            port = requestedPort,
+            setNetworkSettings = setNetworkSettings,
+            orbit = orbit,
+            deorbit = deorbit,
+            lookupOverlay = lookupOverlay,
+            stats = stats,
+            bondPeerJson = bondPeerJson,
+            rotateBond = rotateBond,
+            setBondMtu = setBondMtu,
+            setNetworkEnabled = setNetworkEnabled
         )
         try {
             server.start()
