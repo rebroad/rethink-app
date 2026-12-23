@@ -15,4 +15,9 @@
 ## Latest route recheck (2026-12-23)
 
 - s6 is on Rethink `c969f1f41`, DNS+Firewall, with both ZeroTier networks `OK`. Traceroute to `8.8.8.8` starts at Pi3 `192.168.194.3`; HTTPS egress reports `82.1.79.142`.
+- On s6 with Pi3 disabled, DNS and DNS+Firewall both reached `8.8.8.8` directly over Wi-Fi (`10.0.0.2`, then `10.1.20.1`). With `modest_henry` re-enabled but Rethink in DNS mode, traffic still went directly over Wi-Fi and egress was `88.157.116.13`, not Pi3. DNS+Firewall via Pi3 was restored and reverified afterward.
 - Flip7 is on Rethink `c969f1f41`, DNS mode, with both ZeroTier networks `OK`. Its first five traceroute hops timed out and the public-egress request returned no result. Pi3 exit routing is not currently verified on Flip7; see the remaining route goal.
+
+## DNS-mode exit-route fix in progress
+
+- Source review found DNS-only mode calls Android `VpnService.Builder.allowFamily()` even when an authorized ZeroTier default route is configured. This bypasses the intended Pi3 route. `BraveVPNService` now skips underlay-family allowance while a configured ZeroTier exit route exists; runtime validation remains pending.

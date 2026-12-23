@@ -3304,6 +3304,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
             builderRoutes = Pair(has4, has6)
             val dnsMode = appConfig.getBraveMode().isDnsActive()
             val firewallMode = appConfig.getBraveMode().isFirewallActive()
+            val zeroTierExitRoute = zeroTierManager.hasConfiguredDefaultRouteForAnyAddressFamily()
 
             // setup the gateway addr
             if (has4 || noRoutes || zeroTierHas4) {
@@ -3334,12 +3335,17 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
                 }
             } else {
                 // when not routing all traffic (firewall inactive) allow v4/v6 families
-                // to be routed based on the underlying network (bypassing the tunnel)
-                Logger.i(LOG_TAG_VPN, "dns-only mode, allowFamily: v4: $has4, v6: $has6")
-                if (has4 && !noRoutes) {
+                // to use the underlying network only when ZeroTier is not providing an
+                // authorized exit route. Otherwise allowFamily would bypass that route.
+                Logger.i(
+                    LOG_TAG_VPN,
+                    "dns-only mode, allowFamily: v4: ${has4 && !zeroTierExitRoute}, " +
+                        "v6: ${has6 && !zeroTierExitRoute}, ZeroTier exit route: $zeroTierExitRoute"
+                )
+                if (has4 && !noRoutes && !zeroTierExitRoute) {
                     builder.allowFamily(AF_INET)
                 }
-                if (has6 && !noRoutes) {
+                if (has6 && !noRoutes && !zeroTierExitRoute) {
                     builder.allowFamily(AF_INET6)
                 }
             }
