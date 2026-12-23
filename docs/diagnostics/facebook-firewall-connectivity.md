@@ -1,7 +1,7 @@
 # Flip7 Facebook / Rethink diagnosis
 
 ## Current state
-- Flip7 is in DNS mode with Rethink active; packet capture is off. Flip7 has build `4acdb7dc4`; s6 still has `dc11fdc84`.
+- Flip7 is in DNS mode with Rethink active; packet capture is off. Flip7 has build `4acdb7dc4`; s6 has `0f12bbbc6`.
 - Facebook is `unmetered-only`; Android VPN lockdown and Rethink Proxy Lockdown are off. Firewall-mode access is unresolved; keep GOAL progress at 0% until uncached content loads with Firewall active.
 
 ## Findings
@@ -11,9 +11,11 @@
 - Android's live VPN UID range included Facebook, its default-network request was satisfied by the VPN, and no ZeroTier exit network was connected during the capture.
 - A live DNS+Firewall connectivity dump showed an IPv4 default route on the Rethink tunnel and Facebook inside its UID range; the missing flow is not explained by a missing default route or excluded UID.
 - On Flip7 build `4acdb7dc4`, `rethinkctl pcap logcat` returned `applied:true` and Firestack emitted TUN packet summaries. PCAP is now off. The preference listener also caused a harmless duplicate apply in this capture.
+- A later Firewall refresh changed the visible feed and TUN summaries included Meta UDP/TCP traffic, but those packets had no UID attribution. The Facebook-filtered CLI log remained empty. The largest TCP download in the same capture was separately attributed to Termux:Boot accessing Wikipedia, so it is not evidence that Facebook received data.
+- A before/after Android netstats check did not update Facebook's foreground counter during another Firewall refresh, so it could not confirm new bytes for the app.
 - Earlier `SO_ERROR: Connection refused` reports and a historical Facebook exclusion are not proof of the current cause. The app is currently included in the VPN range and has no temporary exclusion.
 - Firestack source and AAR were verified against `origin/n2` commit `8c67cc0420fc66836e6bd25c138325bc2f3334de`.
 
 ## Next
-- Explain why Facebook's Meta socket attempts do not produce confirmed app-received data or per-app Rethink flow rows, despite TUN packets and successful Termux egress.
+- Capture a UID-attributed Facebook flow or other reliable app-received-byte evidence; the current TUN summaries and delayed Android netstats cannot establish whether the Meta traffic belongs to Facebook.
 - Keep Flip7 in DNS mode and preserve `unmetered-only`; use only short Firewall captures and restore DNS afterward.
