@@ -78,12 +78,18 @@ def ssh_command(args: argparse.Namespace, remote_command: str) -> list[str]:
     return command
 
 
-def run_ssh(args: argparse.Namespace, remote_command: str, *, stdin: bytes | None = None) -> None:
+def run_ssh(
+    args: argparse.Namespace,
+    remote_command: str,
+    *,
+    stdin: bytes | None = None,
+    timeout: int = 20,
+) -> None:
     result = subprocess.run(
         ssh_command(args, remote_command),
         input=stdin,
         capture_output=True,
-        timeout=20,
+        timeout=timeout,
         check=False,
     )
     if result.returncode != 0:
@@ -104,7 +110,12 @@ def main() -> int:
 
     token = read_control_token(args)
     run_ssh(args, "rethinkctl token", stdin=f"{token}\n".encode())
-    run_ssh(args, "rethinkctl version")
+    wait_for_control = (
+        'attempt=0; while [ "$attempt" -lt 30 ]; do '
+        'if rethinkctl version >/dev/null 2>&1; then exit 0; fi; '
+        'attempt=$((attempt + 1)); sleep 1; done; exit 1'
+    )
+    run_ssh(args, wait_for_control, timeout=40)
     run_ssh(args, "zerotier-cli listnetworks")
     print("Provisioned the Rethink CLI token over USB-forwarded SSH and verified both CLIs.")
     return 0
