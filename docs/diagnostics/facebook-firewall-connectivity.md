@@ -15,9 +15,9 @@
 - No Rethink block has been observed for Facebook, so adding an allow rule has no evidence-based target yet. The missing Facebook UID flow remains the key lead.
 - Earlier tests verified general IPv4 egress from Termux in DNS+Firewall, but that does not verify Facebook’s app path. IPv6 failed in both DNS and DNS+Firewall, so it does not explain the mode difference by itself.
 - Android background-data restriction was off in prior checks. Proxy Lockdown is off now, and Facebook is currently allowed on the unmetered Wi-Fi.
-- Samsung's per-app "Allowed networks for apps" setting is Facebook = "Wi-Fi only"; ordinary apps are "Mobile data or Wi-Fi". Flip7 is currently connected to unmetered VILAGALE Wi-Fi (RSSI -78 dBm). The Facebook setting matches the intended policy, so it was left unchanged; whether Samsung's Wi-Fi-only policy interacts with Rethink Firewall is unverified.
+- Controlled A/B on 2026-12-23: with mobile data disabled, Rethink's Facebook policy `unmetered-only`, and DNS+Firewall active, a fresh unique search timed out with Samsung set to Wi-Fi only. Changing only Samsung's app network setting to Mobile data or Wi-Fi returned results and produced allowed TCP/UDP 443 flows plus established Facebook sockets on Rethink's `10.111.222.1` TUN address. Restoring Wi-Fi only reproduced the timeout. This implicates Samsung's per-app network restriction, but the platform interaction and a safe durable fix remain unresolved. The failed run still had some allowed Facebook startup flows; the unique search itself had no corresponding new flow.
 - At 03:48 UTC on 2026-12-23, Android showed Facebook UID `10713` in `CREATED` with `APP_BACKGROUND` effective; this was an idle snapshot, not a foreground retry, so its empty live flow log is inconclusive.
 - Firestack source and AAR were verified against `origin/n2` commit `8c67cc0420fc66836e6bd25c138325bc2f3334de`.
 
 ## Next
-- Find where the Facebook request goes when DNS+Firewall is active, since its unique search times out without a matching Rethink flow. Keep Flip7 in DNS mode between short captures and preserve `unmetered-only`.
+- Determine how Samsung's Wi-Fi-only app restriction interacts with Android VPN network selection, then fix Facebook while preserving the unmetered-only constraint. Keep Flip7 in DNS mode between short captures.
