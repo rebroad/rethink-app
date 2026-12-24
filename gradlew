@@ -117,6 +117,25 @@ esac
 
 
 # Determine the Java command to use to start the JVM.
+# This Android project requires JDK 17 for Gradle and its Java toolchain. Pick
+# an installed JDK 17 even when the interactive shell defaults to a newer JDK.
+java17_home=
+for java_candidate in "${JAVA_HOME:-}" /opt/jdks/temurin-17 /opt/jdks/* /usr/lib/jvm/* "$HOME"/.jdks/* "$HOME"/.local/opt/* ; do
+    if [ -x "$java_candidate/bin/java" ] && [ -x "$java_candidate/bin/javac" ]; then
+        java_major=$("$java_candidate/bin/java" -version 2>&1 | sed -n '1s/.*version "\([0-9][0-9]*\).*/\1/p')
+        if [ "$java_major" = 17 ]; then
+            java17_home=$java_candidate
+            break
+        fi
+    fi
+done
+if [ -n "$java17_home" ]; then
+    JAVA_HOME=$java17_home
+    export JAVA_HOME
+    PATH=$JAVA_HOME/bin:$PATH
+    export PATH
+fi
+
 if [ -n "$JAVA_HOME" ] ; then
     if [ -x "$JAVA_HOME/jre/sh/java" ] ; then
         # IBM's JDK on AIX uses strange locations for the executables
